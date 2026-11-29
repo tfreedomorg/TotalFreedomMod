@@ -1,5 +1,7 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
+import java.util.Collection;
+
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -73,12 +75,8 @@ public class Command_strikes extends FCommand
     @Subcommand("purge")
     public void purge(CommandSender sender)
     {
-        final long count = plugin().players()
-                                   .getAllData()
-                                   .stream()
-                                   .peek(data -> data.setStrikes(0))
-                                   .count();
-
-        msg(sender, "<gray>Purged strikes for <count> player(s).", Formatter.number("count", count));
+        final Collection<PlayerData> data = plugin().players().getAllData();
+        data.forEach(playerData -> playerData.setStrikes(0));
+        msg(sender, "<gray>Purged strikes for <count> player(s).", Formatter.number("count", data.size()));
     }
 }
