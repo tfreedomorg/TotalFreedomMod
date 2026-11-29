@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import me.totalfreedom.api.cmd.resolver.AbstractArgumentResolver;
 import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;
 import me.totalfreedom.api.cmd.FCommand;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 
 public class OfflinePlayerArgumentResolver implements AbstractArgumentResolver<OfflinePlayer>
 {
@@ -50,7 +51,7 @@ public class OfflinePlayerArgumentResolver implements AbstractArgumentResolver<O
 
         if (!offlinePlayer.isOnline() && !offlinePlayer.hasPlayedBefore() && strategy.equalsIgnoreCase("hideUnknownPlayers"))
         {
-            throw new ArgumentResolutionException(FCommand.PLAYER_NOT_FOUND);
+            throw new ArgumentResolutionException(MessageUtils.parse(FCommand.PLAYER_NOT_FOUND));
         }
 
         return offlinePlayer;
