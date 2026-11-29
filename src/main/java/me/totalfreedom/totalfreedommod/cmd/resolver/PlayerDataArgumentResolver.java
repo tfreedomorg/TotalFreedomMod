@@ -5,6 +5,7 @@ import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.resolver.AbstractArgumentResolver;
 import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;
 import me.totalfreedom.api.player.IPlayerList;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import org.bukkit.Bukkit;
@@ -32,13 +33,19 @@ public class PlayerDataArgumentResolver implements AbstractArgumentResolver<Play
             data = api.getData(arg);
         }
 
-        // Nickname
+        // Nickname: exact display name match first, then prefix match
         if (data == null)
         {
-            data = api.getData(Bukkit.getOnlinePlayers().stream()
-                    .filter(p -> AdventureUtil.componentToPlainText(p.displayName()).toLowerCase().contains(arg.toLowerCase()))
-                    .findAny()
-                    .orElseThrow(() -> new ArgumentResolutionException(FCommand.PLAYER_NOT_FOUND)));
+            final String lowered = arg.toLowerCase();
+            final List<Player> online = List.copyOf(Bukkit.getOnlinePlayers());
+            final Player match = online.stream()
+                                       .filter(player -> plainName(player).equals(lowered))
+                                       .findFirst()
+                                       .or(() -> online.stream()
+                                                       .filter(player -> plainName(player).startsWith(lowered))
+                                                       .findFirst())
+                                       .orElseThrow(() -> new ArgumentResolutionException(MessageUtils.parse(FCommand.PLAYER_NOT_FOUND)));
+            data = api.getData(match);
         }
 
         return data;
@@ -65,4 +72,8 @@ public class PlayerDataArgumentResolver implements AbstractArgumentResolver<Play
         return resolveDefault(arg);
     }
 
+    private static String plainName(Player player)
+    {
+        return AdventureUtil.componentToPlainText(player.displayName()).toLowerCase();
+    }
 }
