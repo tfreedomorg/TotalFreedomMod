@@ -264,7 +264,7 @@ final class RawNbtInspector
             Material material = item.getType();
 
             if (overBudgetCustomData(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE), maxNodes, maxDepth)
-                    || overBudgetCustomData(ITEMSTACK_GET.invoke(nms, BLOCK_ENTITY_DATA_TYPE), maxNodes, maxDepth))
+                    || overBudgetTag(extractTypedEntityTag(ITEMSTACK_GET.invoke(nms, BLOCK_ENTITY_DATA_TYPE)), maxNodes, maxDepth))
             {
                 return Result.OVERSIZED;
             }

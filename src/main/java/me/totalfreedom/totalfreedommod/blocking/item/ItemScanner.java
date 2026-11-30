@@ -17,6 +17,7 @@ import io.papermc.paper.registry.tag.Tag;
 import io.papermc.paper.text.Filtered;
 import org.bukkit.FireworkEffect;
 import org.bukkit.JukeboxSong;
+import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
 import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
@@ -151,6 +152,16 @@ final class ItemScanner
         if (depth > MAX_CONTAINER_DEPTH)
         {
             return new Verdict(Reason.CONTAINER_TOO_DEEP, 0L, depth);
+        }
+
+        final boolean decoratedPot = item.getType() == Material.DECORATED_POT;
+        if (decoratedPot)
+        {
+            Verdict rawVerdict = inspectPotRawNbt(item, depth);
+            if (rawVerdict.isCursed())
+            {
+                return rawVerdict;
+            }
         }
 
         if (panicMode)
@@ -366,22 +377,36 @@ final class ItemScanner
             }
         }
 
-        switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+        if (!decoratedPot)
         {
-            case OVERSIZED -> {
-                return new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
-            }
-            case MALFORMED -> {
-                return new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
-            }
-            case ERROR -> {
-                return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
-            }
-            default -> {
+            switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+            {
+                case OVERSIZED -> {
+                    return new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
+                }
+                case MALFORMED -> {
+                    return new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
+                }
+                case ERROR -> {
+                    return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
+                }
+                default -> {
+                }
             }
         }
 
         return Verdict.CLEAN;
+    }
+
+    private static Verdict inspectPotRawNbt(ItemStack item, int depth)
+    {
+        return switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+        {
+            case CLEAN -> Verdict.CLEAN;
+            case OVERSIZED -> new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
+            case MALFORMED -> new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
+            case ERROR, UNAVAILABLE -> new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
+        };
     }
 
     private static Verdict inspectStackSize(ItemStack item, int depth)
