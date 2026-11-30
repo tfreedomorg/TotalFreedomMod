@@ -67,6 +67,12 @@
     "permissions": [
       "tfm.marker.admin",
       "tfm.fun.explosives.arrows",
+      "tfm.fun.cake",
+      "tfm.fun.cookie",
+      "tfm.fun.expel",
+      "tfm.fun.orbit",
+      "tfm.fun.smite",
+      "tfm.fun.trail",
       "tfm.world.*",
       "tfm.server.*",
       "tfm.admin.adminchat",
