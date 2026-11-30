@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 @Command(name = "alts",
         description = "Shows a list of potential alternate accounts for a particular user or IP address.",
         usage = "<command> <ip <IP address> | player <username or UUID>>")
+@Permission(permission = "tfm.player.alts")
 public class Command_alts extends FCommand
 {
     @Callback

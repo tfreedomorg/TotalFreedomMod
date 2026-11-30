@@ -117,6 +117,9 @@
       "tfm.admin.whohas",
       "tfm.admin.wildcard",
       "tfm.world.manage",
+      "tfm.player.alts",
+      "tfm.player.alts.ips",
+      "tfm.player.alts.others",
       "tfm.autoeject.bypass.*"
     ]
   },
