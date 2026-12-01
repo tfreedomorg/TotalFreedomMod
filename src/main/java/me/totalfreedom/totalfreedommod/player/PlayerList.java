@@ -35,12 +35,15 @@ import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.sql.PersistenceQueue;
@@ -363,8 +366,10 @@ public class PlayerList extends FreedomService implements IPlayerList
                   {
                       if (verbose)
                       {
-                          FUtil.adminAction("TotalFreedomMod", String.format("Deactivating admin %s, inactive for %d hours",
-                                  data.getUsername(), inactiveHours(data)), true);
+                          FUtil.adminAction(Component.text("TotalFreedom"),
+                                  MessageUtils.parse("<red>Deactivating admin <username>, inactive for <hours> hours",
+                                          Placeholder.parsed("username", data.getUsername()),
+                                          Formatter.number("hours", inactiveHours(data))));
                       }
 
                       data.setAdminActive(false);

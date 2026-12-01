@@ -781,12 +781,14 @@ final class CrashPacketListener extends PacketListenerAbstract
         {
             return false;
         }
+
         // PacketEvents can't convert instruments on 26.3 and prints a stack trace every attempt;
         // horns are still checked server side by ItemScanner.inspectInstrument
-        if (peItem.hasComponent(ComponentTypes.INSTRUMENT))
+        if (peItem.hasComponent(ComponentTypes.ITEM_INSTRUMENT))
         {
             return false;
         }
+
         org.bukkit.inventory.ItemStack bukkit;
         try
         {
@@ -796,6 +798,7 @@ final class CrashPacketListener extends PacketListenerAbstract
         {
             return false;
         }
+
         return plugin.services().require(ItemValidator.class).isCursed(bukkit);
     }
 

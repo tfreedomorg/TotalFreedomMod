@@ -22,6 +22,6 @@ public class Command_announce extends FCommand
     @Callback
     public void broadcast(CommandSender sender, @Greedy String content)
     {
-        plugin().services().require(Announcer.class).announce(content); // TODO: Trace this all the way to the root, and modify to use new MessageUtils
+        plugin().services().require(Announcer.class).announce(content);
     }
 }

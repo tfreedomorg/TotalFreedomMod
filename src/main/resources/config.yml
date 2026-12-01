@@ -695,7 +695,7 @@ announcer:
   interval: 600
 
   # Prefix for all announcements
-  prefix: '&5[&eTotalFreedom&5] &b'
+  prefix: '<dark_purple>[<yellow>TotalFreedom</yellow>]</dark_purple> <aqua>'
 
   announcements:
     - 'Be sure to visit our forums at &6http://totalfreedom.boards.net/'
