@@ -1,6 +1,11 @@
 package me.totalfreedom.totalfreedommod.blocking;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.bukkit.Material;
+import org.bukkit.Registry;
 import org.bukkit.entity.FallingBlock;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -10,18 +15,22 @@ import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.inventory.ItemStack;
 
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.TotalFreedomMod;
 import me.totalfreedom.totalfreedommod.blocking.sign.SignBlocks;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class BlockBlocker extends FreedomService
 {
+
+    private final Set<Material> disabledBlocks = new HashSet<>();
 
     public BlockBlocker(TotalFreedomMod plugin)
     {
@@ -31,17 +40,26 @@ public class BlockBlocker extends FreedomService
     @Override
     protected void onStart()
     {
+        loadBlocks(ConfigEntry.BLOCK_BLOCKER_DISABLED_BLOCKS.getStringList());
     }
 
     @Override
     protected void onStop()
     {
+        disabledBlocks.clear();
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onBlockPlace(BlockPlaceEvent event)
     {
         final Player player = event.getPlayer();
+
+        if (ConfigEntry.BLOCK_BLOCKER_ENABLED.getBoolean() && disabledBlocks.contains(event.getBlockPlaced().getType()))
+        {
+            MessageUtils.send(player, "<gray>Placement of this block is currently disabled.");
+            event.setCancelled(true);
+            return;
+        }
 
         if (SignBlocks.isSignBlock(event.getBlockPlaced()))
         {
@@ -187,6 +205,72 @@ public class BlockBlocker extends FreedomService
             event.setCancelled(true);
             event.getEntity().remove();
         }
+    }
+
+    public void blockBlockType(Material type)
+    {
+        if (disabledBlocks.add(type))
+        {
+            saveDisabledBlocks();
+        }
+    }
+
+    public void removeBlockedBlockType(Material type)
+    {
+        if (disabledBlocks.remove(type))
+        {
+            saveDisabledBlocks();
+        }
+    }
+
+    public void clearBlockedBlockTypes()
+    {
+        if (!disabledBlocks.isEmpty())
+        {
+            disabledBlocks.clear();
+            saveDisabledBlocks();
+        }
+    }
+
+    public boolean isBlockTypeBlocked(Material type)
+    {
+        return disabledBlocks.contains(type);
+    }
+
+    public List<Material> getBlockedBlockTypes()
+    {
+        return disabledBlocks.stream()
+                .sorted((first, second) -> first.key().compareTo(second.key()))
+                .toList();
+    }
+
+    private void loadBlocks(List<String> configuredBlocks)
+    {
+        configuredBlocks.forEach(value ->
+        {
+            if (!Key.parseable(value))
+            {
+                FLog.warning("[BlockBlocker] Ignoring invalid blocked block type key: " + value);
+                return;
+            }
+
+            final Material material = Registry.MATERIAL.get(Key.key(value));
+            if (material == null || !material.isBlock())
+            {
+                FLog.warning("[BlockBlocker] Ignoring unknown or non-block material: " + value);
+                return;
+            }
+
+            disabledBlocks.add(material);
+        });
+    }
+
+    private void saveDisabledBlocks()
+    {
+        ConfigEntry.BLOCK_BLOCKER_DISABLED_BLOCKS.setList(getBlockedBlockTypes().stream()
+                .map(material -> material.key().asString())
+                .toList());
+        plugin.config.save();
     }
 
     private boolean signPlacementBlocked()

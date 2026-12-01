@@ -36,6 +36,9 @@ public enum ConfigEntry
     MOB_LIMITER_GLOBAL_LIMITS(List.class, "moblimiter.global_limits"),
     MOB_LIMITER_CHUNK_LIMITS(List.class, "moblimiter.chunk_limits"),
     //
+    BLOCK_BLOCKER_ENABLED(Boolean.class, "blockblocker.enabled"),
+    BLOCK_BLOCKER_DISABLED_BLOCKS(List.class, "blockblocker.disabled"),
+    //
     HTTPD_ENABLED(Boolean.class, "httpd.enabled"),
     HTTPD_PORT(Integer.class, "httpd.port"),
     HTTPD_PUBLIC_FOLDER(String.class, "httpd.public_folder"),
