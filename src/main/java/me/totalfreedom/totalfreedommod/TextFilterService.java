@@ -402,21 +402,36 @@ public class TextFilterService extends FreedomService
         }
 
         Optional<String> filteredText = meta.hasDisplayName()
-            ? findFilteredText(meta.displayName())
-            : Optional.empty();
+                ? findFilteredText(meta.displayName())
+                : Optional.empty();
+
         if (filteredText.isEmpty() && meta.hasItemName())
         {
             filteredText = findFilteredText(meta.itemName());
         }
+
+        if (filteredText.isEmpty() && meta.hasLore())
+        {
+            final List<Component> lore = meta.lore();
+            if (lore != null)
+            {
+                filteredText = lore.stream()
+                        .map(this::findFilteredText)
+                        .flatMap(Optional::stream)
+                        .findFirst();
+            }
+        }
+
         if (filteredText.isEmpty() && meta instanceof BookMeta book)
         {
             filteredText = findFilteredText(book.getTitle())
-                .or(() -> findFilteredText(book.getAuthor()))
-                .or(() -> book.getPages().stream()
-                    .map(this::findFilteredText)
-                    .flatMap(Optional::stream)
-                    .findFirst());
+                    .or(() -> findFilteredText(book.getAuthor()))
+                    .or(() -> book.pages().stream()
+                            .map(this::findFilteredText)
+                            .flatMap(Optional::stream)
+                            .findFirst());
         }
+
         return filteredText;
     }
 
