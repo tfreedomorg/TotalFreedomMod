@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -583,12 +584,15 @@ public class DiscordBridge extends FreedomService
         do code = generateCode(VERIFY_CODE_LENGTH);
         while (Optional.ofNullable(pendingVerifications.putIfAbsent(code, verification)).isPresent());
 
-        player.sendMessage(AdventureUtil.formatWithPlaceholders(
-                "<yellow>This name belongs to an admin with a linked Discord account.<newline>"
-                        + "<green>Your verification code is: <yellow><code><newline>"
-                        + "<gray>Run /verify <code> on the Discord server from your linked account. It expires in <seconds> seconds.",
-                Placeholder.unparsed("code", code),
-                Formatter.number("seconds", linkCodeTtlSeconds)));
+        player.sendMessage(MessageUtils.parse(
+                """
+                <yellow>This name belongs to an admin with a linked Discord account.
+                <green>Your verification code is: <yellow><code>
+                <gray>Run /verify <code> on the Discord server from your linked account. It expires in <seconds> seconds.
+                """,
+                MessageUtils.unparsed("code", code),
+                Formatter.number("seconds", linkCodeTtlSeconds)
+        ));
     }
 
     private void sendPlayerStatusMessage(String playerName, ConfigEntry configEntry)
