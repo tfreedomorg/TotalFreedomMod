@@ -483,6 +483,11 @@ moblimiter:
   chunk_limits:
     - "minecraft:arrow=5"
 
+# Block placement restrictions
+blockblocker:
+  enabled: true
+  disabled: []
+
 # Admin-Only Mode
 admin_only_mode: false
 

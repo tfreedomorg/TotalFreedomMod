@@ -105,6 +105,7 @@
       "tfm.admin.protectregion",
       "tfm.admin.punishmenthistory",
       "tfm.admin.purgeall",
+      "tfm.admin.restrictblock",
       "tfm.admin.ro",
       "tfm.admin.saconfig",
       "tfm.admin.say",
