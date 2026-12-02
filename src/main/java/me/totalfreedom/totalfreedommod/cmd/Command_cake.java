@@ -31,6 +31,7 @@ public class Command_cake extends FCommand
         final ItemStack heldItem = new ItemStack(Material.CAKE);
         final ItemMeta heldItemMeta = heldItem.getItemMeta();
         heldItemMeta.displayName(MessageUtils.parse("<white>The <dark_gray>Lie"));
+        heldItem.setItemMeta(heldItemMeta);
 
         server().getOnlinePlayers().forEach(player -> player.getInventory().addItem(heldItem));
 
