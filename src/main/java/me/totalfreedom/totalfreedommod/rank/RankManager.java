@@ -17,6 +17,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
-import net.kyori.adventure.text.TextComponent;
+
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -41,6 +42,8 @@ import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Team;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -113,7 +116,7 @@ public class RankManager extends FreedomService implements IRankManager
     /**
      * File for storing custom ranks.
      */
-    private File ranksFile = new File(plugin.getDataFolder(), RANKS_FILENAME);
+    private final File ranksFile = new File(plugin.getDataFolder(), RANKS_FILENAME);
 
     private final PersistenceQueue writes = new PersistenceQueue("rank");
 
@@ -587,9 +590,6 @@ public class RankManager extends FreedomService implements IRankManager
     {
         ScoreboardManager manager = server.getScoreboardManager();
 
-        if (manager == null)
-            return;
-
         final Scoreboard scoreboard = manager.getMainScoreboard();
         final Team currentTeam = scoreboard.getEntryTeam(player.getName());
         final CustomRank rank = getAssignedAdminRank(player);
@@ -978,13 +978,23 @@ public class RankManager extends FreedomService implements IRankManager
 
         ScoreboardManager manager = server.getScoreboardManager();
 
-        if (manager != null)
-        {
-            Team team = manager.getMainScoreboard().getEntryTeam(event.getPlayer().getName());
+        Team team = manager.getMainScoreboard().getEntryTeam(event.getPlayer().getName());
 
-            if (team != null)
-                team.removeEntry(event.getPlayer().getName());
-        }
+        if (team != null)
+            team.removeEntry(event.getPlayer().getName());
+    }
+
+    /**
+     * Build an interactive menu button.
+     */
+    private Component buildButton(String text, String command, String tooltip)
+    {
+        return MessageUtils.parse(
+                "<action><label></action>",
+                MessageUtils.parsed("label", text),
+                Placeholder.styling("action",
+                        ClickEvent.runCommand(command),
+                        HoverEvent.showText(Component.text(tooltip))));
     }
 
     /**
@@ -992,64 +1002,49 @@ public class RankManager extends FreedomService implements IRankManager
      */
     public Component buildMainMenu()
     {
-        TextComponent.Builder builder = Component.text();
+        final TextComponent.Builder builder = Component.text();
 
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.GOLD));
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("         RANK CONFIGURATION").color(NamedTextColor.GOLD).decorate(TextDecoration.BOLD));
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.GOLD));
-        builder.append(Component.text("\n\n"));
+        builder.append(MessageUtils.parse("""
+
+            <gold>═══════════════════════════════════
+            <bold>         RANK CONFIGURATION</bold>
+            ═══════════════════════════════════</gold>
+
+            <yellow>Ranks (sorted by level):</yellow>
+            """));
 
         // List ranks with edit buttons
-        builder.append(Component.text("Ranks (sorted by level):").color(NamedTextColor.YELLOW));
-        builder.append(Component.text("\n"));
-
         for (CustomRank rank : getCustomRanksSorted())
         {
-            builder.append(Component.text("  • ").color(NamedTextColor.GRAY));
-            builder.append(rank.getColoredTag());
-            builder.append(Component.text(" ").append(rank.getColoredName()));
-            builder.append(Component.text(" (Level " + rank.getLevel() + ")").color(NamedTextColor.DARK_GRAY));
-            builder.append(Component.text(" "));
-
-            // Edit button
-            builder.append(Component.text("[Edit]")
-                    .color(NamedTextColor.AQUA)
-                    .clickEvent(ClickEvent.runCommand("/rankconfig edit " + rank.getId()))
-                    .hoverEvent(HoverEvent.showText(Component.text("Click to edit " + rank.getName()))));
-
-            builder.append(Component.text(" "));
-
-            // Delete button
-            builder.append(Component.text("[Delete]")
-                    .color(NamedTextColor.RED)
-                    .clickEvent(ClickEvent.runCommand("/rankconfig delete " + rank.getId()))
-                    .hoverEvent(HoverEvent.showText(Component.text("Click to delete " + rank.getName()))));
-
-            builder.append(Component.text("\n"));
+            builder.append(MessageUtils.parse(
+                    "<gray>  • </gray><tag> <name> <dark_gray>(Level <level>)</dark_gray> <edit> <delete><newline>",
+                    MessageUtils.component("tag", rank.getColoredTag()),
+                    MessageUtils.component("name", rank.getColoredName()),
+                    Formatter.number("level", rank.getLevel()),
+                    MessageUtils.component("edit", buildButton(
+                            "<aqua>[Edit]</aqua>",
+                            "/rankconfig edit " + rank.getId(),
+                            "Click to edit " + rank.getName())),
+                    MessageUtils.component("delete", buildButton(
+                            "<red>[Delete]</red>",
+                            "/rankconfig delete " + rank.getId(),
+                            "Click to delete " + rank.getName()))));
         }
 
-        builder.append(Component.text("\n"));
-
         // Actions
-        builder.append(Component.text("[+ Create New Rank]")
-                .color(NamedTextColor.GREEN)
-                .decorate(TextDecoration.BOLD)
-                .clickEvent(ClickEvent.runCommand("/rankconfig create"))
-                .hoverEvent(HoverEvent.showText(Component.text("Click to create a new rank"))));
+        builder.append(MessageUtils.parse("""
 
-        builder.append(Component.text("  "));
-
-        builder.append(Component.text("[Reload]")
-                .color(NamedTextColor.YELLOW)
-                .clickEvent(ClickEvent.runCommand("/rankconfig reload"))
-                .hoverEvent(HoverEvent.showText(Component.text("Reload ranks from file"))));
-
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.GOLD));
-        builder.append(Component.text("\n"));
+            <create>  <reload>
+            <gold>═══════════════════════════════════</gold>
+            """,
+                MessageUtils.component("create", buildButton(
+                        "<green><bold>[+ Create New Rank]</bold></green>",
+                        "/rankconfig create",
+                        "Click to create a new rank")),
+                MessageUtils.component("reload", buildButton(
+                        "<yellow>[Reload]</yellow>",
+                        "/rankconfig reload",
+                        "Reload ranks from file"))));
 
         return builder.build();
     }
@@ -1059,71 +1054,67 @@ public class RankManager extends FreedomService implements IRankManager
      */
     public Component buildEditMenu(CustomRank rank)
     {
-        // TODO: Use MM with MessageUtils
-        TextComponent.Builder builder = Component.text();
+        final TextComponent.Builder builder = Component.text();
+        final String command = "/rankconfig set " + rank.getId() + " ";
 
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.AQUA));
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("  Editing: ").color(NamedTextColor.WHITE));
-        builder.append(rank.getColoredTag());
-        builder.append(Component.text(" ").append(rank.getColoredName()));
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.AQUA));
-        builder.append(Component.text("\n\n"));
+        builder.append(MessageUtils.parse("""
 
-        builder.append(buildEditableProperty("Name", rank.getName(), "/rankconfig set " + rank.getId() + " name"));
-        builder.append(buildEditableProperty("Abbreviation", rank.getAbbreviation(), "/rankconfig set " + rank.getId() + " abbreviation"));
-        builder.append(buildEditableProperty("Prefix", rank.getPrefix() != null ? rank.getPrefix() : "(none)", "/rankconfig set " + rank.getId() + " prefix"));
-        builder.append(buildEditableProperty("Level", String.valueOf(rank.getLevel()), "/rankconfig set " + rank.getId() + " level"));
-        builder.append(buildEditableProperty("Color", rank.getColor().toString(), "/rankconfig set " + rank.getId() + " color"));
-        builder.append(buildEditableProperty("Determiner", rank.getDeterminer(), "/rankconfig set " + rank.getId() + " determiner"));
-        builder.append(buildEditableProperty("Inherit From", rank.getInheritFrom() != null ? rank.getInheritFrom() : "(none)", "/rankconfig set " + rank.getId() + " inherit"));
+            <aqua>═══════════════════════════════════</aqua>
+            <white>  Editing: </white><tag> <name>
+            <aqua>═══════════════════════════════════</aqua>
 
-        builder.append(Component.text("\n"));
+            """,
+                MessageUtils.component("tag", rank.getColoredTag()),
+                MessageUtils.component("name", rank.getColoredName())));
+
+        builder.append(buildEditableProperty("Name", rank.getName(), command + "name"));
+        builder.append(buildEditableProperty("Abbreviation", rank.getAbbreviation(), command + "abbreviation"));
+        builder.append(buildEditableProperty("Prefix", rank.getPrefix() != null ? rank.getPrefix() : "(none)", command + "prefix"));
+        builder.append(buildEditableProperty("Level", String.valueOf(rank.getLevel()), command + "level"));
+        builder.append(buildEditableProperty("Color", rank.getColor().toString(), command + "color"));
+        builder.append(buildEditableProperty("Determiner", rank.getDeterminer(), command + "determiner"));
+        builder.append(buildEditableProperty("Inherit From", rank.getInheritFrom() != null ? rank.getInheritFrom() : "(none)", command + "inherit"));
 
         // Permissions section
-        builder.append(Component.text("Permissions:").color(NamedTextColor.YELLOW));
-        builder.append(Component.text(" "));
-        builder.append(Component.text("[+ Add]")
-                .color(NamedTextColor.GREEN)
-                .clickEvent(ClickEvent.runCommand("/rankconfig set " + rank.getId() + " addperm"))
-                .hoverEvent(HoverEvent.showText(Component.text("Add a permission"))));
-        builder.append(Component.text("\n"));
+        builder.append(MessageUtils.parse(
+                "<newline><yellow>Permissions:</yellow> <add><newline>",
+                MessageUtils.component("add", buildButton(
+                        "<green>[+ Add]</green>",
+                        command + "addperm",
+                        "Add a permission"))));
 
         if (rank.getPermissions().isEmpty())
         {
-            builder.append(Component.text("  (none)").color(NamedTextColor.DARK_GRAY).decorate(TextDecoration.ITALIC));
-            builder.append(Component.text("\n"));
+            builder.append(MessageUtils.parse(
+                    "<dark_gray><italic>  (none)</italic></dark_gray><newline>"));
         }
         else
         {
             for (String perm : rank.getPermissions())
             {
-                builder.append(Component.text("  • ").color(NamedTextColor.GRAY));
-                builder.append(Component.text(perm).color(NamedTextColor.WHITE));
-                builder.append(Component.text(" "));
-                builder.append(Component.text("[X]")
-                        .color(NamedTextColor.RED)
-                        .clickEvent(ClickEvent.runCommand("/rankconfig set " + rank.getId() + " remperm " + perm))
-                        .hoverEvent(HoverEvent.showText(Component.text("Remove this permission"))));
-                builder.append(Component.text("\n"));
+                builder.append(MessageUtils.parse(
+                        "<gray>  • </gray><white><permission></white> <remove><newline>",
+                        MessageUtils.unparsed("permission", perm),
+                        MessageUtils.component("remove", buildButton(
+                                "<red>[X]</red>",
+                                command + "remperm " + perm,
+                                "Remove this permission"))));
             }
         }
 
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("[← Back to List]")
-                .color(NamedTextColor.GRAY)
-                .clickEvent(ClickEvent.runCommand("/rankconfig"))
-                .hoverEvent(HoverEvent.showText(Component.text("Return to rank list"))));
-        builder.append(Component.text("  "));
-        builder.append(Component.text("[Save & Close]")
-                .color(NamedTextColor.GREEN)
-                .clickEvent(ClickEvent.runCommand("/rankconfig save"))
-                .hoverEvent(HoverEvent.showText(Component.text("Save changes"))));
-        builder.append(Component.text("\n"));
-        builder.append(Component.text("═══════════════════════════════════").color(NamedTextColor.AQUA));
-        builder.append(Component.text("\n"));
+        builder.append(MessageUtils.parse("""
+
+            <back>  <save>
+            <aqua>═══════════════════════════════════</aqua>
+            """,
+                MessageUtils.component("back", buildButton(
+                        "<gray>[← Back to List]</gray>",
+                        "/rankconfig",
+                        "Return to rank list")),
+                MessageUtils.component("save", buildButton(
+                        "<green>[Save & Close]</green>",
+                        "/rankconfig save",
+                        "Save changes"))));
 
         return builder.build();
     }
@@ -1133,14 +1124,13 @@ public class RankManager extends FreedomService implements IRankManager
      */
     private Component buildEditableProperty(String label, String value, String command)
     {
-        return Component.text("  " + label + ": ").color(NamedTextColor.GRAY)
-                .append(FUtil.colorizeWithLinks(value, NamedTextColor.WHITE))
-                .append(Component.text(" "))
-                .append(Component.text("[Edit]")
-                        .color(NamedTextColor.AQUA)
-                        .clickEvent(ClickEvent.runCommand(command))
-                        .hoverEvent(HoverEvent.showText(Component.text("Click to change " + label.toLowerCase()))))
-                .append(Component.text("\n"));
+        return MessageUtils.parse("<gray>  <label>: </gray><value> <edit><newline>",
+                MessageUtils.unparsed("label", label),
+                MessageUtils.component("value", FUtil.colorizeWithLinks(value, NamedTextColor.WHITE)),
+                MessageUtils.component("edit", buildButton(
+                        "<aqua>[Edit]</aqua>",
+                        command,
+                        "Click to change " + label.toLowerCase(Locale.ROOT))));
     }
 
     private void startPersistentMonitor()

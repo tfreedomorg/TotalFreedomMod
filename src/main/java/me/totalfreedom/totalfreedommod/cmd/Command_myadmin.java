@@ -29,7 +29,7 @@ public class Command_myadmin extends FCommand
         msg(
             player, // removing the tabs in the string block because they are also processed by MessageUtils.
             """
-            Your login message is now:
+            <gray>Your login message is now:
             > <login>\
             """,
             MessageUtils.component("login", plugin().ranks().formatLoginMessage(player))
