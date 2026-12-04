@@ -85,7 +85,7 @@ public class Landminer extends FreedomService
 
             final TNTPrimed tnt1 = location.getWorld().spawn(location, TNTPrimed.class);
             tnt1.setFuseTicks(40);
-            tnt1.setPassenger(player);
+            tnt1.addPassenger(player);
             tnt1.setVelocity(new Vector(0.0, 2.0, 0.0));
 
             final TNTPrimed tnt2 = location.getWorld().spawn(player.getLocation(), TNTPrimed.class);
@@ -96,7 +96,7 @@ public class Landminer extends FreedomService
         }
     }
 
-    public static final record Landmine(Location location, Player planter, double radius)
+    public record Landmine(Location location, Player planter, double radius)
     {
         @Override
         public String toString()

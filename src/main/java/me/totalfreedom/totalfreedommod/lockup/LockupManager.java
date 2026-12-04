@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -18,6 +19,10 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -217,9 +222,9 @@ public class LockupManager extends FreedomService
     {
         release(entry.ip());
 
-        FUtil.adminAction("TotalFreedom",
-                String.format("Lifting the lockup on %s, 24 hours elapsed",
-                entry.username()), false);
+        FUtil.adminAction(Component.text("TotalFreedom"),
+                MessageUtils.parse("<aqua>Lifting the lockup on <username>, 24 hours elapsed",
+                        Placeholder.unparsed("username", entry.username())));
     }
 
     private void applyEffects(Player player)

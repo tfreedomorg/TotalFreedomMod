@@ -39,6 +39,10 @@ public class AutoEject extends FreedomService implements IAutoEject
     {
     }
 
+    /**
+     * @deprecated Use eject(Player, String, String, String) instead
+     */
+    @Deprecated
     @Override
     public void autoEject(Player player, String kickMessage)
     {
