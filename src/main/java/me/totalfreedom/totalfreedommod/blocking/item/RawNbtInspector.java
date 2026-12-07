@@ -5,6 +5,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,6 +31,8 @@ final class RawNbtInspector
 
     private static final String NBT_PACKAGE = "net.minecraft.nbt.";
     private static final String COMPOUND_TAG = "net.minecraft.nbt.CompoundTag";
+
+    private static final List<String> LEGACY_ENCHANTMENT_KEYS = List.of("Enchantments", "StoredEnchantments");
 
     private static final boolean AVAILABLE;
     private static final Method AS_NMS_COPY;
@@ -269,6 +272,11 @@ final class RawNbtInspector
                 return Result.OVERSIZED;
             }
 
+            if (hasLegacyEnchantmentTrap(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE)))
+            {
+                return Result.MALFORMED;
+            }
+
             Result entityResult = inspectTypedEntityData(
                     ITEMSTACK_GET.invoke(nms, ENTITY_DATA_TYPE), material, maxNodes, maxDepth);
             if (entityResult != Result.CLEAN)
@@ -331,6 +339,39 @@ final class RawNbtInspector
         }
         Object tag = CUSTOM_DATA_TAG_FIELD.get(customData);
         return overBudgetTag(tag, maxNodes, maxDepth);
+    }
+
+    private static boolean hasLegacyEnchantmentTrap(final Object customData) throws Exception
+    {
+        if (customData == null)
+            return false;
+
+        final Object root = CUSTOM_DATA_TAG_FIELD.get(customData);
+        if (root == null)
+            return false;
+
+        final Method getTag = root.getClass().getMethod("get", String.class);
+        return LEGACY_ENCHANTMENT_KEYS.stream()
+                                      .map(key -> invokeQuietly(getTag, root, key))
+                                      .anyMatch(RawNbtInspector::isNonCompoundList);
+    }
+
+    private static boolean isNonCompoundList(final Object value)
+    {
+        return value instanceof Collection<?> list && list.stream()
+                                                          .anyMatch(element -> !COMPOUND_TAG.equals(element.getClass().getName()));
+    }
+
+    private static Object invokeQuietly(final Method method, final Object target, final String key)
+    {
+        try
+        {
+            return method.invoke(target, key);
+        }
+        catch (ReflectiveOperationException ignored)
+        {
+            return null;
+        }
     }
 
     private static boolean overBudgetTag(Object tag, int maxNodes, int maxDepth)
