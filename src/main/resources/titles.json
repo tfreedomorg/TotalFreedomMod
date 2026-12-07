@@ -8,7 +8,10 @@
     "weight": 10,
     "announce": true,
     "permissions": [
-      "tfm.world.adminworld"
+      "tfm.world.adminworld",
+      "tfm.worldedit.limit.unlimited",
+      "tfm.worldedit.bypass.selection_volume",
+      "tfm.worldedit.bypass.blocked_types"
     ]
   },
   "developer": {
