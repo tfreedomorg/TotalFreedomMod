@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Material;
@@ -32,7 +33,16 @@ final class RawNbtInspector
     private static final String NBT_PACKAGE = "net.minecraft.nbt.";
     private static final String COMPOUND_TAG = "net.minecraft.nbt.CompoundTag";
 
-    private static final List<String> LEGACY_ENCHANTMENT_KEYS = List.of("Enchantments", "StoredEnchantments");
+    private static final Set<String> LEGACY_ROOT_KEYS = Set.of(
+        "display", "Enchantments", "StoredEnchantments", "SkullOwner", "AttributeModifiers",
+        "CanDestroy", "CanPlaceOn", "BlockEntityTag", "EntityTag", "pages", "filtered_pages",
+        "filtered_title", "title", "author", "generation", "resolved", "Fireworks", "Explosion",
+        "Potion", "CustomPotionColor", "CustomPotionEffects", "effects", "Trim", "Items",
+        "ChargedProjectiles", "Charged", "Decorations", "LodestonePos", "LodestoneDimension",
+        "LodestoneTracked", "Recipes", "HideFlags", "Damage", "Unbreakable", "CustomModelData",
+        "RepairCost", "BucketVariantTag", "map", "map_scale_direction", "map_to_lock",
+        "instrument", "DebugProperty");
+    private static final List<String> VIA_STASH_PREFIXES = List.of("VV|", "VB|");
 
     private static final boolean AVAILABLE;
     private static final Method AS_NMS_COPY;
@@ -272,7 +282,7 @@ final class RawNbtInspector
                 return Result.OVERSIZED;
             }
 
-            if (hasLegacyEnchantmentTrap(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE)))
+            if (hasLegacyRootKey(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE)))
             {
                 return Result.MALFORMED;
             }
@@ -341,7 +351,13 @@ final class RawNbtInspector
         return overBudgetTag(tag, maxNodes, maxDepth);
     }
 
-    private static boolean hasLegacyEnchantmentTrap(final Object customData) throws Exception
+    /**
+     * ViaBackwards merges custom_data into the legacy root tag for old clients and then reads
+     * vanilla keys out of it with unchecked getters. A malformed copy of any of them NPEs the proxy
+     * pipeline and kicks every older / Eaglercraft viewer, so custom_data may not carry a legacy
+     * vanilla key, nor one of Via's own stash keys at all.
+     */
+    private static boolean hasLegacyRootKey(final Object customData) throws Exception
     {
         if (customData == null)
             return false;
@@ -350,28 +366,16 @@ final class RawNbtInspector
         if (root == null)
             return false;
 
-        final Method getTag = root.getClass().getMethod("get", String.class);
-        return LEGACY_ENCHANTMENT_KEYS.stream()
-                                      .map(key -> invokeQuietly(getTag, root, key))
-                                      .anyMatch(RawNbtInspector::isNonCompoundList);
+        final Collection<?> keys = (Collection<?>) root.getClass().getMethod("keySet").invoke(root);
+        return keys.stream()
+                   .map(String::valueOf)
+                   .anyMatch(RawNbtInspector::isLegacyRootKey);
     }
 
-    private static boolean isNonCompoundList(final Object value)
+    private static boolean isLegacyRootKey(final String key)
     {
-        return value instanceof Collection<?> list && list.stream()
-                                                          .anyMatch(element -> !COMPOUND_TAG.equals(element.getClass().getName()));
-    }
-
-    private static Object invokeQuietly(final Method method, final Object target, final String key)
-    {
-        try
-        {
-            return method.invoke(target, key);
-        }
-        catch (ReflectiveOperationException ignored)
-        {
-            return null;
-        }
+        return LEGACY_ROOT_KEYS.contains(key) || VIA_STASH_PREFIXES.stream()
+                                                                   .anyMatch(key::startsWith);
     }
 
     private static boolean overBudgetTag(Object tag, int maxNodes, int maxDepth)
