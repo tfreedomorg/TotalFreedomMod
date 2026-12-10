@@ -58,7 +58,7 @@ public class Command_banname extends FCommand
         final Player player = server().getPlayer(name);
         if (player != null)
         {
-            kickPlayer(player, MessageUtils.toPlainText(ban.bakeKickMessage()));
+            player.kick(ban.bakeKickMessage());
         }
     }
 }

@@ -14,8 +14,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.PermBan;
+import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.cmd.internal.annotation.*;
-import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PunishmentHistoryEntry;
@@ -169,7 +169,7 @@ public class Command_permban extends FCommand
         }
 
         if (online != null)
-            kickPlayer(online, permbanKickMessage());
+            online.kick(PermbanList.bakeKickMessage(false));
     }
 
     @Callback
@@ -230,13 +230,6 @@ public class Command_permban extends FCommand
     {
         if (RemoteDispatchContext.isActive() || !sender.getName().equalsIgnoreCase("CONSOLE"))
             throw new CommandFailException("This command can only be used from the server panel console.");
-    }
-
-    private String permbanKickMessage()
-    {
-        return "<red>Your username is permanently banned from this server.\n"
-            + "Release procedures are available at\n"
-            + "<gold>" + ConfigEntry.SERVER_PERMBAN_URL.getString();
     }
 
     private static boolean isValidIpOrRange(String ip)

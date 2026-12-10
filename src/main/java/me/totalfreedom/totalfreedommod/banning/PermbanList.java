@@ -12,6 +12,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 
+import com.google.gson.JsonObject;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -74,6 +76,20 @@ public class PermbanList extends FreedomService
         }
 
         loadFromJson();
+    }
+
+    /**
+     * Kick message for a permbanned player, carrying the same hidden summary as
+     * {@link Ban#bakeKickMessage()} so TF-Appeal offers the permban release form.
+     */
+    public static Component bakeKickMessage(final boolean ipBan)
+    {
+        final JsonObject marker = new JsonObject();
+        marker.addProperty("type", "perm");
+        return Component.text(String.format("Your %s is permanently banned from this server.\nRelease procedures are available at\n",
+                        ipBan ? "IP address" : "username"), NamedTextColor.RED)
+                        .append(Component.text(ConfigEntry.SERVER_PERMBAN_URL.getString(), NamedTextColor.GOLD))
+                        .insertion(String.format("%s%s", Ban.KICK_MARKER_PREFIX, marker));
     }
 
     private void loadFromSqlAsync()
@@ -571,10 +587,7 @@ public class PermbanList extends FreedomService
         {
             if (FUtil.fuzzyIpMatch(testIp, ip, 4))
             {
-                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-                        Component.text("Your IP address is permanently banned from this server.\n"
-                                + "Release procedures are available at\n", NamedTextColor.RED)
-                                .append(Component.text(ConfigEntry.SERVER_PERMBAN_URL.getString(), NamedTextColor.GOLD)));
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, bakeKickMessage(true));
                 return;
             }
         }
@@ -584,10 +597,7 @@ public class PermbanList extends FreedomService
         {
             if (testPlayer.equalsIgnoreCase(username))
             {
-                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
-                        Component.text("Your username is permanently banned from this server.\n"
-                                + "Release procedures are available at\n", NamedTextColor.RED)
-                                .append(Component.text(ConfigEntry.SERVER_PERMBAN_URL.getString(), NamedTextColor.GOLD)));
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, bakeKickMessage(false));
                 return;
             }
         }

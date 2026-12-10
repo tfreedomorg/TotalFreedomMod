@@ -13,6 +13,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
+import com.google.gson.JsonObject;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -27,6 +29,12 @@ public class Ban implements ConfigLoadable, Validatable
 {
 
     public static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd \'at\' HH:mm:ss z");
+
+    /**
+     * Prefix of the ban summary hidden in the kick message's insertion field. TF-Appeal on the
+     * proxy reads it to tell banned players from other kicks; change the format only together.
+     */
+    public static final String KICK_MARKER_PREFIX = "tfm-ban:";
 
     // UUID support for SQL storage
     private UUID uuid = null;
@@ -259,33 +267,40 @@ public class Ban implements ConfigLoadable, Validatable
 
     public Component bakeKickMessage()
     {
-        Component message = Component.text("You" + (!hasUsername() ? "r IP address is" : " are")
-                + " temporarily banned from this server.", NamedTextColor.GOLD)
-                .append(Component.text("\nAppeal at ", NamedTextColor.GOLD))
-                .append(Component.text(ConfigEntry.SERVER_BAN_URL.getString(), NamedTextColor.BLUE));
+        final String kind = kind();
+        Component message = switch (kind)
+        {
+            case "temp" -> Component.text(String.format("You%s temporarily banned from the server.\nAppeal at ",
+                                    hasUsername() ? " are" : "r IP address is"), NamedTextColor.GOLD)
+                                    .append(Component.text(ConfigEntry.SERVER_BAN_URL.getString(), NamedTextColor.BLUE));
+            case "ip" -> Component.text("Your IP address is permanently banned from this server.\nRelease procedures are available at ",
+                                    NamedTextColor.RED)
+                                  .append(Component.text(ConfigEntry.SERVER_PERMBAN_URL.getString(), NamedTextColor.GOLD));
+            default -> Component.text("Your username is banned from this server.\nChange your Minecraft username to play again.",
+                                    NamedTextColor.GOLD);
+        };
 
         if (reason != null)
         {
-            message = message
-                    .append(Component.text("\nReason: ", NamedTextColor.RED))
-                    .append(FUtil.colorizeWithLinks(reason, NamedTextColor.GOLD));
+            message = message.append(Component.text("\nReason: ", NamedTextColor.RED))
+                             .append(FUtil.colorizeWithLinks(reason, NamedTextColor.GOLD));
         }
 
         if (by != null)
         {
-            message = message
-                    .append(Component.text("\nBanned by: ", NamedTextColor.RED))
-                    .append(Component.text(by, NamedTextColor.GOLD));
+            message = message.append(Component.text("\nBanned by: ", NamedTextColor.RED))
+                             .append(Component.text(by, NamedTextColor.GOLD));
         }
 
-        if (getExpiryUnix() != 0)
+        // hasExpiry(), not getExpiryUnix() != 0: bans loaded from SQL without an expiry hold -1,
+        // which the old check printed as "Expires: 1969-12-31".
+        if (hasExpiry())
         {
-            message = message
-                    .append(Component.text("\nExpires: ", NamedTextColor.RED))
-                    .append(Component.text(DATE_FORMAT.format(FUtil.getUnixDate(expiryUnix)), NamedTextColor.GOLD));
+            message = message.append(Component.text("\nExpires: ", NamedTextColor.RED))
+                             .append(Component.text(DATE_FORMAT.format(FUtil.getUnixDate(expiryUnix)), NamedTextColor.GOLD));
         }
 
-        return message;
+        return message.insertion(kickMarker(kind));
     }
 
     @Override
@@ -357,5 +372,28 @@ public class Ban implements ConfigLoadable, Validatable
             }
         }
 
+    }
+
+    /**
+     * What kind of ban this is, for the kick message and TF-Appeal: "temp" (has an expiry),
+     * "ip" (no expiry, has IPs: /banip, treated as permanent), or "name" (no expiry, username
+     * only: /banname, not appealable).
+     */
+    private String kind()
+    {
+        if (hasExpiry())
+            return "temp";
+        return hasIps() ? "ip" : "name";
+    }
+
+    private String kickMarker(final String kind)
+    {
+        final JsonObject marker = new JsonObject();
+        marker.addProperty("type", kind);
+        marker.addProperty("reason", reason);
+        marker.addProperty("by", by);
+        if (hasExpiry())
+            marker.addProperty("expires", expiryUnix);
+        return String.format("%s%s", KICK_MARKER_PREFIX, marker);
     }
 }
