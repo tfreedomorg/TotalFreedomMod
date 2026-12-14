@@ -1,12 +1,7 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
-
-import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
-
-import me.totalfreedom.api.FreedomAPI;
-
 import io.papermc.paper.event.player.AsyncChatEvent;
+
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -24,9 +19,13 @@ import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
-import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.api.display.Displayable;
+import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
+import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.title.Title;
 import me.totalfreedom.totalfreedommod.util.*;
 import me.totalfreedom.totalfreedommod.vault.VaultProviderRegistry;
@@ -54,28 +53,25 @@ public class ChatManager extends FreedomService
     {
         // Check for the EssentialsChat plugin
         Plugin essentialsChat = server.getPluginManager().getPlugin("EssentialsChat");
-        if (essentialsChat != null && essentialsChat.isEnabled()) {
+        if (essentialsChat != null && essentialsChat.isEnabled())
             essentialsChatInstalled = true;
-        }
 
         // Try to register the Vault chat provider using a delayed task
         server.getScheduler().runTask(plugin, FTask.guard("ChatManager/registerVaultChatProvider", this::registerVaultChatProvider));
     }
 
-    private void registerVaultChatProvider() {
-        if (!ConfigEntry.VAULT_CHAT_PROVIDER_ENABLED.getBoolean()) {
+    private void registerVaultChatProvider()
+    {
+        if (!ConfigEntry.VAULT_CHAT_PROVIDER_ENABLED.getBoolean())
             return;
-        }
 
         VaultProviderRegistry registry = VaultProviderRegistry.create(plugin);
-        if (registry == null) {
+        if (registry == null)
             return;
-        }
 
         boolean shouldOverride = ConfigEntry.VAULT_CHAT_PROVIDER_OVERRIDE_EXISTING.getBoolean();
-        if (registry.register(shouldOverride, essentialsChatInstalled)) {
+        if (registry.register(shouldOverride, essentialsChatInstalled))
             vaultRegistry = registry;
-        }
     }
 
     /**
@@ -84,15 +80,17 @@ public class ChatManager extends FreedomService
      * This ensures we register even if Vault loads after TotalFreedomMod.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPluginEnable(PluginEnableEvent event) {
-        if (event.getPlugin().getName().equals("Vault")) {
+    public void onPluginEnable(PluginEnableEvent event)
+    {
+        if (event.getPlugin().getName().equals("Vault"))
             server.getScheduler().runTaskLater(plugin, FTask.guard("ChatManager/registerVaultChatProvider", this::registerVaultChatProvider), 5L);
-        }
     }
 
     @Override
-    public void onStop() {
-        if (vaultRegistry != null) {
+    public void onStop()
+    {
+        if (vaultRegistry != null)
+        {
             vaultRegistry.unregister();
             vaultRegistry = null;
         }
@@ -101,7 +99,8 @@ public class ChatManager extends FreedomService
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
-    public void onPlayerChatFormat(AsyncChatEvent event) {
+    public void onPlayerChatFormat(AsyncChatEvent event)
+    {
         try
         {
             handleChatEvent(event);
@@ -118,7 +117,8 @@ public class ChatManager extends FreedomService
         ChatMentionUtil.pingMentions(plugin, event.message(), plugin.ranks().isAdmin(event.getPlayer()));
     }
 
-    private void handleChatEvent(AsyncChatEvent event) {
+    private void handleChatEvent(AsyncChatEvent event)
+    {
         final Player player = event.getPlayer();
         String message = PlainTextComponentSerializer.plainText().serialize(event.message()).trim();
 
@@ -128,45 +128,49 @@ public class ChatManager extends FreedomService
 
         // Truncate messages that are too long
         Integer maxLengthConfig = ConfigEntry.VAULT_CHAT_MAX_MESSAGE_LENGTH.getInteger();
+
         int maxLength = 256; // Default fallback
-        if (maxLengthConfig != null && maxLengthConfig >= 1) {
+        if (maxLengthConfig != null && maxLengthConfig >= 1)
             maxLength = maxLengthConfig;
-        }
+
         maxLength = Math.min(maxLength, MAX_MESSAGE_LENGTH_HARD_LIMIT);
         maxLength = Math.max(1, maxLength); // Ensure at least 1
 
-        if (message.length() > maxLength) {
+        if (message.length() > maxLength)
+        {
             message = message.substring(0, maxLength);
-            if (ConfigEntry.VAULT_CHAT_NOTIFY_TRUNCATED.getBoolean()) {
+            if (ConfigEntry.VAULT_CHAT_NOTIFY_TRUNCATED.getBoolean())
                 FSync.playerMsg(player, "Message was shortened because it was too long to send.");
-            }
         }
 
         // Check for caps (if enabled)
-        if (ConfigEntry.VAULT_CHAT_NO_CAPS.getBoolean() && message.length() >= 6) {
+        if (ConfigEntry.VAULT_CHAT_NO_CAPS.getBoolean() && message.length() >= 6)
+        {
             int caps = 0;
-            for (char c : message.toCharArray()) {
-                if (Character.isUpperCase(c)) {
+            for (char c : message.toCharArray())
+            {
+                if (Character.isUpperCase(c))
                     caps++;
-                }
             }
+
             Integer capsRatioConfig = ConfigEntry.VAULT_CHAT_CAPS_RATIO.getInteger();
             double capsRatio = 0.65; // integer fallback
-            if (capsRatioConfig != null && capsRatioConfig >= 0 && capsRatioConfig <= 100) {
+            if (capsRatioConfig != null && capsRatioConfig >= 0 && capsRatioConfig <= 100)
                 capsRatio = capsRatioConfig / 100.0;
-            }
-            if (((float) caps / (float) message.length()) > capsRatio) {
+
+            if (((float) caps / (float) message.length()) > capsRatio)
                 message = message.toLowerCase();
-            }
         }
 
         // Check for adminchat
         final PlayerData playerData = plugin.players().getData(player);
-        if (playerData.inAdminChat()) {
+        if (playerData.inAdminChat())
+        {
             FSync.adminChatMessage(player, message);
             event.setCancelled(true);
             return;
         }
+
         // Finally, set message
         Component messageComponent = AdventureUtil.formatChat(message, allowColors, allowSpecial);
         messageComponent = ChatMentionUtil.highlight(messageComponent, plugin.ranks().isAdmin(player));
@@ -180,7 +184,7 @@ public class ChatManager extends FreedomService
 
         final String formatTemplate = getTranslatedChatFormat();
 
-        final PlayerData data = player != null ? plugin.players().getData(player) : null;
+        final PlayerData data = plugin.players().getData(player);
 
         final String resolvedTemplate = formatTemplate
                 .replace("{PREFIX}", prefix)
@@ -190,17 +194,22 @@ public class ChatManager extends FreedomService
         final String resolvedNonAdminTemplate = resolvedTemplate.replace("{STRIKES}", "");
         final String resolvedAdminTemplate = resolvedTemplate.replace("{STRIKES}", data != null ? "*".repeat(data.getStrikes()) : "");
 
-        event.renderer((source, sourceDisplayName, msg, viewer) -> {
+        event.renderer((source, sourceDisplayName, msg, viewer) ->
+        {
             final Component displayName = data != null && data.hasCustomNickname() ?
-                    data.getDisplayedNickname().hoverEvent(HoverEvent.showText(Component.text(source.getName()))) :
+                    data.getDisplayedNickname().hoverEvent(HoverEvent.showText(
+                            Component.text(source.getName())
+                                    .append(Component.newline())
+                                    .append(Component.text("Click to copy username", NamedTextColor.GRAY))))
+                            .clickEvent(ClickEvent.copyToClipboard(source.getName())) :
                     sourceDisplayName;
-            if (viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender)) {
+            if (viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender))
                 return buildRenderedMessage(displayName,
                         msg,
                         resolvedAdminTemplate,
                         resolvedAdminTemplate.indexOf("{DISPLAYNAME}"),
                         resolvedAdminTemplate.indexOf("{MESSAGE}"));
-            }
+
             return buildRenderedMessage(displayName,
                     msg,
                     resolvedNonAdminTemplate,
@@ -212,32 +221,34 @@ public class ChatManager extends FreedomService
     private String getTranslatedChatFormat()
     {
         String raw = ConfigEntry.VAULT_CHAT_FORMAT.getString();
-        if (raw == null || raw.isEmpty()) {
+        if (raw == null || raw.isEmpty())
             raw = "{PREFIX}<{DISPLAYNAME}> {MESSAGE}";
-        }
-        if (raw == cachedRawFormat || raw.equals(cachedRawFormat)) {
+
+        if (raw == cachedRawFormat || raw.equals(cachedRawFormat))
             return cachedTranslatedFormat;
-        }
+
         cachedRawFormat = raw;
         cachedTranslatedFormat = AdventureUtil.translateAlternateColorCodes(raw);
         return cachedTranslatedFormat;
     }
 
-    private Component buildRenderedMessage(Component sourceDisplayName, Component message,
-                                           String resolved, int dnIdx, int msgIdx) {
-
-        if (dnIdx < 0 && msgIdx < 0) {
+    private Component buildRenderedMessage(Component sourceDisplayName, Component message, String resolved, int dnIdx, int msgIdx)
+    {
+        if (dnIdx < 0 && msgIdx < 0)
             return legacySection(resolved).append(message);
-        }
 
-        if (dnIdx >= 0 && msgIdx >= 0) {
-            if (dnIdx < msgIdx) {
+        if (dnIdx >= 0 && msgIdx >= 0)
+        {
+            if (dnIdx < msgIdx)
+            {
                 return legacySection(resolved.substring(0, dnIdx))
                         .append(sourceDisplayName)
                         .append(legacySection(resolved.substring(dnIdx + "{DISPLAYNAME}".length(), msgIdx)))
                         .append(message)
                         .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length())));
-            } else {
+            }
+            else
+            {
                 return legacySection(resolved.substring(0, msgIdx))
                         .append(message)
                         .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length(), dnIdx)))
@@ -246,12 +257,11 @@ public class ChatManager extends FreedomService
             }
         }
 
-        if (dnIdx >= 0) {
+        if (dnIdx >= 0)
             return legacySection(resolved.substring(0, dnIdx))
                     .append(sourceDisplayName)
                     .append(legacySection(resolved.substring(dnIdx + "{DISPLAYNAME}".length())))
                     .append(message);
-        }
 
         // msgIdx >= 0
         return legacySection(resolved.substring(0, msgIdx))
@@ -259,14 +269,16 @@ public class ChatManager extends FreedomService
                 .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length())));
     }
 
-    private static Component legacySection(String s) {
-        if (s == null || s.isEmpty()) {
+    private static Component legacySection(String s)
+    {
+        if (s == null || s.isEmpty())
             return Component.empty();
-        }
+
         return LegacyComponentSerializer.legacySection().deserialize(s);
     }
 
-    public void adminChat(CommandSender sender, String message) {
+    public void adminChat(CommandSender sender, String message)
+    {
         Component tag = sender instanceof Player
                 ? plugin.ranks().getDisplay(sender).getColoredTag()
                 : Component.text("[", NamedTextColor.DARK_GRAY)
@@ -295,14 +307,16 @@ public class ChatManager extends FreedomService
         String ansiMessage = ANSIComponentSerializer.ansi().serialize(consoleMsg);
         Bukkit.getConsoleSender().sendMessage(ansiMessage);
 
-        for (Player player : plugin.players().getOnlineStaff()) {
+        for (Player player : plugin.players().getOnlineStaff())
+        {
             player.sendMessage(adminMsg);
         }
 
         plugin.services().require(DiscordBridge.class).relayAdminchatMessage(sender, tag, formattedMessage);
     }
 
-    public void reportAction(Player reporter, OfflinePlayer reported, String report) {
+    public void reportAction(Player reporter, OfflinePlayer reported, String report)
+    {
         Component reportMsg = Component.text("[REPORTS] ")
                 .color(NamedTextColor.RED)
                 .append(Component.text(reporter.getName() + " has reported " + reported.getName() + " for ", NamedTextColor.GOLD))
@@ -314,7 +328,8 @@ public class ChatManager extends FreedomService
                                 reported.getName()))))
                 .append(Component.text(")", NamedTextColor.GOLD));
 
-        for (Player player : plugin.players().getOnlineStaff()) {
+        for (Player player : plugin.players().getOnlineStaff())
+        {
             playerMsg(player, reportMsg);
         }
     }
@@ -326,9 +341,8 @@ public class ChatManager extends FreedomService
     {
         PlayerData playerData = plugin.players().getData(player);
         if (playerData == null)
-        {
             return Component.empty();
-        }
+
         Component tag = playerData.getTag();
         return tag != null ? tag : Component.empty();
     }
@@ -337,10 +351,12 @@ public class ChatManager extends FreedomService
      * Gets the configured prefix for a display rank/title.
      * Returns null if not configured (will use default).
      */
-    private String getConfigPrefix(Displayable display) {
-        if (display instanceof me.totalfreedom.totalfreedommod.rank.CustomRank) {
-            me.totalfreedom.totalfreedommod.rank.CustomRank custom = (me.totalfreedom.totalfreedommod.rank.CustomRank) display;
-            if (custom.getPrefix() != null && !custom.getPrefix().isEmpty()) {
+    private String getConfigPrefix(Displayable display)
+    {
+        if (display instanceof CustomRank custom)
+        {
+            if (custom.getPrefix() != null && !custom.getPrefix().isEmpty())
+            {
                 return custom.getPrefix();
             }
         }
@@ -369,9 +385,7 @@ public class ChatManager extends FreedomService
     private String buildPrefixSection(Player player, boolean omitTitleTag)
     {
         if (player == null)
-        {
             return "";
-        }
 
         Displayable display = plugin.ranks().getDisplay(player);
         String rankPrefix = "";
@@ -387,9 +401,7 @@ public class ChatManager extends FreedomService
             {
                 Component coloredTag = display.getColoredTag();
                 if (coloredTag != null && !coloredTag.equals(Component.empty()))
-                {
                     rankPrefix = AdventureUtil.componentToLegacySection(coloredTag);
-                }
             }
         }
 
@@ -404,9 +416,8 @@ public class ChatManager extends FreedomService
         {
             String tagTemplate = ConfigEntry.VAULT_CHAT_TAG.getString();
             if (tagTemplate == null || tagTemplate.isEmpty())
-            {
                 tagTemplate = "&7{TAG} ";
-            }
+
             formattedTag = AdventureUtil.translateAlternateColorCodes(tagTemplate).replace("{TAG}", customTag);
         }
 
