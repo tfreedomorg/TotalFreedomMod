@@ -38,6 +38,7 @@ final class ItemScanner
 {
 
     private static final int MAX_CONTAINER_DEPTH = 2;
+    private static final long MAX_NESTED_CONTAINER_ITEMS = 64L;
     private static final int MAX_NAME_LENGTH = 64;
     private static final int MAX_LORE_LINES = 24;
     private static final int MAX_LORE_LINE_LENGTH = 256;
@@ -70,6 +71,7 @@ final class ItemScanner
     {
         CLEAN,
         CONTAINER_TOO_DEEP,
+        OVERSIZED_NESTED_CONTAINER,
         OVERSIZED_NAME,
         OVERSIZED_LORE,
         OVERSIZED_AGGREGATE,
@@ -309,6 +311,22 @@ final class ItemScanner
             ItemContainerContents container = item.getData(DataComponentTypes.CONTAINER);
             if (container != null)
             {
+                if (depth > 0)
+                {
+                    long containedItems = 0L;
+                    for (ItemStack inner : container.contents())
+                    {
+                        if (inner != null && !inner.isEmpty())
+                        {
+                            containedItems += inner.getAmount();
+                            if (containedItems > MAX_NESTED_CONTAINER_ITEMS)
+                            {
+                                return new Verdict(Reason.OVERSIZED_NESTED_CONTAINER, containedItems, depth);
+                            }
+                        }
+                    }
+                }
+
                 for (ItemStack inner : container.contents())
                 {
                     Verdict v = scan(inner, panicMode, maxPotionEffects, deadlineNanos, depth + 1, agg);

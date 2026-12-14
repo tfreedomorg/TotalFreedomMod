@@ -1380,7 +1380,14 @@ public class ItemValidator extends FreedomService
         }
         event.setCancelled(true);
         recordDetection(v, "place by " + event.getPlayer().getName());
-        FUtil.playerMsg(event.getPlayer(), "You cannot place a cursed container.", NamedTextColor.RED);
+        if (v.reason() == ItemScanner.Reason.OVERSIZED_NESTED_CONTAINER)
+        {
+            clearHand(event.getPlayer(), event.getHand());
+        }
+        else
+        {
+            FUtil.playerMsg(event.getPlayer(), "You cannot place a cursed container.", NamedTextColor.RED);
+        }
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
