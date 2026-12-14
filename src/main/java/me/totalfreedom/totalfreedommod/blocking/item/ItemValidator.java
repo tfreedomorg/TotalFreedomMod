@@ -27,6 +27,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.*;
@@ -361,6 +362,28 @@ public class ItemValidator extends FreedomService
             recordDetection(verdict, context + " equipment on " + living.getType() + " @ "
                     + FUtil.formatLocation(living.getLocation()));
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCreatureSpawn(CreatureSpawnEvent event)
+    {
+        if (!enabled())
+        {
+            return;
+        }
+
+        final LivingEntity living = event.getEntity();
+        server.getScheduler().runTaskLater(plugin, FTask.guard("ItemValidator/entitySpawnSweep", () ->
+        {
+            if (enabled() && living.isValid() && !living.isDead())
+            {
+                sweepEntityEquipment(living, "spawn sweep");
+                if (living instanceof InventoryHolder holder)
+                {
+                    sanitizeInventoryHolder(holder, "spawn sweep");
+                }
+            }
+        }), 1L);
     }
 
     private void sweepGroundItems()
