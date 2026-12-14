@@ -28,8 +28,8 @@ server:
 
   # Messages that are posted in the ingame chat only
   messages:
-    player_join: '<gray><italic><player> has joined the game.</italic></gray>'
-    player_leave: '<gray><italic><player> has left the game.</italic></gray>'
+    player_join: "<dark_gray>[<green>+<dark_gray>] <yellow><italic><player> has joined the game."
+    player_leave: "<dark_gray>[<red>-<dark_gray>] <yellow><italic><player> has left the game."
 
   # Usernames granted the "owner" custom rank on join (case-sensitive).
   owners:
