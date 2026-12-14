@@ -62,12 +62,12 @@ public abstract class FCommand
 
     protected void adminAction(CommandSender sender, String action, Object... refs)
     {
-        FUtil.adminAction(sender, MessageUtils.parse(String.format(action, refs)));
+        FUtil.adminAction(sender.name(), MessageUtils.parse(String.format(action, refs)));
     }
 
     protected void adminAction(CommandSender sender, String action, TagResolver... resolvers)
     {
-        FUtil.adminAction(sender, MessageUtils.parse(action, resolvers));
+        FUtil.adminAction(sender.name(), MessageUtils.parse(action, resolvers));
     }
 
     protected ConfigEntry getConfigEntry(final String value)

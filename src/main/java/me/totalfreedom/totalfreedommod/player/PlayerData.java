@@ -18,17 +18,17 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.caging.CageData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.freeze.FreezeData;
@@ -338,7 +338,9 @@ public class PlayerData implements IPlayerData
             unmuteTask = plugin.getServer().getScheduler().runTaskLater(plugin,
                     FTask.guard("PlayerData/autoUnmute", () ->
                     {
-                        FUtil.adminAction("TotalFreedom", String.format("Unmuting %s", username), false);
+                        FUtil.adminAction(Component.text("TotalFreedom"),
+                                MessageUtils.parse("<aqua>Unmuting <username>",
+                                        Placeholder.unparsed("username", username)));
                         setMuted(false);
                     }), AUTO_PURGE_TICKS);
         }

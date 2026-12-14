@@ -60,6 +60,6 @@ public class FSync
     public static void bcastMsg(final String message, final NamedTextColor color)
     {
         final FreedomAPI plugin = PluginProvider.get();
-        plugin.getServer().getScheduler().runTask(plugin, FTask.guard("FSync/bcastMsg", () -> FUtil.bcastMsg(message, color)));
+        plugin.getServer().getScheduler().runTask(plugin, FTask.guard("FSync/bcastMsg", () -> FUtil.bcastMsg(Component.text(message, color))));
     }
 }

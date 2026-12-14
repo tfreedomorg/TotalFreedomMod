@@ -1,7 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
-
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,10 +35,13 @@ import org.bukkit.inventory.meta.ItemMeta;
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+
+import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -142,7 +143,7 @@ public class TextFilterService extends FreedomService
         final BookMeta book = event.getNewBookMeta();
         final Optional<String> filteredText = findFilteredText(book.getTitle())
             .or(() -> findFilteredText(book.getAuthor()))
-            .or(() -> book.getPages().stream()
+            .or(() -> book.pages().stream()
                 .map(MessageUtils::toPlainText)
                 .filter(this::matchesFilter)
                 .findFirst());
@@ -414,7 +415,7 @@ public class TextFilterService extends FreedomService
         {
             filteredText = findFilteredText(book.getTitle())
                 .or(() -> findFilteredText(book.getAuthor()))
-                .or(() -> book.getPages().stream()
+                .or(() -> book.pages().stream()
                     .map(this::findFilteredText)
                     .flatMap(Optional::stream)
                     .findFirst());

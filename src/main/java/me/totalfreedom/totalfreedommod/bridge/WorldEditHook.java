@@ -38,6 +38,8 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -500,13 +502,15 @@ public final class WorldEditHook implements Listener
             if (ConfigEntry.WORLDEDIT_DEOP_ON_LIMIT_ABUSE.getBoolean())
             {
                 player.setOp(false);
-                FUtil.bcastMsg(player.getName() + " tried to set their WorldEdit limit to "
-                    + limit + " and has been de-opped", NamedTextColor.RED);
+                FUtil.bcastMsg("<red><username> tried to set their WorldEdit limit to <limit> and has been de-opped",
+                        Placeholder.unparsed("username", player.getName()),
+                        Formatter.number("limit", limit));
             }
             else
             {
-                FUtil.bcastMsg(player.getName() + " tried to set their WorldEdit limit to "
-                    + limit, NamedTextColor.RED);
+                FUtil.bcastMsg("<red><username> tried to set their WorldEdit limit to <limit>",
+                        Placeholder.unparsed("username", player.getName()),
+                        Formatter.number("limit", limit));
             }
             event.setCancelled(true);
             player.sendMessage(Component.text("You cannot set your limit higher than "

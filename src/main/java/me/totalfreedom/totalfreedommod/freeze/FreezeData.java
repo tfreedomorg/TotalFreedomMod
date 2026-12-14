@@ -5,6 +5,10 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -72,9 +76,10 @@ public class FreezeData
 
         unfreeze = playerData.getPlugin().getServer().getScheduler().runTaskLater(playerData.getPlugin(), () ->
         {
-            FUtil.adminAction("TotalFreedom", "Unfreezing " + player.getName(), false);
+            FUtil.adminAction(Component.text("TotalFreedom"),
+                    MessageUtils.parse("<aqua>Unfreezing <username>",
+                            Placeholder.parsed("username", player.getName())));
             setFrozen(false);
         }, AUTO_PURGE_TICKS);
     }
-
 }
