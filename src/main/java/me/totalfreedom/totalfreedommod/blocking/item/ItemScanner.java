@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import io.papermc.paper.block.BlockPredicate;
-import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.*;
 import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
@@ -19,7 +18,6 @@ import org.bukkit.FireworkEffect;
 import org.bukkit.JukeboxSong;
 import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
-import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.banner.PatternType;
@@ -95,7 +93,8 @@ final class ItemScanner
         SCAN_BUDGET_EXCEEDED,
         PANIC_BLANKET_REJECT,
         OVERSIZED_TELEPORT,
-        INVALID_TELEPORT_DIAMETER;
+        INVALID_TELEPORT_DIAMETER,
+        INVALID_BOOK_CONTENT;
 
         boolean isHangClass()
         {
@@ -831,6 +830,11 @@ final class ItemScanner
 
     private static Verdict inspectBookContent(ItemStack item, int depth, long deadlineNanos, Aggregate agg)
     {
+        if (item.getType() == Material.WRITTEN_BOOK && item.hasData(DataComponentTypes.WRITABLE_BOOK_CONTENT))
+        {
+            return new Verdict(Reason.INVALID_BOOK_CONTENT, -1L, depth);
+        }
+
         if (item.hasData(DataComponentTypes.WRITTEN_BOOK_CONTENT))
         {
             WrittenBookContent book = item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT);
