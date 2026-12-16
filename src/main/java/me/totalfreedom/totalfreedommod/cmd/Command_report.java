@@ -39,7 +39,7 @@ public class Command_report extends FCommand
         {
             if (sendFeedback)
             {
-                msg(player, "<red>Please use the <yellow><click:open_url:https://forum.tfreedom.org/>forums</click> <red>for reporting admins."); // based MessageUtils
+                msg(player, "<red>Please use the <yellow><click:open_url:'https://forum.tfreedom.org/'>forums</click></yellow> for reporting admins.</red>");
             }
 
             return;
