@@ -123,7 +123,7 @@ public class Command_ban extends FCommand
                 smitePlayer(player);
             }
 
-            kickPlayer(player, MessageUtils.toPlainText(ban.bakeKickMessage()));
+            kickPlayer(player, ban.bakeKickMessage());
         }
     }
 }

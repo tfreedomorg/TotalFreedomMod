@@ -6,18 +6,18 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import io.papermc.paper.block.BlockPredicate;
-import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.*;
 import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
 import io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction;
+import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import io.papermc.paper.registry.tag.Tag;
 import io.papermc.paper.text.Filtered;
 import org.bukkit.FireworkEffect;
 import org.bukkit.JukeboxSong;
+import org.bukkit.Material;
 import org.bukkit.MusicInstrument;
-import org.bukkit.Registry;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.block.banner.PatternType;
@@ -36,6 +36,7 @@ final class ItemScanner
 {
 
     private static final int MAX_CONTAINER_DEPTH = 2;
+    private static final long MAX_NESTED_CONTAINER_ITEMS = 64L;
     private static final int MAX_NAME_LENGTH = 64;
     private static final int MAX_LORE_LINES = 24;
     private static final int MAX_LORE_LINE_LENGTH = 256;
@@ -59,8 +60,6 @@ final class ItemScanner
     private static final int MAX_AGGREGATE_PREDICATE_ENTRIES = 2048;
     private static final int MAX_NBT_NODES = 8192;
     private static final int MAX_NBT_DEPTH = 16;
-    private static final Optional<DataComponentType> LOCK_TYPE =
-            Optional.ofNullable(Registry.DATA_COMPONENT_TYPE.get(Key.key("minecraft", "lock")));
 
     private ItemScanner()
     {
@@ -70,6 +69,7 @@ final class ItemScanner
     {
         CLEAN,
         CONTAINER_TOO_DEEP,
+        OVERSIZED_NESTED_CONTAINER,
         OVERSIZED_NAME,
         OVERSIZED_LORE,
         OVERSIZED_AGGREGATE,
@@ -81,7 +81,6 @@ final class ItemScanner
         OVERSIZED_EQUIPPABLE,
         OVERSIZED_CUSTOM_MODEL_DATA,
         OVERSIZED_BLOCKS_ATTACKS,
-        LOCK_COMPONENT,
         OVERSIZED_PREDICATE,
         OVERSIZED_BOOK,
         OVERSIZED_ATTRIBUTE,
@@ -92,14 +91,17 @@ final class ItemScanner
         CURSED_COMPONENT,
         CURSED_EQUIP_SOUND,
         SCAN_BUDGET_EXCEEDED,
-        PANIC_BLANKET_REJECT;
+        PANIC_BLANKET_REJECT,
+        OVERSIZED_TELEPORT,
+        INVALID_TELEPORT_DIAMETER,
+        INVALID_BOOK_CONTENT;
 
         boolean isHangClass()
         {
             return switch (this)
             {
                 case CLEAN, OVERSIZED_NAME, OVERSIZED_LORE, OVERSIZED_BOOK, CURSED_EQUIP_SOUND,
-                     OVERSIZED_ATTRIBUTE_COUNT, LOCK_COMPONENT -> false;
+                     OVERSIZED_ATTRIBUTE_COUNT -> false;
                 default -> true;
             };
         }
@@ -153,6 +155,16 @@ final class ItemScanner
             return new Verdict(Reason.CONTAINER_TOO_DEEP, 0L, depth);
         }
 
+        final boolean decoratedPot = item.getType() == Material.DECORATED_POT;
+        if (decoratedPot)
+        {
+            Verdict rawVerdict = inspectPotRawNbt(item, depth);
+            if (rawVerdict.isCursed())
+            {
+                return rawVerdict;
+            }
+        }
+
         if (panicMode)
         {
             if (item.hasData(DataComponentTypes.CONTAINER)
@@ -177,6 +189,12 @@ final class ItemScanner
         if (effects.isCursed())
         {
             return effects;
+        }
+
+        Verdict teleport = inspectTeleportConsumable(item, depth);
+        if (teleport.isCursed())
+        {
+            return teleport;
         }
 
         Verdict firework = inspectFirework(item, depth);
@@ -207,12 +225,6 @@ final class ItemScanner
         if (blocksAttacks.isCursed())
         {
             return blocksAttacks;
-        }
-
-        Verdict lock = inspectLock(item, depth);
-        if (lock.isCursed())
-        {
-            return lock;
         }
 
         Verdict predicates = inspectBlockPredicates(item, depth, agg);
@@ -298,6 +310,22 @@ final class ItemScanner
             ItemContainerContents container = item.getData(DataComponentTypes.CONTAINER);
             if (container != null)
             {
+                if (depth > 0)
+                {
+                    long containedItems = 0L;
+                    for (ItemStack inner : container.contents())
+                    {
+                        if (inner != null && !inner.isEmpty())
+                        {
+                            containedItems += inner.getAmount();
+                            if (containedItems > MAX_NESTED_CONTAINER_ITEMS)
+                            {
+                                return new Verdict(Reason.OVERSIZED_NESTED_CONTAINER, containedItems, depth);
+                            }
+                        }
+                    }
+                }
+
                 for (ItemStack inner : container.contents())
                 {
                     Verdict v = scan(inner, panicMode, maxPotionEffects, deadlineNanos, depth + 1, agg);
@@ -366,22 +394,36 @@ final class ItemScanner
             }
         }
 
-        switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+        if (!decoratedPot)
         {
-            case OVERSIZED -> {
-                return new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
-            }
-            case MALFORMED -> {
-                return new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
-            }
-            case ERROR -> {
-                return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
-            }
-            default -> {
+            switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+            {
+                case OVERSIZED -> {
+                    return new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
+                }
+                case MALFORMED -> {
+                    return new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
+                }
+                case ERROR -> {
+                    return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
+                }
+                default -> {
+                }
             }
         }
 
         return Verdict.CLEAN;
+    }
+
+    private static Verdict inspectPotRawNbt(ItemStack item, int depth)
+    {
+        return switch (RawNbtInspector.inspect(item, MAX_NBT_NODES, MAX_NBT_DEPTH))
+        {
+            case CLEAN -> Verdict.CLEAN;
+            case OVERSIZED -> new Verdict(Reason.OVERSIZED_NBT, MAX_NBT_NODES, depth);
+            case MALFORMED -> new Verdict(Reason.MALFORMED_ENTITY_DATA, -1L, depth);
+            case ERROR, UNAVAILABLE -> new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
+        };
     }
 
     private static Verdict inspectStackSize(ItemStack item, int depth)
@@ -484,6 +526,69 @@ final class ItemScanner
         return Verdict.CLEAN;
     }
 
+    private static Verdict inspectTeleportConsumable(ItemStack item, int depth)
+    {
+        if (!item.hasData(DataComponentTypes.CONSUMABLE))
+        {
+            return Verdict.CLEAN;
+        }
+
+        try
+        {
+            Consumable consumable = item.getData(DataComponentTypes.CONSUMABLE);
+            if (consumable == null)
+            {
+                return Verdict.CLEAN;
+            }
+
+            int teleportCount = 0;
+            boolean invalidDiameter = false;
+            long observedDiameter = -1L;
+
+            for (ConsumeEffect effect : consumable.consumeEffects())
+            {
+                if (!(effect instanceof ConsumeEffect.TeleportRandomly teleport))
+                {
+                    continue;
+                }
+
+                teleportCount++;
+
+                // Reject multiple teleport effects
+                if (teleportCount > 1)
+                {
+                    return new Verdict(Reason.OVERSIZED_TELEPORT, teleportCount, depth);
+                }
+
+                float diameter = teleport.diameter();
+
+                if (!Float.isFinite(diameter)
+                        || diameter <= 0.0F
+                        || diameter > 64.0F)
+                {
+                    invalidDiameter = true;
+
+                    if (Float.isFinite(diameter))
+                    {
+                        observedDiameter = (long) Math.ceil(diameter);
+                    }
+                }
+            }
+
+            // Reject invalid teleport diamter
+            if (invalidDiameter)
+            {
+                return new Verdict(Reason.INVALID_TELEPORT_DIAMETER, observedDiameter, depth);
+            }
+        }
+        catch (Throwable t)
+        {
+            return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
+        }
+
+        return Verdict.CLEAN;
+    }
+
     private static Verdict inspectBannerPatterns(ItemStack item, int depth)
     {
         try
@@ -510,13 +615,6 @@ final class ItemScanner
             return new Verdict(Reason.UNINSPECTABLE_NBT, -1L, depth);
         }
         return Verdict.CLEAN;
-    }
-
-    private static Verdict inspectLock(ItemStack item, int depth)
-    {
-        return LOCK_TYPE.filter(item::hasData)
-                        .map(type -> new Verdict(Reason.LOCK_COMPONENT, 0L, depth))
-                        .orElse(Verdict.CLEAN);
     }
 
     /**
@@ -732,6 +830,11 @@ final class ItemScanner
 
     private static Verdict inspectBookContent(ItemStack item, int depth, long deadlineNanos, Aggregate agg)
     {
+        if (item.getType() == Material.WRITTEN_BOOK && item.hasData(DataComponentTypes.WRITABLE_BOOK_CONTENT))
+        {
+            return new Verdict(Reason.INVALID_BOOK_CONTENT, -1L, depth);
+        }
+
         if (item.hasData(DataComponentTypes.WRITTEN_BOOK_CONTENT))
         {
             WrittenBookContent book = item.getData(DataComponentTypes.WRITTEN_BOOK_CONTENT);

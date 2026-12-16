@@ -37,6 +37,9 @@ public enum ConfigEntry
     MOB_LIMITER_GLOBAL_LIMITS(List.class, "moblimiter.global_limits"),
     MOB_LIMITER_CHUNK_LIMITS(List.class, "moblimiter.chunk_limits"),
     //
+    BLOCK_BLOCKER_ENABLED(Boolean.class, "blockblocker.enabled"),
+    BLOCK_BLOCKER_DISABLED_BLOCKS(List.class, "blockblocker.disabled"),
+    //
     SSH_ENABLED(Boolean.class, "ssh.enabled"),
     SSH_PORT(Integer.class, "ssh.port"),
     SSH_AUTH_PASSWORD(Boolean.class, "ssh.auth.password"),

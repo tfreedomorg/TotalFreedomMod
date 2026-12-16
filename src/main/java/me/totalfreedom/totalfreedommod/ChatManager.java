@@ -166,9 +166,15 @@ public class ChatManager extends FreedomService
         final PlayerData playerData = plugin.players().getData(player);
         if (playerData.inAdminChat())
         {
-            FSync.adminChatMessage(player, message);
-            event.setCancelled(true);
-            return;
+            if (plugin.ranks().isAdmin(player))
+            {
+                FSync.adminChatMessage(player, message);
+                event.setCancelled(true);
+                return;
+            }
+
+            // Demoted while toggled in; drop the stale flag so chat goes out publicly again.
+            playerData.setAdminChat(false);
         }
 
         // Finally, set message

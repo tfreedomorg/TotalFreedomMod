@@ -125,6 +125,9 @@ public final class WorldEditHook implements Listener
         "worldedit.limit.unrestricted"
     };
 
+    private static final String SELECTION_VOLUME_BYPASS_NODE = "tfm.worldedit.bypass.selection_volume";
+    private static final String BLOCKED_TYPES_BYPASS_NODE = "tfm.worldedit.bypass.blocked_types";
+
     private static final Set<String> SCHEMATIC_COMMAND_LABELS = Set.of(
         "schem", "schematic", "schematics"
     );
@@ -236,7 +239,7 @@ public final class WorldEditHook implements Listener
                         wrapped = new TileLimitExtent(wrapped, wePlayer.getUniqueId(), tileCap);
                     }
                     final List<String> blockedTypes = getBlockedTypesLower();
-                    if (!blockedTypes.isEmpty())
+                    if (!blockedTypes.isEmpty() && !plugin.ranks().hasPermission(bukkitPlayer, BLOCKED_TYPES_BYPASS_NODE))
                     {
                         wrapped = new BlockedTypeExtent(wrapped, wePlayer.getUniqueId(), blockedTypes);
                     }
@@ -720,7 +723,7 @@ public final class WorldEditHook implements Listener
         }
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
+        if (plugin.ranks().isAdmin(player) || plugin.ranks().hasPermission(player, BLOCKED_TYPES_BYPASS_NODE))
         {
             return false;
         }
@@ -1474,7 +1477,7 @@ public final class WorldEditHook implements Listener
         }
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
+        if (plugin.ranks().isAdmin(player) || plugin.ranks().hasPermission(player, SELECTION_VOLUME_BYPASS_NODE))
         {
             return;
         }
@@ -1804,7 +1807,7 @@ public final class WorldEditHook implements Listener
                 lastSelections.put(uuid, snap);
 
                 final long cap = getMaxSelectionVolume();
-                if (cap > 0)
+                if (cap > 0 && !plugin.ranks().hasPermission(bukkitPlayer, SELECTION_VOLUME_BYPASS_NODE))
                 {
                     final long volume = safeSelectionVolume(min, max);
                     if (volume > cap)

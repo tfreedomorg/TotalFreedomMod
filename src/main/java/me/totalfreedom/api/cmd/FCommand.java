@@ -125,6 +125,11 @@ public abstract class FCommand
         MessageUtils.send(sender, message, refs);
     }
 
+    protected void kickPlayer(final Player player, final Component message)
+    {
+        player.kick(message);
+    }
+
     protected void kickPlayer(final Player player, final String message)
     {
         player.kick(MessageUtils.parse(message));
