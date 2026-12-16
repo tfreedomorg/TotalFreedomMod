@@ -69,13 +69,18 @@ public class Command_ban extends FCommand
         List<String> ips = BanCommandUtil.getIps(player, data);
         Ban ban = BanCommandUtil.createFullBan(name, ips, sender, FUtil.parseDateOffset("24h"), reason);
 
+        if (!plugin().bm.addBan(ban))
+        {
+            msg(sender, "<red>The ban could not be saved. An identical ban already exists.");
+            return;
+        }
+
         if (!silent && player != null)
         {
             MessageUtils.broadcast("<red><player> has been a VERY naughty, naughty boy.",
                     Placeholder.unparsed("player", name));
         }
 
-        plugin().bm.addBan(ban);
         if (!silent)
         {
             adminAction(sender, "<red>Banning <player><include_reason:\" - Reason: <yellow><reason>\":\"\">",
