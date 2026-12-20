@@ -434,9 +434,9 @@ crash_entities:
 world_border: 1000000
 
 # Punishment points come from the punishment history. Only punishments a staff member issues by
-# hand count: kick, mute and blockcmd are 1 point, a tempban 3 and a ban 5. Reaching 9 points alerts
-# senior admins to review the player; nothing is banned automatically. A successful appeal
-# (/punishmenthistory revoke) removes an entry's points.
+# hand count: kick, mute, warn, smite, and blockcmd are 1 point, a tempban 3 and a ban 5. Reaching
+# 50 points alerts online admins to review the player. A successful appeal (/punishmenthistory revoke)
+# removes an entry's points.
 punishment_points:
   # Days a punishment keeps counting toward points before it drops off.
   decay_days: 90
