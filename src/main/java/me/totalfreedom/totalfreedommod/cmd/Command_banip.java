@@ -12,8 +12,9 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.totalfreedommod.util.FUtil;
 
-@Command(name = "banip", description = "Bans an IP address or all known IP addresses for a player.", usage = "/banip <player|ip> [reason]")
+@Command(name = "banip", description = "Bans an IP address or all known IP addresses for a player for 24 hours.", usage = "/banip <player|ip> [reason]")
 @Permission(permission = "tfm.admin.ban")
 public class Command_banip extends TFCommand 
 {
@@ -44,7 +45,7 @@ public class Command_banip extends TFCommand
             return;
         }
 
-        adminAction(sender, "<red>Banning <count> address<plural:es:><include_reason:\" - Reason: <yellow><reason>\":\"\">",
+        adminAction(sender, "<red>Banning <count> address<plural:es:> for 24 hours<include_reason:\" - Reason: <yellow><reason>\":\"\">",
                 Formatter.number("count", addressList.size()),
                 Formatter.booleanChoice("plural", addressList.size() != 1),
                 Formatter.booleanChoice("include_reason", reason != null && !reason.isEmpty()),
@@ -54,7 +55,7 @@ public class Command_banip extends TFCommand
                 .filter(ip -> !plugin().bans().isIpBanned(ip.getHostAddress()))
                 .forEach(ip -> 
                     {
-                        final Ban ban = Ban.forPlayerIp(ip.getHostAddress(), sender, null, reason);
+                        final Ban ban = Ban.forPlayerIp(ip.getHostAddress(), sender, FUtil.parseDateOffset("24h"), reason);
                         BanCommandUtil.addRangeIpIfEnabled(ban, ip.getHostAddress());
 
                         if (plugin().bans().addBan(ban.issuedByStaff()))
