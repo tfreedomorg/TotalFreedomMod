@@ -369,6 +369,7 @@ public final class CustomWorld extends PluginComponent<TotalFreedomMod> implemen
         if (success)
         {
             wipeAccessCache();
+            sendOutIfBarred(guest);
         }
         return success;
     }
@@ -405,8 +406,16 @@ public final class CustomWorld extends PluginComponent<TotalFreedomMod> implemen
 
     public void purgeGuestList()
     {
+        final List<Player> guests = new ArrayList<>(guestList.keySet());
         guestList.clear();
         wipeAccessCache();
+        guests.forEach(this::sendOutIfBarred);
+    }
+
+    private void sendOutIfBarred(final Player player)
+    {
+        if (player.isOnline() && player.getWorld().getName().equals(this.name) && !canAccessWorld(player))
+            player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
     }
 
     public boolean validateMovement(PlayerMoveEvent event)

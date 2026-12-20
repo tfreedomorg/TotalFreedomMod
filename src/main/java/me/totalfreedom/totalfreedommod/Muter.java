@@ -37,7 +37,7 @@ public class Muter extends FreedomService
     {
     }
 
-    @EventHandler(priority = EventPriority.LOW)
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     public void onAsyncPlayerChatEvent(AsyncChatEvent event)
     {
         if (shouldCancelChat(event.getPlayer()))

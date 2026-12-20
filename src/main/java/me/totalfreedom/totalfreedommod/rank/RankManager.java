@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 
+import org.bukkit.GameMode;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -1300,6 +1301,18 @@ public class RankManager extends FreedomService implements IRankManager
         if (plugin.players().isImpostor(player))
         {
             player.setOp(false);
+            player.setGameMode(GameMode.SURVIVAL);
+            player.getInventory().clear();
+            plugin.players().getData(player).getFreezeData().setFrozen(true);
+
+            final Component loginMsg = Component.text(String.format("%s is ", player.getName()), NamedTextColor.AQUA)
+                                                .append(registry.byRole(RankRole.IMPOSTOR)
+                                                                .map(CustomRank::getColoredLoginMessage)
+                                                                .orElseGet(() -> Component.text("an Impostor", NamedTextColor.YELLOW)));
+            FUtil.bcastMsg(loginMsg);
+            plugin.services().require(DiscordBridge.class).relayLoginMessage(loginMsg);
+            FUtil.bcastMsg("<red>Warning: <player> has been flagged as an impostor and has been frozen!",
+                    Placeholder.unparsed("player", player.getName()));
             MessageUtils.send(player, "<red>This name belongs to a staff member. If that's you, ask an admin to verify you; otherwise please use another name.");
 
             server.getOnlinePlayers()
