@@ -631,11 +631,12 @@ public class BanManager extends FreedomService implements IBanManager
         final boolean sql;
         synchronized (lock)
         {
+            // Purge expired bans first. An expired ban for the same name and IPs
+            // still equals the new one, so the set would refuse the add
+            updateViews();
             added = bans.add(ban);
             if (added)
-            {
                 updateViews();
-            }
             sql = usingSql;
         }
 

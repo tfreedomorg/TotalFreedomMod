@@ -5,7 +5,8 @@ import java.util.Iterator;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
@@ -248,8 +249,7 @@ public class Command_mobpurge extends FCommand
 
     public static boolean isPurgeableMob(Entity ent)
     {
-        return ent instanceof Creature || ent instanceof Ghast || ent instanceof Slime
-                || ent instanceof EnderDragon || ent instanceof Ambient;
+        return ent instanceof Mob;
     }
 
     public static int purgeMobs()

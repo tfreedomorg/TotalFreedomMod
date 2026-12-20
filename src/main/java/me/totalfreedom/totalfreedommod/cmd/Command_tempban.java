@@ -125,7 +125,11 @@ public class Command_tempban extends FCommand
                 ? Ban.forPlayerName(canonicalName, sender, expiry, reason)
                 : BanCommandUtil.createFullBan(canonicalName, BanCommandUtil.getIps(player, data), sender, expiry, reason);
 
-        plugin().bans().addBan(ban.issuedByStaff());
+        if (!plugin().bans().addBan(ban.issuedByStaff()))
+        {
+            msg(sender, "<red>The ban could not be saved. An identical ban already exists.");
+            return;
+        }
 
         if (!silent)
         {
