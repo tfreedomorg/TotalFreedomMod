@@ -116,13 +116,13 @@ public final class GenerationService extends FreedomService implements IGenerati
 
     /**
      * Seeds TFM's own always-present worlds, flatlands and the AdminWorld, with a profile on first
-     * run. Both start from the same flat template flatlands has always used; {@link ProfileLoader#copyTemplate}
+     * run. The adminworld has its own template because only that one restricts who can enter; {@link ProfileLoader#copyTemplate}
      * refuses to overwrite either file once an admin has edited it, so this is a no-op after that.
      */
     private void provisionBuiltinWorlds()
     {
         this.loader.copyTemplate("flatlands-template", "flatlands");
-        this.loader.copyTemplate("flatlands-template", "adminworld");
+        this.loader.copyTemplate("adminworld-template", "adminworld");
     }
 
     @Override

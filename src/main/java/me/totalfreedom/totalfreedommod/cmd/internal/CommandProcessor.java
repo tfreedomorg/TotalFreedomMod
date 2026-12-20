@@ -935,7 +935,7 @@ public final class CommandProcessor
                 Throwable cause = e.getCause();
                 if (cause instanceof CommandFailException cfe)
                 {
-                    sender.sendMessage(MessageUtils.parse(cfe.getMessage()));
+                    sender.sendMessage(MessageUtils.parse(cfe.getMessage()).colorIfAbsent(NamedTextColor.RED));
                     return 0;
                 }
                 if (cause instanceof ArgumentResolutionException are)

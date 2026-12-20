@@ -123,6 +123,15 @@ public class WorldManager extends FreedomService implements IWorldManager
         validateDestination(event);
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerMove(PlayerMoveEvent event)
+    {
+        if (!event.hasChangedPosition())
+            return;
+
+        validateDestination(event);
+    }
+
     /**
      * Runs the destination world's own {@link CustomWorld#validateMovement}, whatever that world
      * turns out to be. A no-op for a world with no {@code access} section, and for one with no
