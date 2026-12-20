@@ -3,8 +3,6 @@ package me.totalfreedom.api.banning;
 import java.util.Collection;
 import java.util.Set;
 
-import me.totalfreedom.totalfreedommod.banning.Ban;
-
 public interface IBanManager
 {
     /**
@@ -15,11 +13,11 @@ public interface IBanManager
 
     void awaitPendingWrites(long timeoutMs);
 
-    Set<Ban> getAllBans();
+    Set<? extends IBan> getAllBans();
 
-    Collection<Ban> getIpBans();
+    Collection<? extends IBan> getIpBans();
 
-    Collection<Ban> getUsernameBans();
+    Collection<? extends IBan> getUsernameBans();
 
     /**
      * Blocking write of every ban record. Startup/shutdown only. Single-entry changes belong on
@@ -30,21 +28,17 @@ public interface IBanManager
 
     void saveAllAsync();
 
-    Ban getByIp(String ip);
+    IBan getByIp(String ip);
 
-    Ban getByUsername(String username);
+    IBan getByUsername(String username);
 
-    Ban unbanIp(String ip);
+    IBan unbanIp(String ip);
 
-    Ban unbanUsername(String username);
+    IBan unbanUsername(String username);
 
     boolean isIpBanned(String ip);
 
     boolean isUsernameBanned(String username);
-
-    boolean addBan(Ban ban);
-
-    boolean removeBan(Ban ban);
 
     int purge();
 }

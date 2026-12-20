@@ -19,13 +19,14 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.api.banning.IBan;
 import me.totalfreedom.api.config.ConfigLoadable;
 import me.totalfreedom.api.config.Validatable;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 import com.google.common.collect.Lists;
 
-public class Ban implements ConfigLoadable, Validatable
+public class Ban implements IBan, ConfigLoadable, Validatable
 {
 
     public static final String DEFAULT_SOURCE = "ban-manager";
