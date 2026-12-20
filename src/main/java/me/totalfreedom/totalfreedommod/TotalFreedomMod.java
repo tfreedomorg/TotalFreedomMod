@@ -14,7 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.LoggerFactory;
 
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.cmd.CommandLoader;
+import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.player.IPlayerData;

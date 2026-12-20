@@ -6,7 +6,7 @@ import org.bukkit.plugin.Plugin;
 
 import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.cmd.CommandLoader;
+import me.totalfreedom.api.cmd.ICommandLoader;
 import me.totalfreedom.api.config.IMainConfig;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
@@ -45,9 +45,9 @@ public interface FreedomAPI extends Plugin
 
     /**
      * @return The loader plugins depending on TFM can use to register their own commands. See
-     * {@link CommandLoader#load(Class)}.
+     * {@link ICommandLoader#load(Class)}.
      */
-    CommandLoader commands();
+    ICommandLoader commands();
 
     IBank bank();
 
