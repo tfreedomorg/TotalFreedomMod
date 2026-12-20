@@ -17,8 +17,8 @@ import java.lang.annotation.*;
  * arguments (see {@link #position()} for what counts as one). That third parameter is how a
  * completer whose candidates depend on an earlier argument gets at it: {@code /rankconfig set
  * <rank> <property> <value>} completes {@code value} differently per {@code property}.
- * The returned list is used as is. Consider {@link me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch#filter FuzzyMatch#filter(List<String>, String)}
- * for subsequence fuzzy matching against a candidate list, which also happens to be automatically applied to enum-typed arguments with no {@code @Completer}.
+ * The returned list is used as is. Enum-typed arguments with no {@code @Completer} get fuzzy
+ * matching automatically.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)

@@ -37,8 +37,6 @@ public enum WorldTime
     /**
      * The spellings {@link #getByAlias} accepts for this constant. Empty for {@link #INHERIT},
      * which by design cannot be named on the command line.
-     *
-     * @see me.totalfreedom.totalfreedommod.cmd.resolver.WorldTimeArgumentResolver
      */
     public List<String> getAliases()
     {
