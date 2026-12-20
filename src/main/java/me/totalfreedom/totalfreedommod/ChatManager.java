@@ -1,5 +1,8 @@
 package me.totalfreedom.totalfreedommod;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import io.papermc.paper.event.player.AsyncChatEvent;
 
 import org.bukkit.Bukkit;
@@ -16,7 +19,8 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import me.totalfreedom.api.display.Displayable;
@@ -36,12 +40,14 @@ public class ChatManager extends FreedomService
 {
     // The maximum message length that the Java Minecraft client can currently handle.
     private static final int MAX_MESSAGE_LENGTH_HARD_LIMIT = 32767;
+    private static final Pattern PLACEHOLDER =
+            Pattern.compile("\\{(PREFIX|SUFFIX|WORLD|GROUP|DISPLAYNAME|STRIKES|MESSAGE|TAG)}");
 
     private VaultProviderRegistry vaultRegistry = null;
     private boolean essentialsChatInstalled = false;
 
     private String cachedRawFormat = null;
-    private String cachedTranslatedFormat = null;
+    private String cachedTemplate = null;
 
     public ChatManager(FreedomPlugin plugin)
     {
@@ -95,7 +101,7 @@ public class ChatManager extends FreedomService
             vaultRegistry = null;
         }
         cachedRawFormat = null;
-        cachedTranslatedFormat = null;
+        cachedTemplate = null;
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = false)
@@ -182,105 +188,60 @@ public class ChatManager extends FreedomService
         messageComponent = ChatMentionUtil.highlight(messageComponent, plugin.ranks().isAdmin(player));
         event.message(messageComponent);
 
-        // Prefix and suffix come from the shared builder so chat, the tab list, and
-        // the Vault Chat export all render identically — with or without Vault.
-        String prefix = buildPlayerPrefix(player, PrefixFormat.SECTION, false);
-        String suffix = "";
-        String worldName = player.getWorld().getName();
-
-        final String formatTemplate = getTranslatedChatFormat();
-
-        final PlayerData data = plugin.players().getData(player);
-
-        final String resolvedTemplate = formatTemplate
-                .replace("{PREFIX}", prefix)
-                .replace("{SUFFIX}", suffix)
-                .replace("{WORLD}", worldName)
-                .replace("{GROUP}", "");
-        final String resolvedNonAdminTemplate = resolvedTemplate.replace("{STRIKES}", "");
-        final String resolvedAdminTemplate = resolvedTemplate.replace("{STRIKES}", data != null ? "*".repeat(data.getStrikes()) : "");
+        // The prefix comes from the shared builder so chat, the tab list, and
+        // the Vault Chat export all render identically, with or without Vault.
+        final String template = getChatTemplate();
+        final TagResolver shared = TagResolver.resolver(
+                MessageUtils.component("prefix", buildPrefix(player, false)),
+                MessageUtils.unparsed("suffix", ""),
+                MessageUtils.unparsed("world", player.getWorld().getName()),
+                MessageUtils.unparsed("group", ""));
+        final String strikes = "*".repeat(playerData.getStrikes());
 
         event.renderer((source, sourceDisplayName, msg, viewer) ->
         {
-            final Component displayName = data != null && data.hasCustomNickname() ?
-                    data.getDisplayedNickname().hoverEvent(HoverEvent.showText(
+            final Component displayName = playerData.hasCustomNickname() ?
+                    playerData.getDisplayedNickname().hoverEvent(HoverEvent.showText(
                             Component.text(source.getName())
                                     .append(Component.newline())
                                     .append(Component.text("Click to copy username", NamedTextColor.GRAY))))
                             .clickEvent(ClickEvent.copyToClipboard(source.getName())) :
                     sourceDisplayName;
-            if (viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender))
-                return buildRenderedMessage(displayName,
-                        msg,
-                        resolvedAdminTemplate,
-                        resolvedAdminTemplate.indexOf("{DISPLAYNAME}"),
-                        resolvedAdminTemplate.indexOf("{MESSAGE}"));
+            final boolean showStrikes = viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender);
 
-            return buildRenderedMessage(displayName,
-                    msg,
-                    resolvedNonAdminTemplate,
-                    resolvedNonAdminTemplate.indexOf("{DISPLAYNAME}"),
-                    resolvedNonAdminTemplate.indexOf("{MESSAGE}"));
+            return MessageUtils.formatWithPlaceholders(template,
+                    shared,
+                    MessageUtils.component("displayname", displayName),
+                    MessageUtils.unparsed("strikes", showStrikes ? strikes : ""),
+                    MessageUtils.component("message", msg));
         });
     }
 
-    private String getTranslatedChatFormat()
+    private String getChatTemplate()
     {
         String raw = ConfigEntry.VAULT_CHAT_FORMAT.getString();
         if (raw == null || raw.isEmpty())
             raw = "{PREFIX}<{DISPLAYNAME}> {MESSAGE}";
 
-        if (raw == cachedRawFormat || raw.equals(cachedRawFormat))
-            return cachedTranslatedFormat;
+        if (raw.equals(cachedRawFormat))
+            return cachedTemplate;
 
+        cachedTemplate = toTemplate(raw.contains("{MESSAGE}") ? raw : String.format("%s{MESSAGE}", raw));
         cachedRawFormat = raw;
-        cachedTranslatedFormat = MessageUtils.translateAlternateColorCodes(raw);
-        return cachedTranslatedFormat;
+        return cachedTemplate;
     }
 
-    private Component buildRenderedMessage(Component sourceDisplayName, Component message, String resolved, int dnIdx, int msgIdx)
+    /**
+     * Turns a config format such as {@code &7{TAG}} into MiniMessage, with each placeholder as a
+     * tag. Filling those in with resolvers keeps a player's own text from being read as a
+     * placeholder or a color code.
+     */
+    private static String toTemplate(String format)
     {
-        if (dnIdx < 0 && msgIdx < 0)
-            return legacySection(resolved).append(message);
+        final String miniMessage = MiniMessage.miniMessage().serialize(MessageUtils.legacyToComponent(format));
 
-        if (dnIdx >= 0 && msgIdx >= 0)
-        {
-            if (dnIdx < msgIdx)
-            {
-                return legacySection(resolved.substring(0, dnIdx))
-                        .append(sourceDisplayName)
-                        .append(legacySection(resolved.substring(dnIdx + "{DISPLAYNAME}".length(), msgIdx)))
-                        .append(message)
-                        .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length())));
-            }
-            else
-            {
-                return legacySection(resolved.substring(0, msgIdx))
-                        .append(message)
-                        .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length(), dnIdx)))
-                        .append(sourceDisplayName)
-                        .append(legacySection(resolved.substring(dnIdx + "{DISPLAYNAME}".length())));
-            }
-        }
-
-        if (dnIdx >= 0)
-            return legacySection(resolved.substring(0, dnIdx))
-                    .append(sourceDisplayName)
-                    .append(legacySection(resolved.substring(dnIdx + "{DISPLAYNAME}".length())))
-                    .append(message);
-
-        // msgIdx >= 0
-        return legacySection(resolved.substring(0, msgIdx))
-                .append(message)
-                .append(legacySection(resolved.substring(msgIdx + "{MESSAGE}".length())));
-    }
-
-    private static Component legacySection(String s)
-    {
-        if (s == null || s.isEmpty())
-            return Component.empty();
-
-        return LegacyComponentSerializer.legacySection().deserialize(s);
+        return PLACEHOLDER.matcher(miniMessage)
+                          .replaceAll(match -> String.format("<%s>", match.group(1).toLowerCase(Locale.ROOT)));
     }
 
     public void adminChat(CommandSender sender, String message)
@@ -384,56 +345,47 @@ public class ChatManager extends FreedomService
      */
     public String buildPlayerPrefix(Player player, PrefixFormat format, boolean omitTitleTag)
     {
-        String prefix = buildPrefixSection(player, omitTitleTag);
+        final String prefix = MessageUtils.componentToLegacySection(buildPrefix(player, omitTitleTag));
         return format == PrefixFormat.AMPERSAND ? prefix.replace('§', '&') : prefix;
     }
 
-    private String buildPrefixSection(Player player, boolean omitTitleTag)
+    private Component buildPrefix(Player player, boolean omitTitleTag)
     {
         if (player == null)
-            return "";
+            return Component.empty();
 
-        Displayable display = plugin.ranks().getDisplay(player);
-        String rankPrefix = "";
+        final Component rankPrefix = buildRankPrefix(player, omitTitleTag);
+        final Component customTag = getPlayerCustomTag(player);
 
-        if (display != null && !(omitTitleTag && display instanceof Title))
-        {
-            String configPrefix = getConfigPrefix(display);
-            if (configPrefix != null && !configPrefix.isEmpty())
-            {
-                rankPrefix = MessageUtils.componentToLegacySection(FUtil.colorize(configPrefix));
-            }
-            else
-            {
-                Component coloredTag = display.getColoredTag();
-                if (coloredTag != null && !coloredTag.equals(Component.empty()))
-                    rankPrefix = MessageUtils.componentToLegacySection(coloredTag);
-            }
-        }
+        if (MessageUtils.toPlainText(customTag).isEmpty())
+            return rankPrefix;
 
-        if (!rankPrefix.isEmpty() && !rankPrefix.endsWith(" "))
-            rankPrefix = String.format("%s ", rankPrefix);
+        String tagFormat = ConfigEntry.VAULT_CHAT_TAG.getString();
+        if (tagFormat == null || tagFormat.isEmpty())
+            tagFormat = "&7{TAG} ";
 
-        String customTag = MessageUtils.componentToLegacySection(getPlayerCustomTag(player));
-        boolean enforcePrefix = Boolean.TRUE.equals(ConfigEntry.VAULT_CHAT_ENFORCE_PREFIX.getBoolean());
+        final Component tag = MessageUtils.formatWithPlaceholders(toTemplate(tagFormat), MessageUtils.component("tag", customTag));
 
-        String formattedTag = null;
-        if (customTag != null && !customTag.isEmpty())
-        {
-            String tagTemplate = ConfigEntry.VAULT_CHAT_TAG.getString();
-            if (tagTemplate == null || tagTemplate.isEmpty())
-                tagTemplate = "&7{TAG} ";
+        return Boolean.TRUE.equals(ConfigEntry.VAULT_CHAT_ENFORCE_PREFIX.getBoolean())
+                ? Component.empty().append(rankPrefix).append(tag)
+                : tag;
+    }
 
-            formattedTag = MessageUtils.translateAlternateColorCodes(tagTemplate).replace("{TAG}", customTag);
-        }
+    private Component buildRankPrefix(Player player, boolean omitTitleTag)
+    {
+        final Displayable display = plugin.ranks().getDisplay(player);
 
-        if (!enforcePrefix)
-        {
-            return formattedTag != null ? formattedTag : rankPrefix;
-        }
-        return formattedTag != null
-                ? (!rankPrefix.isEmpty() ? rankPrefix + formattedTag : formattedTag)
-                : rankPrefix;
+        if (display == null || (omitTitleTag && display instanceof Title))
+            return Component.empty();
+
+        final String configPrefix = getConfigPrefix(display);
+        final Component prefix = configPrefix != null ? FUtil.colorize(configPrefix) : display.getColoredTag();
+        final String plain = MessageUtils.toPlainText(prefix);
+
+        if (plain.isEmpty())
+            return Component.empty();
+
+        return plain.endsWith(" ") ? prefix : Component.empty().append(prefix).append(Component.space());
     }
 
 }
