@@ -17,7 +17,6 @@ import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
-import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
@@ -231,17 +230,6 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     public PlayerData getPlayerData(Player target)
     {
         return players().getData(target);
-    }
-
-    /**
-     * {@link PlayerData} is the only implementation, so anything else can't have come from this
-     * plugin and is ignored.
-     */
-    @Override
-    public void savePlayerData(IPlayerData data)
-    {
-        if (data instanceof PlayerData playerData)
-            players().saveData(playerData);
     }
 
     @Override

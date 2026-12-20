@@ -89,12 +89,6 @@ public interface FreedomAPI extends Plugin
     IPlayerData getPlayerData(Player target);
 
     /**
-     * Persists {@code data} back to storage.
-     * @param data The playerdata object to save on this player
-     */
-    void savePlayerData(IPlayerData data);
-
-    /**
      * @param sender The command sender, could be either a player or console sender.
      * @return Whether {@code sender} is a currently active admin.
      */

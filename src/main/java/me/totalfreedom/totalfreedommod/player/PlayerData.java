@@ -668,6 +668,7 @@ public class PlayerData implements IPlayerData
     /**
      * Whether this player holds a staff rank on record, active or not.
      */
+    @Override
     public boolean isStaff()
     {
         return rankId != null;
@@ -676,6 +677,7 @@ public class PlayerData implements IPlayerData
     /**
      * Whether this player holds a staff rank that currently applies.
      */
+    @Override
     public boolean isActiveStaff()
     {
         return rankId != null && adminActive;
@@ -754,7 +756,7 @@ public class PlayerData implements IPlayerData
         if (player != null)
             player.displayName(hasCustomNickname() ? getDisplayedNickname() :
                     Component.text(player.getName(), player.isOp() ? NamedTextColor.RED : NamedTextColor.WHITE));
-        PluginProvider.get().savePlayerData(this);
+        PluginProvider.get().players().saveData(this);
     }
 
     /**

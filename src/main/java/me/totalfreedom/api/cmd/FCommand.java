@@ -22,7 +22,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
-import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -174,7 +174,7 @@ public abstract class FCommand
         if (online != null)
             return isProtectedAdmin(sender, online);
 
-        if (plugin().players().getStaffByName(targetName).filter(PlayerData::isActiveStaff).isEmpty())
+        if (plugin().players().getStaffByName(targetName).filter(IPlayerData::isActiveStaff).isEmpty())
             return false;
 
         msg(sender, ADMIN_PROTECTED_MESSAGE);

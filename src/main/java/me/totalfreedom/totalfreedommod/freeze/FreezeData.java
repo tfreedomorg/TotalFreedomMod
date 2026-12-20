@@ -49,7 +49,7 @@ public class FreezeData
         if (playerData.isFrozen() != freeze)
         {
             playerData.setFrozen(freeze);
-            playerData.getPlugin().savePlayerData(playerData);
+            playerData.getPlugin().players().saveData(playerData);
         }
 
         FUtil.cancel(unfreeze);
