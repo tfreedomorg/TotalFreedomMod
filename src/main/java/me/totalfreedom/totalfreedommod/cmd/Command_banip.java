@@ -63,7 +63,7 @@ public class Command_banip extends FCommand
                             server().getOnlinePlayers().stream()
                                 .filter(player -> Objects.requireNonNull(player.getAddress()).getAddress().equals(ip))
                                 .map(player -> (Player) player)
-                                .forEach(player -> player.kick(ban.bakeKickMessage()));
+                                .forEach(player -> kickPlayer(player, ban.bakeKickMessage()));
                         }
                     });
     }

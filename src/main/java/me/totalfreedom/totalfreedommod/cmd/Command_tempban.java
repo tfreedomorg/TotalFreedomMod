@@ -163,7 +163,7 @@ public class Command_tempban extends FCommand
                     if (!silent)
                         smitePlayer(target);
 
-                    target.kick(ban.bakeKickMessage());
+                    kickPlayer(target, ban.bakeKickMessage());
                 });
     }
 }
