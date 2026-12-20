@@ -82,7 +82,7 @@ public class Announcer extends FreedomService
 
     public void announce(String message)
     {
-        FUtil.bcastMsg(MessageUtils.parse(prefix + message));
+        FUtil.bcastMsg(MessageUtils.parse(MessageUtils.legacyToMiniMessage(String.format("%s%s", prefix, message), true, true)));
     }
 
 }

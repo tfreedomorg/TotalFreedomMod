@@ -632,7 +632,7 @@ public class MessageUtils
                 out.append(matcher.group(0));
 
             else 
-                out.append("\\<").append(slash).append(tagName).append(args).append("\\>");
+                out.append("\\<").append(slash).append(tagName).append(args).append(">");
 
             last = matcher.end();
         }
@@ -727,7 +727,7 @@ public class MessageUtils
     {
         return isNamedColor(tag) ||
                isDecoration(tag) ||
-               tag.equals("color");
+               Stream.of("color", "gradient", "rainbow", "transition", "pride").anyMatch(tag::equals);
     }
 
     /**

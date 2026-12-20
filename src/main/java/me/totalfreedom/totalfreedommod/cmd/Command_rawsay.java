@@ -20,6 +20,6 @@ public class Command_rawsay extends TFCommand
     @Callback
     public void rawsay(CommandSender sender, @Greedy String message)
     {
-        FUtil.bcastMsg(MessageUtils.parse(message));
+        FUtil.bcastMsg(MessageUtils.parse(MessageUtils.legacyToMiniMessage(message, true, true)));
     }
 }
