@@ -703,8 +703,8 @@ announcer:
   prefix: '<dark_purple>[<yellow>TotalFreedom</yellow>]</dark_purple> <aqua>'
 
   announcements:
-    - 'Be sure to visit our forums at &6http://totalfreedom.boards.net/'
-    - 'You can always review the server rules here: &6http://totalfreedom.me/'
+    - 'Be sure to visit our forum at <gold>http://totalfreedom.boards.net/'
+    - 'You can always review the server rules here: <gold>http://totalfreedom.me/'
     - 'If you are not OP, be sure to ask!'
     - 'Somebody breaking the rules? Report it! /report <user> <reason>'
     - 'Griefing is not allowed!'

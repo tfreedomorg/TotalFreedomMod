@@ -368,7 +368,7 @@ public class PlayerList extends FreedomService implements IPlayerList
                       {
                           FUtil.adminAction(Component.text("TotalFreedom"),
                                   MessageUtils.parse("<red>Deactivating admin <username>, inactive for <hours> hours",
-                                          Placeholder.parsed("username", data.getUsername()),
+                                          Placeholder.unparsed("username", data.getUsername()),
                                           Formatter.number("hours", inactiveHours(data))));
                       }
 

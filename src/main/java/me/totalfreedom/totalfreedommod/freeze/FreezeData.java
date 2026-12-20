@@ -78,7 +78,7 @@ public class FreezeData
         {
             FUtil.adminAction(Component.text("TotalFreedom"),
                     MessageUtils.parse("<aqua>Unfreezing <username>",
-                            Placeholder.parsed("username", player.getName())));
+                            Placeholder.unparsed("username", player.getName())));
             setFrozen(false);
         }, AUTO_PURGE_TICKS);
     }

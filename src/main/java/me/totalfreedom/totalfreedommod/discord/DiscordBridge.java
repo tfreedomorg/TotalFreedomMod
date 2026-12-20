@@ -596,7 +596,7 @@ public class DiscordBridge extends FreedomService
                 """
                 <yellow>This name belongs to an admin with a linked Discord account.
                 <green>Your verification code is: <yellow><code>
-                <gray>Run /verify <code> on the Discord server from your linked account. It expires in <seconds> seconds.
+                <gray>Run /verify <code> on the Discord server from your linked account. It expires in <seconds> seconds.\
                 """,
                 MessageUtils.unparsed("code", code),
                 Formatter.number("seconds", linkCodeTtlSeconds)
