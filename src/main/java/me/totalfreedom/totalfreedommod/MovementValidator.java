@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
 import org.bukkit.Location;
@@ -35,7 +34,7 @@ public class MovementValidator extends FreedomService
 
     private final Map<UUID, Location> spawnLocations = new ConcurrentHashMap<>();
 
-    public MovementValidator(FreedomAPI plugin)
+    public MovementValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }

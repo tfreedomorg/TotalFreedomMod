@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
@@ -45,7 +45,7 @@ public final class PermissionGate
      * @param sendMsg whether to message the sender on failure (pass {@code false} for silent checks
      *                such as Brigadier {@code requires()} / tab visibility)
      */
-    public static boolean test(final FreedomAPI plugin, final CommandSender sender,
+    public static boolean test(final FreedomPlugin plugin, final CommandSender sender,
                                final Permission perm, final boolean sendMsg)
     {
         if (perm == null)
@@ -68,7 +68,7 @@ public final class PermissionGate
      * Whether the sender is permitted to issue commands over the channel it arrived on at all,
      * independently of what the command itself requires.
      */
-    private static boolean passesChannelGate(final FreedomAPI plugin, final CommandSender sender,
+    private static boolean passesChannelGate(final FreedomPlugin plugin, final CommandSender sender,
                                              final boolean sendMsg)
     {
         final RemoteDispatchSession dispatch = RemoteDispatchContext.getActiveSession();
@@ -87,7 +87,7 @@ public final class PermissionGate
         return true;
     }
 
-    private static boolean requireChannelNode(final FreedomAPI plugin, final CommandSender sender,
+    private static boolean requireChannelNode(final FreedomPlugin plugin, final CommandSender sender,
                                               final String node, final String label, final boolean sendMsg)
     {
         if (plugin.ranks().hasPermission(sender, node))

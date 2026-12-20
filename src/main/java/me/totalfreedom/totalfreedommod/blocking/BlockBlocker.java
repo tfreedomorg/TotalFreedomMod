@@ -19,7 +19,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.blocking.sign.SignBlocks;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
@@ -32,7 +32,7 @@ public class BlockBlocker extends FreedomService
 
     private final Set<Material> disabledBlocks = new HashSet<>();
 
-    public BlockBlocker(FreedomAPI plugin)
+    public BlockBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

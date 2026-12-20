@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +47,7 @@ public class SpectatorBlocker extends FreedomService
     private BukkitTask refreshTask;
     private volatile boolean stopped;
 
-    public SpectatorBlocker(FreedomAPI plugin)
+    public SpectatorBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

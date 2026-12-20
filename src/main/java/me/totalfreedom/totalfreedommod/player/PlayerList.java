@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.player;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.player.IPlayerList;
 
 import java.io.File;
@@ -101,7 +101,7 @@ public class PlayerList extends FreedomService implements IPlayerList
      */
     private boolean staffFromSql = false;
 
-    public PlayerList(FreedomAPI plugin)
+    public PlayerList(FreedomPlugin plugin)
     {
         super(plugin);
 

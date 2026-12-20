@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.List;
 
@@ -22,7 +21,7 @@ public class Announcer extends FreedomService
     private String prefix;
     private BukkitTask announcerTask;
 
-    public Announcer(FreedomAPI plugin)
+    public Announcer(FreedomPlugin plugin)
     {
         super(plugin);
     }

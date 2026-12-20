@@ -4,7 +4,7 @@ import java.sql.SQLException;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.sql.ConnectionHandler;
 import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 
@@ -20,11 +20,11 @@ import me.totalfreedom.totalfreedommod.sql.StatementHandler;
  */
 public abstract class DatabaseAdapter
 {
-    protected final FreedomAPI plugin;
+    protected final FreedomPlugin plugin;
     protected final ConnectionHandler connectionHandler;
     protected final StatementHandler statementHandler;
 
-    protected DatabaseAdapter(FreedomAPI plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
+    protected DatabaseAdapter(FreedomPlugin plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
     {
         this.plugin = plugin;
         this.connectionHandler = connectionHandler;

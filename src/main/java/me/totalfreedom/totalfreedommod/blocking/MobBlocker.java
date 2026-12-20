@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.*;
 
@@ -87,7 +87,7 @@ public class MobBlocker extends FreedomService
         return false;
     }
 
-    public MobBlocker(FreedomAPI plugin)
+    public MobBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

@@ -5,13 +5,13 @@ import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;
 import me.totalfreedom.totalfreedommod.ProtectArea;
 
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion;
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 public class ProtectedRegionArgumentResolver implements AbstractArgumentResolver<ProtectedRegion>
 {
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
-    public ProtectedRegionArgumentResolver(final FreedomAPI plugin)
+    public ProtectedRegionArgumentResolver(final FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }

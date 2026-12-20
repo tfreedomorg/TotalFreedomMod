@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.Locale;
 import java.util.TreeSet;
@@ -31,7 +30,7 @@ public class AntiSpam extends FreedomService
 
     private static final long WARN_INTERVAL_MS = 2500L;
 
-    public AntiSpam(FreedomAPI plugin)
+    public AntiSpam(FreedomPlugin plugin)
     {
         super(plugin);
     }

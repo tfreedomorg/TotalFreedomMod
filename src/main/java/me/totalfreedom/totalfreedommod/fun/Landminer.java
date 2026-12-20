@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -24,7 +24,7 @@ public class Landminer extends FreedomService
 
     private final List<Landmine> landmines = new ArrayList<>();
 
-    public Landminer(FreedomAPI plugin)
+    public Landminer(FreedomPlugin plugin)
     {
         super(plugin);
     }

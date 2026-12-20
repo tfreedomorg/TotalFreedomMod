@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.bridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.lang.reflect.Method;
 import java.util.Optional;
@@ -38,7 +38,7 @@ public class LibsDisguisesBridge extends FreedomService
     private final Listener disguiseListener = new Listener() {};
     private boolean disguiseListenerRegistered = false;
 
-    public LibsDisguisesBridge(FreedomAPI plugin)
+    public LibsDisguisesBridge(FreedomPlugin plugin)
     {
         super(plugin);
     }

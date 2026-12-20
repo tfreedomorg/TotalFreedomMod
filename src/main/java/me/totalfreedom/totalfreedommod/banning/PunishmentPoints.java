@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.sql.adapter.PunishmentHistoryRepository;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -72,7 +72,7 @@ public final class PunishmentPoints
      * takes its target to {@link #REVIEW_THRESHOLD}, senior admins are told; entries past that
      * don't repeat the alert.
      */
-    public static void checkThreshold(FreedomAPI plugin, PunishmentHistoryRepository repo, PunishmentHistoryEntry recorded) throws SQLException
+    public static void checkThreshold(FreedomPlugin plugin, PunishmentHistoryRepository repo, PunishmentHistoryEntry recorded) throws SQLException
     {
         final int weight = weightOf(recorded);
         if (weight == 0 || recorded.targetUuid() == null || !recorded.source().startsWith("manual-"))

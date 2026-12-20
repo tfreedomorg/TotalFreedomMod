@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.sql.DatabaseType;
 
 import org.jetbrains.annotations.NotNull;
@@ -28,7 +28,7 @@ public final class SQLProperties
     private final File propertiesFile;
     private final Properties sqlProperties;
 
-    public SQLProperties(final FreedomAPI plugin)
+    public SQLProperties(final FreedomPlugin plugin)
     {
         try {
             this.propertiesFile = new File(plugin.getDataFolder(), "sql.properties");

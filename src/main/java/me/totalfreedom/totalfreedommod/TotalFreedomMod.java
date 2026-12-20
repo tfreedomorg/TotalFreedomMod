@@ -17,13 +17,13 @@ import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
-import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.config.MainConfig;
+import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
@@ -114,13 +114,13 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     }
 
     @Override
-    public IServiceManager services()
+    public ServiceManager services()
     {
         return aggregate.services();
     }
 
     @Override
-    public IServiceManager bridges()
+    public ServiceManager bridges()
     {
         return aggregate.bridges();
     }

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Map;
 import java.util.Arrays;
@@ -28,7 +28,7 @@ public class Jumppads extends FreedomService
     private JumpPadMode mode;
     private double strength = 0.4;
 
-    public Jumppads(FreedomAPI plugin)
+    public Jumppads(FreedomPlugin plugin)
     {
         super(plugin);
     }

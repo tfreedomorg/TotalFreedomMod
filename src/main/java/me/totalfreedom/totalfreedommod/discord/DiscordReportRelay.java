@@ -20,7 +20,7 @@ import discord4j.rest.util.AllowedMentions;
 import discord4j.rest.util.Color;
 import discord4j.core.retriever.EntityRetrievalStrategy;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import reactor.core.publisher.Mono;
 
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -34,14 +34,14 @@ public final class DiscordReportRelay
     private static final String PENDING = "Status: Pending";
     private static final String HANDLED = "Status: Handled";
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
 
     // Prevent simultaneous reactions from handling the same report
     private final Set<Snowflake> processing =
             ConcurrentHashMap.newKeySet();
 
-    public DiscordReportRelay(FreedomAPI plugin, DiscordBridge bridge)
+    public DiscordReportRelay(FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.plugin = plugin;
         this.bridge = bridge;

@@ -20,7 +20,6 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import me.totalfreedom.api.display.Displayable;
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
@@ -43,7 +42,7 @@ public class ChatManager extends FreedomService
     private String cachedRawFormat = null;
     private String cachedTranslatedFormat = null;
 
-    public ChatManager(FreedomAPI plugin)
+    public ChatManager(FreedomPlugin plugin)
     {
         super(plugin);
     }

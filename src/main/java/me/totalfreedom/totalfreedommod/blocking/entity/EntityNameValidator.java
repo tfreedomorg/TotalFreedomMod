@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.entity;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.regex.Pattern;
 
@@ -71,7 +71,7 @@ public class EntityNameValidator extends FreedomService
                     + " | sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public EntityNameValidator(FreedomAPI plugin)
+    public EntityNameValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }

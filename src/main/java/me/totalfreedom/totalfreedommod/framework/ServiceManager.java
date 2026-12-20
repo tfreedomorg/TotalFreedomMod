@@ -7,8 +7,8 @@ import java.util.function.Function;
 
 import org.bukkit.event.Listener;
 
-import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.framework.AbstractService;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.api.service.Service;
 import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -19,10 +19,10 @@ import me.totalfreedom.totalfreedommod.util.FLog;
 public class ServiceManager implements IServiceManager
 {
 
-    private final FreedomAPI plugin;
-    private final List<AbstractService> services = new ArrayList<>();
+    private final FreedomPlugin plugin;
+    private final List<Service> services = new ArrayList<>();
 
-    public ServiceManager(FreedomAPI plugin)
+    public ServiceManager(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
@@ -36,7 +36,7 @@ public class ServiceManager implements IServiceManager
      * @param <S> The service type
      * @return The instantiated service
      */
-    public <S extends AbstractService> S register(Class<S> serviceClass, Function<FreedomAPI, S> factory)
+    public <S extends Service> S register(Class<S> serviceClass, Function<FreedomPlugin, S> factory)
     {
         S service = factory.apply(plugin);
         services.add(service);
@@ -54,7 +54,7 @@ public class ServiceManager implements IServiceManager
      */
     public void start()
     {
-        for (AbstractService service : services)
+        for (Service service : services)
         {
             try
             {
@@ -74,7 +74,7 @@ public class ServiceManager implements IServiceManager
     {
         for (int i = services.size() - 1; i >= 0; i--)
         {
-            AbstractService service = services.get(i);
+            Service service = services.get(i);
             try
             {
                 service.onStop();
@@ -89,7 +89,7 @@ public class ServiceManager implements IServiceManager
     /**
      * @return An immutable snapshot of all registered services, in registration order.
      */
-    public List<AbstractService> getServices()
+    public List<Service> getServices()
     {
         return List.copyOf(services);
     }
@@ -101,7 +101,7 @@ public class ServiceManager implements IServiceManager
      * @param <S> The service type
      * @return The service instance, or empty if none is registered
      */
-    public <S extends AbstractService> Optional<S> get(Class<S> serviceClass)
+    public <S extends Service> Optional<S> get(Class<S> serviceClass)
     {
         return services.stream()
                        .filter(serviceClass::isInstance)
@@ -118,7 +118,7 @@ public class ServiceManager implements IServiceManager
      * @return The service instance
      * @throws IllegalStateException if the service is not registered
      */
-    public <S extends AbstractService> S require(Class<S> serviceClass)
+    public <S extends Service> S require(Class<S> serviceClass)
     {
         return get(serviceClass).orElseThrow(() ->
                 new IllegalStateException("Service not registered: " + serviceClass.getName()));

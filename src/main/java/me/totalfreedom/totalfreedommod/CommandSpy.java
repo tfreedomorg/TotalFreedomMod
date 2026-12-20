@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 import org.bukkit.entity.Player;
@@ -20,7 +19,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 public class CommandSpy extends FreedomService
 {
 
-    public CommandSpy(FreedomAPI plugin)
+    public CommandSpy(FreedomPlugin plugin)
     {
         super(plugin);
     }

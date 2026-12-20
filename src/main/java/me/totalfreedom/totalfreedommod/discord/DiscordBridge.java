@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.discord;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.security.SecureRandom;
 import java.time.Duration;
@@ -135,7 +135,7 @@ public class DiscordBridge extends FreedomService
     private volatile int linkCodeTtlSeconds;
     private volatile boolean startedWhileReloading;
 
-    public DiscordBridge(FreedomAPI plugin)
+    public DiscordBridge(FreedomPlugin plugin)
     {
         super(plugin);
         this.mainThread = Schedulers.fromExecutor(Bukkit.getScheduler().getMainThreadExecutor(plugin));

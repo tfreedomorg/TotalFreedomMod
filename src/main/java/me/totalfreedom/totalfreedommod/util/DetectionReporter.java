@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 public final class DetectionReporter
 {
@@ -96,7 +96,7 @@ public final class DetectionReporter
         return FLog::warn;
     }
 
-    public static Consumer<String> warnAndBroadcastAdmins(FreedomAPI plugin)
+    public static Consumer<String> warnAndBroadcastAdmins(FreedomPlugin plugin)
     {
         return message ->
         {

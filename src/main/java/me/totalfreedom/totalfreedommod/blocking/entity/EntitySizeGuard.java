@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.entity;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import org.bukkit.Art;
@@ -60,7 +60,7 @@ public class EntitySizeGuard extends FreedomService
                     + " | sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public EntitySizeGuard(FreedomAPI plugin)
+    public EntitySizeGuard(FreedomPlugin plugin)
     {
         super(plugin);
     }

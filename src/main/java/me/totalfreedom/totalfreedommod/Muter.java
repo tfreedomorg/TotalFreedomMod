@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.List;
 
@@ -23,7 +22,7 @@ public class Muter extends FreedomService
 
     public static final List<String> MUTE_COMMANDS = List.of("say", "me", "msg", "tell", "reply", "mail", ",");
 
-    public Muter(FreedomAPI plugin)
+    public Muter(FreedomPlugin plugin)
     {
         super(plugin);
     }

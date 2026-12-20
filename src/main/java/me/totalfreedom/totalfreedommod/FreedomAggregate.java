@@ -9,7 +9,6 @@ import me.totalfreedom.api.IGameRuleHandler;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
-import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
@@ -208,12 +207,12 @@ public class FreedomAggregate
         services.stop();
     }
 
-    public IServiceManager services()
+    public ServiceManager services()
     {
         return services;
     }
 
-    public IServiceManager bridges()
+    public ServiceManager bridges()
     {
         return bridges;
     }

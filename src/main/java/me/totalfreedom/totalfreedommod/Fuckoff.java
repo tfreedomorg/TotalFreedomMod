@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -20,7 +19,7 @@ public class Fuckoff extends FreedomService
 
     private final Set<Player> fuckoffPlayers = new HashSet<>();
 
-    public Fuckoff(FreedomAPI plugin)
+    public Fuckoff(FreedomPlugin plugin)
     {
         super(plugin);
     }

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.item;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -31,7 +31,7 @@ public class ConsoleSpamFilter extends FreedomService
 
     private boolean installed = false;
 
-    public ConsoleSpamFilter(FreedomAPI plugin)
+    public ConsoleSpamFilter(FreedomPlugin plugin)
     {
         super(plugin);
     }

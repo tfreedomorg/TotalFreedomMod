@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import org.bukkit.entity.Player;
@@ -17,7 +16,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 public class JoinLeaveMessages extends FreedomService
 {
 
-    public JoinLeaveMessages(FreedomAPI plugin)
+    public JoinLeaveMessages(FreedomPlugin plugin)
     {
         super(plugin);
     }

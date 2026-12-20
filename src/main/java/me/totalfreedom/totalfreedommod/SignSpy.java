@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.time.Duration;
 import java.util.*;
@@ -59,7 +58,7 @@ public class SignSpy extends FreedomService
         return side == Side.FRONT ? Side.BACK : Side.FRONT;
     }
 
-    public SignSpy(FreedomAPI plugin)
+    public SignSpy(FreedomPlugin plugin)
     {
         super(plugin);
     }

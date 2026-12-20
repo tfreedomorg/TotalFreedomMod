@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.blocking.sweep.SweepContext;
 import me.totalfreedom.totalfreedommod.ProtectArea;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -157,7 +157,7 @@ public final class WorldEditHook implements Listener
         "_sign", "_head", "_skull", "_banner", "_bed", "shulker_box", "campfire", "command_block"
     };
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final Map<UUID, RegionSnapshot> lastSelections = new HashMap<>();
     private final Map<UUID, Integer> playerLimits = new ConcurrentHashMap<>();
     private final Map<UUID, PermissionAttachment> bypassAttachments = new HashMap<>();
@@ -168,7 +168,7 @@ public final class WorldEditHook implements Listener
     private Object editSessionSubscriber;
     private WorldEditPlugin worldEditPlugin;
 
-    public WorldEditHook(FreedomAPI plugin)
+    public WorldEditHook(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }

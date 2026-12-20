@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.banning;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.io.File;
 import java.io.FileReader;
@@ -51,7 +51,7 @@ public class PermbanList extends FreedomService
 
     private boolean usingSql = false;
 
-    public PermbanList(FreedomAPI plugin)
+    public PermbanList(FreedomPlugin plugin)
     {
         super(plugin);
         this.configFile = new File(plugin.getDataFolder(), CONFIG_FILENAME);

@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.sql.ConnectionHandler;
 import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 import me.totalfreedom.totalfreedommod.sql.adapter.*;
@@ -46,7 +46,7 @@ public class SQLiteAdapter extends DatabaseAdapter
     private EconomyRepository economyRepository;
     private PunishmentHistoryRepository punishmentHistoryRepository;
 
-    public SQLiteAdapter(FreedomAPI plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
+    public SQLiteAdapter(FreedomPlugin plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
     {
         super(plugin, connectionHandler, statementHandler);
     }

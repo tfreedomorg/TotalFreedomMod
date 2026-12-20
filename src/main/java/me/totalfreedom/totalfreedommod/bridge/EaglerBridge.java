@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -26,7 +26,7 @@ public class EaglerBridge extends FreedomService
 
     private Optional<EaglerApi> api = Optional.empty();
 
-    public EaglerBridge(final FreedomAPI plugin)
+    public EaglerBridge(final FreedomPlugin plugin)
     {
         super(plugin);
     }

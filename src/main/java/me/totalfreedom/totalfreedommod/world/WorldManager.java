@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.world.IWorldManager;
 
 import org.bukkit.Bukkit;
@@ -42,7 +42,7 @@ public class WorldManager extends FreedomService implements IWorldManager
 {
     private final Map<String, CustomWorld> managed = new HashMap<>();
 
-    public WorldManager(FreedomAPI plugin)
+    public WorldManager(FreedomPlugin plugin)
     {
         super(plugin);
     }

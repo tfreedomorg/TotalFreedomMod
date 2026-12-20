@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -18,7 +18,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 public class InteractBlocker extends FreedomService
 {
 
-    public InteractBlocker(FreedomAPI plugin)
+    public InteractBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

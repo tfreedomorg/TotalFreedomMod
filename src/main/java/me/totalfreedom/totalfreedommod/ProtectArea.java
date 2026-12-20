@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.io.*;
 import java.lang.reflect.Type;
@@ -80,7 +79,7 @@ public class ProtectArea extends FreedomService
 
     private BukkitTask itemSweepTask;
 
-    public ProtectArea(FreedomAPI plugin)
+    public ProtectArea(FreedomPlugin plugin)
     {
         super(plugin);
     }

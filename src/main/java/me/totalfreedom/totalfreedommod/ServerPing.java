@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -17,7 +16,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 public class ServerPing extends FreedomService
 {
 
-    public ServerPing(FreedomAPI plugin)
+    public ServerPing(FreedomPlugin plugin)
     {
         super(plugin);
     }

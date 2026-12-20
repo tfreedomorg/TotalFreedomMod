@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.title;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.title.ITitle;
 import me.totalfreedom.api.title.ITitleManager;
 
@@ -68,7 +68,7 @@ public class TitleManager extends FreedomService implements ITitleManager
 
     private boolean usingSql = false;
 
-    public TitleManager(FreedomAPI plugin)
+    public TitleManager(FreedomPlugin plugin)
     {
         super(plugin);
     }

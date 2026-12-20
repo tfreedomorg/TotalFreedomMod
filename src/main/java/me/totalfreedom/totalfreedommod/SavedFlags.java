@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.io.*;
 import java.lang.reflect.Type;
@@ -42,7 +41,7 @@ public class SavedFlags extends FreedomService
 
     private boolean usingSql = false;
 
-    public SavedFlags(FreedomAPI plugin)
+    public SavedFlags(FreedomPlugin plugin)
     {
         super(plugin);
     }

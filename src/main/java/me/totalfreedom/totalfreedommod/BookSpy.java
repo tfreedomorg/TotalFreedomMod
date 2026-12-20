@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public class BookSpy extends FreedomService
 	{
 	}
 
-	public BookSpy(FreedomAPI plugin)
+	public BookSpy(FreedomPlugin plugin)
 	{
 		super(plugin);
 	}

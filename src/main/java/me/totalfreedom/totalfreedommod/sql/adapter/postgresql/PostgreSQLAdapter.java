@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.sql.ConnectionHandler;
 import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 import me.totalfreedom.totalfreedommod.sql.adapter.*;
@@ -38,7 +38,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
     private EconomyRepository economyRepository;
     private PunishmentHistoryRepository punishmentHistoryRepository;
 
-    public PostgreSQLAdapter(FreedomAPI plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
+    public PostgreSQLAdapter(FreedomPlugin plugin, ConnectionHandler connectionHandler, StatementHandler statementHandler)
     {
         super(plugin, connectionHandler, statementHandler);
     }

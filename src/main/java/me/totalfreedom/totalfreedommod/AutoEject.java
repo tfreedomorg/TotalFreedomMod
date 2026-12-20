@@ -2,7 +2,6 @@ package me.totalfreedom.totalfreedommod;
 
 import me.totalfreedom.totalfreedommod.banning.StrikeList;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.api.IAutoEject;
 
 import java.util.Calendar;
@@ -24,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 public class AutoEject extends FreedomService implements IAutoEject
 {
 
-    public AutoEject(FreedomAPI plugin)
+    public AutoEject(FreedomPlugin plugin)
     {
         super(plugin);
     }

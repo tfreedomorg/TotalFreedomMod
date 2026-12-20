@@ -3,6 +3,7 @@ package me.totalfreedom.totalfreedommod;
 import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.config.MainConfig;
+import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
@@ -16,6 +17,12 @@ import me.totalfreedom.totalfreedommod.world.WorldManager;
  */
 public interface FreedomPlugin extends FreedomAPI
 {
+    @Override
+    ServiceManager services();
+
+    @Override
+    ServiceManager bridges();
+
     @Override
     MainConfig config();
 

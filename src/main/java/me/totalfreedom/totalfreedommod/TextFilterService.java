@@ -36,7 +36,6 @@ import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -63,7 +62,7 @@ public class TextFilterService extends FreedomService
     private final Map<AlertKey, Long> alertCooldowns = new HashMap<>();
     private long lastAlertCleanup;
 
-    public TextFilterService(FreedomAPI plugin)
+    public TextFilterService(FreedomPlugin plugin)
     {
         super(plugin);
     }

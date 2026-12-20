@@ -7,7 +7,7 @@ import java.util.Set;
 
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -19,7 +19,7 @@ final class BanCommandUtil
     {
     }
 
-    static PlayerData getData(FreedomAPI plugin, String name, Player online)
+    static PlayerData getData(FreedomPlugin plugin, String name, Player online)
     {
         return online != null ? plugin.players().getData(online) : plugin.players().getData(name);
     }
@@ -78,7 +78,7 @@ final class BanCommandUtil
         return ban;
     }
 
-    static Set<Ban> findLinkedBans(FreedomAPI plugin, String target, Player online, PlayerData data)
+    static Set<Ban> findLinkedBans(FreedomPlugin plugin, String target, Player online, PlayerData data)
     {
         Set<Ban> bans = new LinkedHashSet<>();
         Ban byName = plugin.bans().getByUsername(getCanonicalName(target, online, data));

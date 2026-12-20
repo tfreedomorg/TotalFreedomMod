@@ -16,7 +16,7 @@ import discord4j.core.object.entity.User;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
@@ -58,7 +58,7 @@ public class DiscordConsoleRelay
      */
     private static final ThreadLocal<Boolean> SUPPRESS_CAPTURE = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
 
     private final Deque<String> pendingLines = new ArrayDeque<>();
@@ -72,7 +72,7 @@ public class DiscordConsoleRelay
     private volatile Optional<CallbackLogAppender> logAppender = Optional.empty();
     private volatile Optional<BukkitTask> flushTask = Optional.empty();
 
-    public DiscordConsoleRelay(FreedomAPI plugin, DiscordBridge bridge)
+    public DiscordConsoleRelay(FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.plugin = plugin;
         this.bridge = bridge;

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.sign;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -71,7 +71,7 @@ public class SignValidator extends FreedomService
         }
     };
 
-    public SignValidator(FreedomAPI plugin)
+    public SignValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }

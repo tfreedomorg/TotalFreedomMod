@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -15,7 +15,7 @@ import org.bukkit.inventory.ItemStack;
 public class MP44 extends FreedomService
 {
 
-    public MP44(FreedomAPI plugin)
+    public MP44(FreedomPlugin plugin)
     {
         super(plugin);
     }

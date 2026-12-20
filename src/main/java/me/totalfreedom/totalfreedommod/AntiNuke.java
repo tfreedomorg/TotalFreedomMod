@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -14,7 +13,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 public class AntiNuke extends FreedomService
 {
 
-    public AntiNuke(FreedomAPI plugin)
+    public AntiNuke(FreedomPlugin plugin)
     {
         super(plugin);
     }

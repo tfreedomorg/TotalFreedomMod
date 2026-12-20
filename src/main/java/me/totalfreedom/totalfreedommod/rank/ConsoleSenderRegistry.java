@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.rank.RankRole;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -33,11 +33,11 @@ public class ConsoleSenderRegistry implements IConsoleSenderRegistry
 
     private static final String ENTRY_SEPARATOR = ":";
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
     private final Map<String, String> senderToRankId = new HashMap<>();
 
-    public ConsoleSenderRegistry(FreedomAPI plugin)
+    public ConsoleSenderRegistry(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }

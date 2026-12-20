@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.Iterator;
 import java.util.List;
@@ -22,7 +21,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 public class AntiDrop extends FreedomService
 {
 
-    public AntiDrop(FreedomAPI plugin)
+    public AntiDrop(FreedomPlugin plugin)
     {
         super(plugin);
     }

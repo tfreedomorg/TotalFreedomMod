@@ -3,7 +3,7 @@ package me.totalfreedom.totalfreedommod.rank;
 import me.totalfreedom.api.title.ITitle;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.rank.IRankManager;
 import me.totalfreedom.api.rank.RankRole;
 
@@ -127,7 +127,7 @@ public class RankManager extends FreedomService implements IRankManager
      */
     private final ChatInputHandler chatInputHandler = new ChatInputHandler();
 
-    public RankManager(FreedomAPI plugin)
+    public RankManager(FreedomPlugin plugin)
     {
         super(plugin);
         this.registry = new RankRegistry(plugin, customRanks);

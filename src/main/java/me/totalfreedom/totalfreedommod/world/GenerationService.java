@@ -11,7 +11,7 @@ import org.bukkit.generator.ChunkGenerator;
 
 import com.google.gson.JsonObject;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.world.IGenerationService;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -44,7 +44,7 @@ public final class GenerationService extends FreedomService implements IGenerati
     private final ProfileParser parser;
     private final Map<String, GenerationProfile> profiles;
 
-    public GenerationService(final FreedomAPI plugin)
+    public GenerationService(final FreedomPlugin plugin)
     {
         super(plugin);
 

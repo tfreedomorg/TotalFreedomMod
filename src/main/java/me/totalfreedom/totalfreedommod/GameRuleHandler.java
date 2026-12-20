@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.api.IGameRuleHandler;
 
 import java.util.ArrayList;
@@ -39,7 +38,7 @@ public class GameRuleHandler extends FreedomService implements IGameRuleHandler
     //
     private BukkitTask commitTask = null;
 
-    public GameRuleHandler(FreedomAPI plugin)
+    public GameRuleHandler(FreedomPlugin plugin)
     {
         super(plugin);
     }

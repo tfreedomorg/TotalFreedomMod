@@ -1,16 +1,21 @@
 package me.totalfreedom.totalfreedommod;
 
+import org.bukkit.Server;
 import org.bukkit.event.Listener;
 
-import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.framework.AbstractService;
+import me.totalfreedom.api.service.Service;
 
-public abstract class FreedomService extends AbstractService implements Listener
+/**
+ * Base class for TFM's services: components with a start/stop lifecycle that also listen for events.
+ */
+public abstract class FreedomService implements Service, Listener
 {
+    protected final FreedomPlugin plugin;
+    protected final Server server;
 
-    public FreedomService(FreedomAPI plugin)
+    public FreedomService(final FreedomPlugin plugin)
     {
-        super(plugin);
+        this.plugin = plugin;
+        this.server = plugin.getServer();
     }
-
 }

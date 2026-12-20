@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.tablist;
 
 import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -30,7 +30,7 @@ public class TabList extends FreedomService
     private Component colorfulHeader = Component.empty();
     private Component colorfulFooter = Component.empty();
 
-    public TabList(FreedomAPI plugin)
+    public TabList(FreedomPlugin plugin)
     {
         super(plugin);
     }

@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.Map;
 import java.util.UUID;
@@ -22,7 +21,7 @@ public class GameModeGuard extends FreedomService
 {
     private final Map<UUID, RateWindow> changeWindows = new ConcurrentHashMap<>();
 
-    public GameModeGuard(FreedomAPI plugin)
+    public GameModeGuard(FreedomPlugin plugin)
     {
         super(plugin);
     }

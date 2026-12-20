@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.bridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -23,7 +23,7 @@ public class WorldEditBridge extends FreedomService
 
     private BukkitTask attachTask = null;
 
-    public WorldEditBridge(FreedomAPI plugin)
+    public WorldEditBridge(FreedomPlugin plugin)
     {
         super(plugin);
     }

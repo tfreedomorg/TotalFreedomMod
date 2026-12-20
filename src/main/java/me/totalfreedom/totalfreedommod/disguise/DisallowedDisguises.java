@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.disguise;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.*;
 
@@ -48,7 +48,7 @@ public class DisallowedDisguises extends FreedomService
     private boolean disabled = false;
     private int maxTablistNameLength = DEFAULT_MAX_TABLIST_NAME_LENGTH;
 
-    public DisallowedDisguises(FreedomAPI plugin)
+    public DisallowedDisguises(FreedomPlugin plugin)
     {
         super(plugin);
     }

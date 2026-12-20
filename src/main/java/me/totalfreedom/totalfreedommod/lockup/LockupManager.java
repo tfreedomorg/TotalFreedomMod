@@ -24,7 +24,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.FreedomService;
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.*;
 
@@ -55,7 +55,7 @@ public class LockupManager extends FreedomService
 
     private BukkitTask sweepTask;
 
-    public LockupManager(FreedomAPI plugin)
+    public LockupManager(FreedomPlugin plugin)
     {
         super(plugin);
         this.configFile = new File(plugin.getDataFolder(), "lockups.json");

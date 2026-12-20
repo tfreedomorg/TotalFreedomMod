@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import org.bukkit.Location;
@@ -19,7 +19,7 @@ import java.util.List;
 
 public class Explosives extends FreedomService
 {
-    public Explosives(FreedomAPI plugin)
+    public Explosives(FreedomPlugin plugin)
     {
         super(plugin);
     }

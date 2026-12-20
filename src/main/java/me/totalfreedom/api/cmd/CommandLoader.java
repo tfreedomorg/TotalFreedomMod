@@ -2,7 +2,7 @@ package me.totalfreedom.api.cmd;
 
 import me.totalfreedom.totalfreedommod.ProtectArea;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.lang.reflect.Modifier;
 import java.net.InetAddress;
@@ -51,7 +51,7 @@ public class CommandLoader extends FreedomService
 
     private boolean started = false;
 
-    public CommandLoader(FreedomAPI plugin) 
+    public CommandLoader(FreedomPlugin plugin) 
     {
         super(plugin);
     }

@@ -4,7 +4,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.TotalFreedomMod;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -16,16 +16,16 @@ public final class VaultProviderRegistry
     private static final String PERMISSION_SERVICE = "me.totalfreedom.totalfreedommod.vault.PermissionService";
     private static final String CHAT_SERVICE = "me.totalfreedom.totalfreedommod.vault.ChatService";
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private Object chatProvider;
     private Object permissionProvider;
 
-    private VaultProviderRegistry(FreedomAPI plugin)
+    private VaultProviderRegistry(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
 
-    public static boolean isVaultPresent(FreedomAPI plugin)
+    public static boolean isVaultPresent(FreedomPlugin plugin)
     {
         Plugin vault = plugin.getServer().getPluginManager().getPlugin("Vault");
         if (vault == null || !vault.isEnabled())
@@ -44,7 +44,7 @@ public final class VaultProviderRegistry
         }
     }
 
-    public static VaultProviderRegistry create(FreedomAPI plugin)
+    public static VaultProviderRegistry create(FreedomPlugin plugin)
     {
         return isVaultPresent(plugin) ? new VaultProviderRegistry(plugin) : null;
     }

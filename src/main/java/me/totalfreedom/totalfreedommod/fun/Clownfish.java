@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 import net.kyori.adventure.key.Key;
@@ -18,7 +18,7 @@ public class Clownfish extends FreedomService
 {
     private final Random random = new Random();
 
-    public Clownfish(FreedomAPI plugin)
+    public Clownfish(FreedomPlugin plugin)
     {
         super(plugin);
     }

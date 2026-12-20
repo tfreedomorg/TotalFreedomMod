@@ -27,7 +27,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
 /**
@@ -57,11 +57,11 @@ public final class ProfileLoader
      */
     private static final Pattern VALID_WORLD_NAME = Pattern.compile("[a-z0-9_-]+");
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final File directory;
     private final File biomeDirectory;
 
-    public ProfileLoader(final FreedomAPI plugin)
+    public ProfileLoader(final FreedomPlugin plugin)
     {
         this.plugin = plugin;
         this.directory = new File(plugin.getDataFolder(), WORLDS_DIRECTORY);

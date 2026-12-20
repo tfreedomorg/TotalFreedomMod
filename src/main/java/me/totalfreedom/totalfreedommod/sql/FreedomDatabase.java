@@ -12,7 +12,7 @@ import org.bukkit.entity.Player;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.sql.DatabaseType;
 import me.totalfreedom.api.sql.IFreedomDatabase;
 import me.totalfreedom.totalfreedommod.FreedomService;
@@ -52,7 +52,7 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
     private final Object punishmentLock = new Object();
     private PunishJsonFallback fallbackPunishmentHistoryRepository;
 
-    public FreedomDatabase(FreedomAPI plugin)
+    public FreedomDatabase(FreedomPlugin plugin)
     {
         super(plugin);
     }

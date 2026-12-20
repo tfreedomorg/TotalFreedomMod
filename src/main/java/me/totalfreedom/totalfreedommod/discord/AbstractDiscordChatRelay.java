@@ -32,7 +32,7 @@ import discord4j.rest.util.AllowedMentions;
 import discord4j.rest.util.Color;
 import reactor.core.publisher.Mono;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.ChatMentionUtil;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -85,10 +85,10 @@ public abstract class AbstractDiscordChatRelay
     private final Optional<String> channelFormat;
     private final Optional<String> chatFormat;
     private final Consumer<Component> chatAction;
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
 
-    public AbstractDiscordChatRelay(Supplier<Optional<Snowflake>> channelSupplier, String channelFormat, String chatFormat, Consumer<Component> chatAction, FreedomAPI plugin, DiscordBridge bridge)
+    public AbstractDiscordChatRelay(Supplier<Optional<Snowflake>> channelSupplier, String channelFormat, String chatFormat, Consumer<Component> chatAction, FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.channelSupplier = channelSupplier;
         this.channelFormat = configured(channelFormat);

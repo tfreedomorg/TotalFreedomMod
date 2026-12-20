@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.ssh;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +26,7 @@ public class SshDaemon extends FreedomService
     private SshServer sshd;
     private SshIdentityStore identityStore;
 
-    public SshDaemon(FreedomAPI plugin)
+    public SshDaemon(FreedomPlugin plugin)
     {
         super(plugin);
     }

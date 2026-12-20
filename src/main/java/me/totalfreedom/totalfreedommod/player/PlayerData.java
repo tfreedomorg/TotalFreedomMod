@@ -25,7 +25,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
@@ -140,7 +140,7 @@ public class PlayerData implements IPlayerData
      */
     private String displayedTitle;
 
-    private transient FreedomAPI plugin;
+    private transient FreedomPlugin plugin;
     private transient Player player;
     private transient Pattern commandSpyAlertPattern;
     private transient BukkitTask unmuteTask;
@@ -221,7 +221,7 @@ public class PlayerData implements IPlayerData
                 .ifPresent(window -> MESSAGE_COUNTER_WINDOW_MS = window);
     }
 
-    public FreedomAPI getPlugin()
+    public FreedomPlugin getPlugin()
     {
         return plugin;
     }
@@ -1059,7 +1059,7 @@ public class PlayerData implements IPlayerData
      * Staff records written before trusted addresses were kept only have the one stored address,
      * so that one becomes the first trusted address.
      */
-    void bind(FreedomAPI plugin)
+    void bind(FreedomPlugin plugin)
     {
         this.plugin = plugin;
         if (isStaff() && trustedIps.isEmpty())

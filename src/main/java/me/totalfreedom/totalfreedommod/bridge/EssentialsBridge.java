@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.bridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
@@ -13,7 +13,7 @@ public class EssentialsBridge extends FreedomService
 
     private Plugin essentialsPlugin = null;
 
-    public EssentialsBridge(FreedomAPI plugin)
+    public EssentialsBridge(FreedomPlugin plugin)
     {
         super(plugin);
     }

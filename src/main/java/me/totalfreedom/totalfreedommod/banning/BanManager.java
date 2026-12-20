@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.banning;
 
 import me.totalfreedom.totalfreedommod.bridge.WorldEditBridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.banning.IBanManager;
 
 import java.io.File;
@@ -53,7 +53,7 @@ public class BanManager extends FreedomService implements IBanManager
 
     private boolean usingSql = false;
 
-    public BanManager(FreedomAPI plugin)
+    public BanManager(FreedomPlugin plugin)
     {
         super(plugin);
         this.configFile = new File(plugin.getDataFolder(), "bans.json");

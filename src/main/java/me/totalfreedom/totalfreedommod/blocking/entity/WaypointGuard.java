@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.entity;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.ArrayList;
 
@@ -55,7 +55,7 @@ public class WaypointGuard extends FreedomService
                     + " | sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public WaypointGuard(FreedomAPI plugin)
+    public WaypointGuard(FreedomPlugin plugin)
     {
         super(plugin);
     }

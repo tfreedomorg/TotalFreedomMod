@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.item;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -163,7 +163,7 @@ public class ItemValidator extends FreedomService
                     + count + " item(s). Sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public ItemValidator(FreedomAPI plugin)
+    public ItemValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }
