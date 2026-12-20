@@ -3,7 +3,7 @@ package me.totalfreedom.totalfreedommod.blocking.command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 
 public enum CommandBlockerRank
 {

@@ -6,20 +6,12 @@ import java.util.Properties;
 import me.totalfreedom.api.BuildInfo;
 import me.totalfreedom.api.IAutoEject;
 import me.totalfreedom.api.IGameRuleHandler;
-import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.config.IMainConfig;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.framework.IServiceManager;
-import me.totalfreedom.api.player.IPlayerList;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.sql.IFreedomDatabase;
-import me.totalfreedom.api.title.ITitleManager;
 import me.totalfreedom.api.vanish.IVanishService;
-import me.totalfreedom.api.world.IGenerationService;
-import me.totalfreedom.api.world.IWorldManager;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.banning.StrikeList;
@@ -231,7 +223,7 @@ public class FreedomAggregate
         return services.require(CommandLoader.class);
     }
 
-    public IMainConfig config()
+    public MainConfig config()
     {
         return config;
     }
@@ -246,12 +238,12 @@ public class FreedomAggregate
         return consoleSenderRegistry;
     }
 
-    public IFreedomDatabase database()
+    public FreedomDatabase database()
     {
         return services.require(FreedomDatabase.class);
     }
 
-    public IPlayerList players()
+    public PlayerList players()
     {
         return services.require(PlayerList.class);
     }
@@ -266,22 +258,22 @@ public class FreedomAggregate
         return services.require(EcoManager.class);
     }
 
-    public IRankManager ranks()
+    public RankManager ranks()
     {
         return services.require(RankManager.class);
     }
 
-    public ITitleManager titles()
+    public TitleManager titles()
     {
         return services.require(TitleManager.class);
     }
 
-    public IWorldManager worlds()
+    public WorldManager worlds()
     {
         return services.require(WorldManager.class);
     }
 
-    public IGenerationService generation()
+    public GenerationService generation()
     {
         return services.require(GenerationService.class);
     }
@@ -291,7 +283,7 @@ public class FreedomAggregate
         return services.require(VanishService.class);
     }
 
-    public IBanManager bans()
+    public BanManager bans()
     {
         return services.require(BanManager.class);
     }

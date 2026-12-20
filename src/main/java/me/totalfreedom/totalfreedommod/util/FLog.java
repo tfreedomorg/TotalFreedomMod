@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.util;
 
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import org.bukkit.Bukkit;

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.cmd.resolver;
 
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.resolver.AbstractArgumentResolver;
 import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;

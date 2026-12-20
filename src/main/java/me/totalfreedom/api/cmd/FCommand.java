@@ -4,10 +4,12 @@ import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Server;
 import org.bukkit.World;
@@ -20,7 +22,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -50,9 +51,10 @@ public abstract class FCommand
     // Eventually the above components will be converted to use this same MM string format.
     public static final String ADMIN_PROTECTED_MESSAGE = "<red>This command cannot be used on other admins.";
 
-    protected final FreedomAPI plugin()
+    protected FreedomAPI plugin()
     {
-        return PluginProvider.get();
+        return Optional.ofNullable(Bukkit.getServicesManager().load(FreedomAPI.class))
+                       .orElseThrow(() -> new IllegalStateException("TotalFreedomMod is not currently initialized."));
     }
 
     protected final Server server()
