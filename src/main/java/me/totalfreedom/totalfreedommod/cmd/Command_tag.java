@@ -17,8 +17,7 @@ import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.rank.IRankRegistry;
+import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
 import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
@@ -189,8 +188,8 @@ public class Command_tag extends TFCommand
     {
         final List<String> terms = new ArrayList<>(FORBIDDEN_WORDS);
 
-        final IRankManager rankManager = PluginProvider.get().ranks();
-        final IRankRegistry registry = rankManager.getRegistry();
+        final RankManager rankManager = PluginProvider.get().ranks();
+        final RankRegistry registry = rankManager.getRegistry();
 
         rankManager.getCustomRanksSorted()
                    .stream()

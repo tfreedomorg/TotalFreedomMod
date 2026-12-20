@@ -9,7 +9,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
-import me.totalfreedom.api.display.Displayable;
+import me.totalfreedom.api.rank.IRank;
 import me.totalfreedom.api.rank.RankRole;
 import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
@@ -21,7 +21,7 @@ import me.totalfreedom.totalfreedommod.util.AdventureUtil;
  * The permission system is internal and does NOT use Bukkit permission nodes,
  * because all players on TotalFreedom servers have OP status.
  */
-public class CustomRank implements Displayable, Comparable<CustomRank>
+public class CustomRank implements IRank, Comparable<CustomRank>
 {
     /**
      * Unique identifier for this rank (lowercase, no spaces).

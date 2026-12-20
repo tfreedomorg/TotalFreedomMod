@@ -10,7 +10,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 
 import me.totalfreedom.api.display.Displayable;
-import me.totalfreedom.totalfreedommod.rank.CustomRank;
 
 public interface IRankManager
 {
@@ -44,7 +43,7 @@ public interface IRankManager
      */
     void awaitPendingWrites(long timeoutMs);
 
-    CustomRank getCustomRank(String id);
+    IRank getCustomRank(String id);
 
     void updatePlayerTeam(Player player);
 
@@ -53,19 +52,12 @@ public interface IRankManager
     /**
      * Get all custom ranks.
      */
-    Map<String, CustomRank> getCustomRanks();
+    Map<String, ? extends IRank> getCustomRanks();
 
     /**
      * Get custom ranks sorted by level.
      */
-    List<CustomRank> getCustomRanksSorted();
-
-    void setCustomRank(CustomRank rank);
-
-    /**
-     * Remove a custom rank.
-     */
-    boolean removeCustomRank(String id);
+    List<? extends IRank> getCustomRanksSorted();
 
     /**
      * Check if a custom rank exists.
@@ -106,11 +98,6 @@ public interface IRankManager
     Component buildMainMenu();
 
     /**
-     * Build the rank edit menu.
-     */
-    Component buildEditMenu(CustomRank rank);
-
-    /**
      * The rank whose name, colour and tag should be shown for {@code sender}.
      */
     Displayable getDisplay(CommandSender sender);
@@ -120,7 +107,7 @@ public interface IRankManager
      *
      * @return the sender's effective rank, or {@code null} when none could be resolved
      */
-    CustomRank getEffectiveRank(CommandSender sender);
+    IRank getEffectiveRank(CommandSender sender);
 
     /**
      * Orders players for listings: title displayers first by weight, then rank displayers by level.
