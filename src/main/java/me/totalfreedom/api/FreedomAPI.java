@@ -7,7 +7,6 @@ import org.bukkit.plugin.Plugin;
 import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.cmd.ICommandLoader;
-import me.totalfreedom.api.config.IMainConfig;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.framework.IServiceManager;
@@ -55,8 +54,6 @@ public interface FreedomAPI extends Plugin
      * @return The service owning every online player's {@link me.totalfreedom.api.economy.IEcoPlayer}.
      */
     IEcoManager economy();
-
-    IMainConfig config();
 
     BuildInfo buildInfo();
 

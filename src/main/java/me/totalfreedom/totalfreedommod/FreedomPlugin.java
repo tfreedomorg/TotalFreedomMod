@@ -27,7 +27,6 @@ public interface FreedomPlugin extends FreedomAPI
     @Override
     CommandLoader commands();
 
-    @Override
     MainConfig config();
 
     @Override

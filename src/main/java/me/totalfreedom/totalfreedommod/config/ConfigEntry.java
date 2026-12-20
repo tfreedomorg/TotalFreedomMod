@@ -6,7 +6,6 @@ import java.util.List;
 
 import org.bukkit.configuration.ConfigurationSection;
 
-import me.totalfreedom.api.config.IMainConfig;
 import me.totalfreedom.totalfreedommod.PluginProvider;
 
 public enum ConfigEntry
@@ -418,7 +417,7 @@ public enum ConfigEntry
         return getConfig().get(this, ConfigurationSection.class);
     }
 
-    private IMainConfig getConfig()
+    private MainConfig getConfig()
     {
         return PluginProvider.get().config();
     }
