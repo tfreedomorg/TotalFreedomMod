@@ -33,7 +33,7 @@ import discord4j.rest.util.Color;
 import reactor.core.publisher.Mono;
 
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.ChatMentionUtil;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -346,7 +346,7 @@ public abstract class AbstractDiscordChatRelay
 
         for (final Attachment attachment : attachments)
         {
-            if (!AdventureUtil.componentToPlainText(result).isBlank())
+            if (!MessageUtils.toPlainText(result).isBlank())
                 result = result.append(Component.space());
 
             result = result.append(maskedLink(attachment.getUrl(), true));
@@ -480,7 +480,7 @@ public abstract class AbstractDiscordChatRelay
 
         Component component = Component.text()
                 .style(state.style())
-                .append(AdventureUtil.format(literal))
+                .append(MessageUtils.format(literal))
                 .build();
 
         state.consume(literal);

@@ -26,7 +26,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.api.display.Displayable;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -93,9 +93,9 @@ public class SignSpy extends FreedomService
         for (int i = 0; i < LINES_PER_SIDE; i++)
         {
             final Component line = event.line(i);
-            final String plain = line != null ? AdventureUtil.componentToPlainText(line).trim() : "";
+            final String plain = line != null ? MessageUtils.toPlainText(line).trim() : "";
             final String oldPlain = oldSide != null
-                    ? AdventureUtil.componentToPlainText(oldSide.line(i)).trim() : "";
+                    ? MessageUtils.toPlainText(oldSide.line(i)).trim() : "";
             if (!plain.equals(oldPlain))
             {
                 if (plain.isEmpty())
@@ -125,7 +125,7 @@ public class SignSpy extends FreedomService
             final SignSide otherSide = oldState.getSide(opposite(event.getSide()));
             for (int i = 0; i < LINES_PER_SIDE; i++)
             {
-                if (!AdventureUtil.componentToPlainText(otherSide.line(i)).trim().isEmpty())
+                if (!MessageUtils.toPlainText(otherSide.line(i)).trim().isEmpty())
                 {
                     otherNonEmptyLines++;
                 }
@@ -143,7 +143,7 @@ public class SignSpy extends FreedomService
         if (editorIsAdmin)
         {
             final Displayable display = plugin.ranks().getDisplay(editor);
-            String prefix = AdventureUtil.componentToPlainText(display.getColoredTag()).trim();
+            String prefix = MessageUtils.toPlainText(display.getColoredTag()).trim();
             if (prefix.isEmpty())
             {
                 final String tag = display.getTag();

@@ -11,7 +11,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 
 import me.totalfreedom.api.rank.IRank;
 import me.totalfreedom.api.rank.RankRole;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 
 /**
  * Represents a configurable rank in the TFM permission system.
@@ -220,7 +220,7 @@ public class CustomRank implements IRank, Comparable<CustomRank>
     {
         if (cachedColoredName == null)
         {
-            cachedColoredName = AdventureUtil.format(name).colorIfAbsent(color);
+            cachedColoredName = MessageUtils.format(name).colorIfAbsent(color);
         }
         return cachedColoredName;
     }
@@ -232,7 +232,7 @@ public class CustomRank implements IRank, Comparable<CustomRank>
         {
             if (prefix != null && !prefix.isEmpty())
             {
-                cachedColoredTag = AdventureUtil.format(prefix.trim());
+                cachedColoredTag = MessageUtils.format(prefix.trim());
             }
             else if (abbreviation == null || abbreviation.isEmpty())
             {
@@ -240,7 +240,7 @@ public class CustomRank implements IRank, Comparable<CustomRank>
             }
             else
             {
-                Component abbrevComponent = AdventureUtil.format(abbreviation).colorIfAbsent(color);
+                Component abbrevComponent = MessageUtils.format(abbreviation).colorIfAbsent(color);
 
                 cachedColoredTag = Component.text("[")
                         .color(NamedTextColor.DARK_GRAY)
@@ -256,7 +256,7 @@ public class CustomRank implements IRank, Comparable<CustomRank>
     {
         if (cachedColoredLoginMessage == null)
         {
-            Component nameComponent = AdventureUtil.format(name)
+            Component nameComponent = MessageUtils.format(name)
                     .colorIfAbsent(color)
                     .decorate(TextDecoration.ITALIC);
             cachedColoredLoginMessage = Component.text(determiner + " ").append(nameComponent);
@@ -360,7 +360,7 @@ public class CustomRank implements IRank, Comparable<CustomRank>
         {
             return "";
         }
-        return AdventureUtil.translateAlternateColorCodes(prefix);
+        return MessageUtils.translateAlternateColorCodes(prefix);
     }
     
     public String getInheritFrom()

@@ -405,7 +405,7 @@ public class FUtil
 
     public static Component colorize(String string)
     {
-        return AdventureUtil.format(string);
+        return MessageUtils.format(string);
     }
 
     public static Component colorize(String string, NamedTextColor defaultColor)
@@ -416,12 +416,12 @@ public class FUtil
 
     public static Component colorizeWithLinks(String string)
     {
-        return AdventureUtil.addLinks(colorize(string));
+        return MessageUtils.addLinks(colorize(string));
     }
 
     public static Component colorizeWithLinks(String string, NamedTextColor defaultColor)
     {
-        return AdventureUtil.addLinks(colorize(string, defaultColor));
+        return MessageUtils.addLinks(colorize(string, defaultColor));
     }
 
     public static Date getUnixDate(long unix)

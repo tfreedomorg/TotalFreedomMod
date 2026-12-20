@@ -19,7 +19,7 @@ import me.totalfreedom.totalfreedommod.player.SpyMode;
 import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 import me.totalfreedom.totalfreedommod.sql.adapter.DatabaseAdapter;
 import me.totalfreedom.totalfreedommod.sql.adapter.PlayerRepository;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -526,7 +526,7 @@ public class GenericPlayerRepository implements PlayerRepository
         String rawNickname = rs.getString("nickname");
         if (rawNickname != null && !rawNickname.isEmpty())
         {
-            data.setNicknameRaw(AdventureUtil.legacyToComponent(rawNickname));
+            data.setNicknameRaw(MessageUtils.legacyToComponent(rawNickname));
         }
 
         return data;
@@ -555,6 +555,6 @@ public class GenericPlayerRepository implements PlayerRepository
 
     private static String serializeNickname(PlayerData data)
     {
-        return data.getNickname() != null ? AdventureUtil.componentToLegacy(data.getNickname()) : null;
+        return data.getNickname() != null ? MessageUtils.componentToLegacy(data.getNickname()) : null;
     }
 }

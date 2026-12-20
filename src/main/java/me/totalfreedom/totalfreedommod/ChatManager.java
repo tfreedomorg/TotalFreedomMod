@@ -26,6 +26,7 @@ import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.title.Title;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.*;
 import me.totalfreedom.totalfreedommod.vault.VaultProviderRegistry;
 
@@ -177,7 +178,7 @@ public class ChatManager extends FreedomService
         }
 
         // Finally, set message
-        Component messageComponent = AdventureUtil.formatChat(message, allowColors, allowSpecial);
+        Component messageComponent = MessageUtils.formatChat(message, allowColors, allowSpecial);
         messageComponent = ChatMentionUtil.highlight(messageComponent, plugin.ranks().isAdmin(player));
         event.message(messageComponent);
 
@@ -233,7 +234,7 @@ public class ChatManager extends FreedomService
             return cachedTranslatedFormat;
 
         cachedRawFormat = raw;
-        cachedTranslatedFormat = AdventureUtil.translateAlternateColorCodes(raw);
+        cachedTranslatedFormat = MessageUtils.translateAlternateColorCodes(raw);
         return cachedTranslatedFormat;
     }
 
@@ -400,20 +401,20 @@ public class ChatManager extends FreedomService
             String configPrefix = getConfigPrefix(display);
             if (configPrefix != null && !configPrefix.isEmpty())
             {
-                rankPrefix = AdventureUtil.componentToLegacySection(FUtil.colorize(configPrefix));
+                rankPrefix = MessageUtils.componentToLegacySection(FUtil.colorize(configPrefix));
             }
             else
             {
                 Component coloredTag = display.getColoredTag();
                 if (coloredTag != null && !coloredTag.equals(Component.empty()))
-                    rankPrefix = AdventureUtil.componentToLegacySection(coloredTag);
+                    rankPrefix = MessageUtils.componentToLegacySection(coloredTag);
             }
         }
 
         if (!rankPrefix.isEmpty() && !rankPrefix.endsWith(" "))
             rankPrefix = String.format("%s ", rankPrefix);
 
-        String customTag = AdventureUtil.componentToLegacySection(getPlayerCustomTag(player));
+        String customTag = MessageUtils.componentToLegacySection(getPlayerCustomTag(player));
         boolean enforcePrefix = Boolean.TRUE.equals(ConfigEntry.VAULT_CHAT_ENFORCE_PREFIX.getBoolean());
 
         String formattedTag = null;
@@ -423,7 +424,7 @@ public class ChatManager extends FreedomService
             if (tagTemplate == null || tagTemplate.isEmpty())
                 tagTemplate = "&7{TAG} ";
 
-            formattedTag = AdventureUtil.translateAlternateColorCodes(tagTemplate).replace("{TAG}", customTag);
+            formattedTag = MessageUtils.translateAlternateColorCodes(tagTemplate).replace("{TAG}", customTag);
         }
 
         if (!enforcePrefix)

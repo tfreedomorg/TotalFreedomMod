@@ -32,7 +32,6 @@ import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.caging.CageData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.freeze.FreezeData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -428,7 +427,7 @@ public class PlayerData implements IPlayerData
             this.savedTag = null;
         }
         final String rawNickname = cs.getString("nickname", null);
-        this.nickname = rawNickname != null && !rawNickname.isEmpty() ? AdventureUtil.legacyToComponent(rawNickname) : null;
+        this.nickname = rawNickname != null && !rawNickname.isEmpty() ? MessageUtils.legacyToComponent(rawNickname) : null;
         if (this.nickname != null && !hasCustomNickname())
         {
             this.nickname = null;
@@ -785,12 +784,12 @@ public class PlayerData implements IPlayerData
     {
         if (this.nickname == null)
             return false;
-        final String plain = AdventureUtil.componentToPlainText(this.nickname).trim();
-        if (!AdventureUtil.hasVisibleText(plain))
+        final String plain = MessageUtils.toPlainText(this.nickname).trim();
+        if (!MessageUtils.hasVisibleText(plain))
             return false;
         if (!plain.equalsIgnoreCase(username))
             return true;
-        return AdventureUtil.hasVisualStyle(this.nickname);
+        return MessageUtils.hasVisualStyle(this.nickname);
     }
 
     public FreezeData getFreezeData()
@@ -1028,7 +1027,7 @@ public class PlayerData implements IPlayerData
     public void setTag(String tag)
     {
         this.tagInternal = tag;
-        this.tag = AdventureUtil.format(tag);
+        this.tag = MessageUtils.format(tag);
     }
 
     public Component getTag()

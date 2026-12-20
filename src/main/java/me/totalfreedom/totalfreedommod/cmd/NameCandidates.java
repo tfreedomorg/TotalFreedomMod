@@ -12,7 +12,6 @@ import org.bukkit.entity.Player;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 
 /**
@@ -71,7 +70,7 @@ final class NameCandidates
                       .stream()
                       .map(player -> plugin.players().getData(player).getNickname())
                       .filter(nickname -> nickname != null)
-                      .map(nickname -> AdventureUtil.componentToPlainText(nickname).trim())
+                      .map(nickname -> MessageUtils.toPlainText(nickname).trim())
                       .filter(nickname -> !nickname.isEmpty())
                       .sorted()
                       .toList(),

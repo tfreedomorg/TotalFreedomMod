@@ -10,7 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class ServerPing extends FreedomService
@@ -65,7 +65,7 @@ public class ServerPing extends FreedomService
 //        String baseMotd = ConfigEntry.SERVER_MOTD.getString().replace("%mcversion%", plugin.si.getVersion());
         String baseMotd = ConfigEntry.SERVER_MOTD.getString();
         baseMotd = baseMotd.replace("\\n", "\n");
-        baseMotd = AdventureUtil.componentToLegacySection(FUtil.colorize(baseMotd));
+        baseMotd = MessageUtils.componentToLegacySection(FUtil.colorize(baseMotd));
 
         if (!ConfigEntry.SERVER_COLORFUL_MOTD.getBoolean())
         {

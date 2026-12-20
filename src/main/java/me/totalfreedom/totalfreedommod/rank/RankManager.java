@@ -1327,7 +1327,7 @@ public class RankManager extends FreedomService implements IRankManager
             final String savedTag = plugin.players().getData(player).getSavedTag();
             if (savedTag == null)
             {
-                String tagLegacy = AdventureUtil.componentToLegacySection(display.getColoredTag());
+                String tagLegacy = MessageUtils.componentToLegacySection(display.getColoredTag());
                 plugin.players().getData(player).setTag(tagLegacy);
             }
 
@@ -1360,8 +1360,8 @@ public class RankManager extends FreedomService implements IRankManager
                     plugin.players().saveData(admin);
                 }
 
-                loginMsg = AdventureUtil.addLinks(
-                        AdventureUtil.formatWithPlaceholders(
+                loginMsg = MessageUtils.addLinks(
+                        MessageUtils.formatWithPlaceholders(
                                 loginMessage,
                                 Placeholder.unparsed("name", player.getName()),
                                 Placeholder.unparsed("rank", display.getName()),

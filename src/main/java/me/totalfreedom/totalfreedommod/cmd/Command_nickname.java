@@ -22,7 +22,6 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(
@@ -73,14 +72,14 @@ public class Command_nickname extends TFCommand
     private void applyNickname(CommandSender sender, Player player, String nickname, boolean isAdmin)
     {
         final String strippedInput = nickname.trim().replace('§', '&');
-        if (!AdventureUtil.hasVisibleText(strippedInput))
+        if (!MessageUtils.hasVisibleText(strippedInput))
         {
             return;
         }
 
         final Component colorizedNickname = FUtil.colorize(strippedInput);
-        final String plainNickname = AdventureUtil.componentToPlainText(colorizedNickname).trim();
-        if (!AdventureUtil.hasVisibleText(plainNickname))
+        final String plainNickname = MessageUtils.toPlainText(colorizedNickname).trim();
+        if (!MessageUtils.hasVisibleText(plainNickname))
         {
             return;
         }
@@ -102,7 +101,7 @@ public class Command_nickname extends TFCommand
         final PlayerData data = plugin().players().getData(player);
 
         // Plaintext match to own username with no styling is equivalent to no nickname.
-        if (plainNickname.equalsIgnoreCase(player.getName()) && !AdventureUtil.hasVisualStyle(colorizedNickname))
+        if (plainNickname.equalsIgnoreCase(player.getName()) && !MessageUtils.hasVisualStyle(colorizedNickname))
         {
             if (data.hasCustomNickname())
             {

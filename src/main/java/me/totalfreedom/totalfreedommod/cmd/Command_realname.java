@@ -12,7 +12,6 @@ import me.totalfreedom.api.cmd.annotation.Completer;
 import me.totalfreedom.api.cmd.annotation.Greedy;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "realname", description = "Finds the real name of a nicknamed player", usage = "/<command> <nickname..>")
 @Permission(permission = "tfm.player.realname")
@@ -35,7 +34,7 @@ public class Command_realname extends TFCommand
                         final Component playerNickname = data.getNickname();
                         if (playerNickname != null)
                         {
-                            final String plainNick = AdventureUtil.componentToPlainText(playerNickname);
+                            final String plainNick = MessageUtils.toPlainText(playerNickname);
                             if (plainNick.contains(nickname))
                             {
                                 msg(sender, "<nickname><gray> is <name>.", MessageUtils.component("nickname", data.getDisplayedNickname()),

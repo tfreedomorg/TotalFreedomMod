@@ -23,6 +23,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.api.display.Displayable;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.*;
 
 public class BookSpy extends FreedomService
@@ -89,7 +90,7 @@ public class BookSpy extends FreedomService
 		if (editorIsAdmin)
 		{
 			final Displayable display = plugin.ranks().getDisplay(editor);
-			String prefix = AdventureUtil.componentToPlainText(display.getColoredTag()).trim();
+			String prefix = MessageUtils.toPlainText(display.getColoredTag()).trim();
 			if (prefix.isEmpty())
 			{
 				// A rank is free to report no tag at all, so fall back to the empty string
@@ -106,7 +107,7 @@ public class BookSpy extends FreedomService
 		final StringBuilder action = new StringBuilder(editor.getName());
 		if (event.isSigning())
 		{
-			action.append(String.format(" signed book '%s'", AdventureUtil.componentToPlainText(title).trim()));
+			action.append(String.format(" signed book '%s'", MessageUtils.toPlainText(title).trim()));
 		}
 		else
 		{
@@ -188,7 +189,7 @@ public class BookSpy extends FreedomService
 	private static boolean isBlank(final List<Component> pages)
 	{
 		return pages.stream()
-					.map(AdventureUtil::componentToPlainText)
+					.map(MessageUtils::toPlainText)
 					.map(String::trim)
 					.allMatch(String::isEmpty);
 	}
@@ -229,7 +230,7 @@ public class BookSpy extends FreedomService
 		{
 			return List.of();
 		}
-		return AdventureUtil.componentToPlainText(pages.get(index))
+		return MessageUtils.toPlainText(pages.get(index))
 							.lines()
 							.map(String::trim)
 							.filter(line -> !line.isEmpty())

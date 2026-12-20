@@ -10,7 +10,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 
 /**
  * A recognition a player holds alongside their rank, carrying its own display and its own narrow
@@ -199,7 +199,7 @@ public class Title implements ITitle, Comparable<Title>
     {
         if (cachedColoredName == null)
         {
-            cachedColoredName = AdventureUtil.format(name).colorIfAbsent(color);
+            cachedColoredName = MessageUtils.format(name).colorIfAbsent(color);
         }
         return cachedColoredName;
     }
@@ -211,7 +211,7 @@ public class Title implements ITitle, Comparable<Title>
         {
             if (prefix != null && !prefix.isEmpty())
             {
-                cachedColoredTag = AdventureUtil.format(prefix.trim());
+                cachedColoredTag = MessageUtils.format(prefix.trim());
             }
             else if (abbreviation == null || abbreviation.isEmpty())
             {
@@ -221,7 +221,7 @@ public class Title implements ITitle, Comparable<Title>
             {
                 cachedColoredTag = Component.text("[")
                         .color(NamedTextColor.DARK_GRAY)
-                        .append(AdventureUtil.format(abbreviation).colorIfAbsent(color))
+                        .append(MessageUtils.format(abbreviation).colorIfAbsent(color))
                         .append(Component.text("]").color(NamedTextColor.DARK_GRAY));
             }
         }
@@ -234,7 +234,7 @@ public class Title implements ITitle, Comparable<Title>
         if (cachedColoredLoginMessage == null)
         {
             cachedColoredLoginMessage = Component.text(determiner + " ")
-                    .append(AdventureUtil.format(name)
+                    .append(MessageUtils.format(name)
                             .colorIfAbsent(color)
                             .decorate(TextDecoration.ITALIC));
         }

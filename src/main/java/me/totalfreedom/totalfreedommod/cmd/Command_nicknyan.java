@@ -14,7 +14,6 @@ import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.annotation.Subcommand;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "nicknyan", description = "Essentials Interface Command - Nyanify your nickname.", usage = "/<command> <<nick> | off>")
@@ -35,7 +34,7 @@ public class Command_nicknyan extends TFCommand
         final PlayerData data = getData(player);
 
         final Component colorized = FUtil.colorize(nickname.trim());
-        final String nickPlain = AdventureUtil.componentToPlainText(colorized).trim();
+        final String nickPlain = MessageUtils.toPlainText(colorized).trim();
 
         if (!nickPlain.matches("^[a-zA-Z_0-9]+$"))
         {
@@ -54,7 +53,7 @@ public class Command_nicknyan extends TFCommand
             {
                 continue;
             }
-            if (other.getName().equalsIgnoreCase(nickPlain) || AdventureUtil.componentToPlainText(other.displayName()).trim().equalsIgnoreCase(nickPlain))
+            if (other.getName().equalsIgnoreCase(nickPlain) || MessageUtils.toPlainText(other.displayName()).trim().equalsIgnoreCase(nickPlain))
             {
                 msg(player, "<red>That nickname is already in use.");
                 return;

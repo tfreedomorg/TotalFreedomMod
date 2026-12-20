@@ -18,7 +18,7 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.ChatSpamData;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FSync;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -163,7 +163,7 @@ public class AntiSpam extends FreedomService
         {
             return "";
         }
-        String s = AdventureUtil.stripColor(rawMessage).toLowerCase(Locale.ROOT);
+        String s = MessageUtils.stripColor(rawMessage).toLowerCase(Locale.ROOT);
 
         final Matcher matcher = URL_PATTERN.matcher(s);
         final TreeSet<String> urls = new TreeSet<>();

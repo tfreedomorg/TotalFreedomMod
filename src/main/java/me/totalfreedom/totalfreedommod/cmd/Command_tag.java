@@ -19,7 +19,6 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "tag", description = "Sets yourself a prefix", usage = "/tag [-s[ave]] <set <tag..> | list | off | clear <player> | clearall>")
 @Permission(permission = "tfm.player.tag")
@@ -65,8 +64,8 @@ public class Command_tag extends TFCommand
             return;
         }
 
-        final Component processed = AdventureUtil.format(tag);
-        final String rawTag = AdventureUtil.componentToPlainText(processed).toLowerCase().trim();
+        final Component processed = MessageUtils.format(tag);
+        final String rawTag = MessageUtils.toPlainText(processed).toLowerCase().trim();
 
         if (rawTag.isEmpty())
         {
