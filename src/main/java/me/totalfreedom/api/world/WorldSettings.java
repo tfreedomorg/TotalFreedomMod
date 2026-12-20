@@ -1,4 +1,4 @@
-package me.totalfreedom.totalfreedommod.world.profile;
+package me.totalfreedom.api.world;
 
 import java.util.Optional;
 

@@ -4,12 +4,10 @@ import java.util.List;
 
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.totalfreedommod.world.CustomWorld;
-
 public interface IWorldManager
 {
-    /** The {@link CustomWorld} wrapper for a world name, creating and caching one on first use. */
-    CustomWorld get(String worldName);
+    /** The {@link ICustomWorld} wrapper for a world name, creating and caching one on first use. */
+    ICustomWorld get(String worldName);
 
     /** Every world name worth suggesting for a world-targeting command. */
     List<String> worldNames();

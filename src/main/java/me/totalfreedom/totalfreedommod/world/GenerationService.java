@@ -19,7 +19,7 @@ import me.totalfreedom.totalfreedommod.world.adapter.ProfileChunkGenerator;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileException;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileLoader;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileParser;
-import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
+import me.totalfreedom.api.world.WorldSettings;
 
 /**
  * Holds the profile registry. Files are read and parsed at startup, and only worlds that parsed

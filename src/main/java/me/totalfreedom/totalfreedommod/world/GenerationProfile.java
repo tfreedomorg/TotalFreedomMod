@@ -7,7 +7,7 @@ import me.totalfreedom.totalfreedommod.world.profile.FeatureSpec;
 import me.totalfreedom.totalfreedommod.world.profile.Palette;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileParser;
 import me.totalfreedom.totalfreedommod.world.profile.Shape;
-import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
+import me.totalfreedom.api.world.WorldSettings;
 
 /**
  * One world's profile. Pure data, built only by {@link ProfileParser}, which turns away the obvious

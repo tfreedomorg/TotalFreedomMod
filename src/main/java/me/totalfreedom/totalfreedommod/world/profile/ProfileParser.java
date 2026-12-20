@@ -27,6 +27,7 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.key.Key;
 
+import me.totalfreedom.api.world.WorldSettings;
 import me.totalfreedom.totalfreedommod.world.GenerationProfile;
 import me.totalfreedom.totalfreedommod.world.noise.NoiseField;
 import me.totalfreedom.totalfreedommod.world.noise.NoiseProfile;
