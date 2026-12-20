@@ -16,7 +16,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.PluginProvider;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -34,7 +33,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
         aliases = {"nick"}
 )
 @Permission(permission = "tfm.player.nickname")
-public class Command_nickname extends FCommand
+public class Command_nickname extends TFCommand
 {
     public static final int MAX_NICKNAME_LENGTH = 30;
 

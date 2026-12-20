@@ -14,7 +14,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(
@@ -23,7 +22,7 @@ import me.totalfreedom.api.cmd.annotation.*;
         usage = "/potion <list | clear [player] | clearall | add <type> <duration> <amplifier> [player] | remove <type> [player]>"
 )
 @Permission(permission = "tfm.player.potion")
-public class Command_potion extends FCommand
+public class Command_potion extends TFCommand
 {
     @Callback
     @Subcommand("list")

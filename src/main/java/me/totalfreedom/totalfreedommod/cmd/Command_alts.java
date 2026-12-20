@@ -1,7 +1,6 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
 import me.totalfreedom.api.cmd.CommandFailException;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -20,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
         description = "Shows a list of potential alternate accounts for a particular user or IP address.",
         usage = "<command> <ip <IP address> | player <username or UUID>>")
 @Permission(permission = "tfm.admin.alts")
-public class Command_alts extends FCommand
+public class Command_alts extends TFCommand
 {
     @Callback
     @Permission(permission = "tfm.admin.alts", source = SourceType.ONLY_IN_GAME)

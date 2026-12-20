@@ -6,7 +6,6 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.Component;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
@@ -17,7 +16,7 @@ import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "realname", description = "Finds the real name of a nicknamed player", usage = "/<command> <nickname..>")
 @Permission(permission = "tfm.player.realname")
-public class Command_realname extends FCommand
+public class Command_realname extends TFCommand
 {
     @Completer(value = "", position = 0, scope = Completer.Scope.ARGUMENT)
     public List<String> completeNickname(CommandSender sender, String partial)

@@ -7,7 +7,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 
@@ -18,7 +17,7 @@ import me.totalfreedom.api.cmd.annotation.*;
         aliases = {"gms"}
 )
 @Permission(permission = "tfm.player.survival")
-public class Command_survival extends FCommand
+public class Command_survival extends TFCommand
 {
     @Callback
 	@Permission(permission = "tfm.player.survival", source = SourceType.ONLY_IN_GAME)

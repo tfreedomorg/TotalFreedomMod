@@ -10,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.ChatMentionUtil;
@@ -18,7 +17,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "say", description = "Broadcasts the given message as the console, includes sender name.", usage = "/say <message>")
 @Permission(permission = "tfm.admin.say")
-public class Command_say extends FCommand
+public class Command_say extends TFCommand
 {
     @Completer(value = "", position = 0)
     public List<String> completeMessage(CommandSender sender, String partial)

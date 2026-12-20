@@ -6,7 +6,6 @@ import java.util.stream.Stream;
 
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -14,7 +13,7 @@ import me.totalfreedom.totalfreedommod.player.SpyMode;
 
 @Command(name = "potionspy", description = "Spy on potion usage", usage = "/potionspy [ops | admins | all | off]", aliases = {"potspy"})
 @Permission(permission = "tfm.admin.potspy", source = SourceType.ONLY_IN_GAME)
-public class Command_potionspy extends FCommand
+public class Command_potionspy extends TFCommand
 {
     @Callback
     public void toggle(final Player player)

@@ -5,12 +5,11 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "op", description = "Makes a player operator", usage = "/op [player]")
 @Permission(permission = "tfm.player.op")
-public class Command_op extends FCommand
+public class Command_op extends TFCommand
 {
     @Callback
     public void opSelf(Player player)

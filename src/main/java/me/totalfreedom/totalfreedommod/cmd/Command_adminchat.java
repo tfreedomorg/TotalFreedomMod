@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -19,7 +18,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
         usage = "/<command> [message...]",
         aliases = {"o", "ac"})
 @Permission(source = SourceType.BOTH, permission = "tfm.admin.adminchat")
-public class Command_adminchat extends FCommand
+public class Command_adminchat extends TFCommand
 {
 
     @Callback

@@ -11,12 +11,11 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.Ban;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "banip", description = "Bans an IP address or all known IP addresses for a player.", usage = "/banip <player|ip> [reason]")
 @Permission(permission = "tfm.admin.ban")
-public class Command_banip extends FCommand 
+public class Command_banip extends TFCommand 
 {
     
     // @Resolve("IPs") indicates to the command processor that the provided argument should be resolved via the InetAddressListResolver

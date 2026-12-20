@@ -6,13 +6,12 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "unbanip", description = "Unbans an IP address.", usage = "/unbanip <ip>")
 @Permission(permission = "tfm.admin.ban")
-public class Command_unbanip extends FCommand
+public class Command_unbanip extends TFCommand
 {
     @Callback
     public void unbanip(CommandSender sender, InetAddress ip)

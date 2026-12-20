@@ -7,7 +7,6 @@ import me.totalfreedom.totalfreedommod.EntityWiper;
 import org.bukkit.command.CommandSender;
 import org.bukkit.potion.PotionEffect;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
@@ -16,7 +15,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "purgeall", description = "Superadmin command - Purge everything! (except for bans).", usage = "/<command>")
 @Permission(permission = "tfm.admin.purgeall")
-public class Command_purgeall extends FCommand
+public class Command_purgeall extends TFCommand
 {
     @Callback
     public void purgeAll(CommandSender sender)

@@ -10,7 +10,6 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.ssh.AttributedConsoleSender;
 
@@ -19,7 +18,7 @@ import me.totalfreedom.totalfreedommod.ssh.AttributedConsoleSender;
         name = "wildcard",
         description = "Run any command on all users, username placeholder = ?.",
         usage = "/wildcard <command> (use ? to insert each player's username)")
-public class Command_wildcard extends FCommand
+public class Command_wildcard extends TFCommand
 {
     public static List<String> BLOCKED_COMMANDS = Arrays.asList(
             "wildcard",

@@ -9,14 +9,13 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "link", description = "Generate a one-time code for admins to link their Discord account.", usage = "/link")
 @Permission(permission = "tfm.admin.discordlink", source = SourceType.ONLY_IN_GAME)
-public class Command_link extends FCommand
+public class Command_link extends TFCommand
 {
     @Callback
     public void link(Player player)

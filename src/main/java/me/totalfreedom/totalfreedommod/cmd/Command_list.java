@@ -11,7 +11,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
@@ -21,7 +20,7 @@ import me.totalfreedom.totalfreedommod.util.PlayerListUtil;
 
 @Command(name = "list", description = "Lists the real names of all online players.", usage = "/list [-a | -i | -f]", aliases = {"who"})
 @Permission(permission = "tfm.player.list")
-public class Command_list extends FCommand
+public class Command_list extends TFCommand
 {
     @Callback
     public void list(CommandSender sender, @Switch("a") boolean admins, @Switch("i") boolean impostors, @Switch("f") boolean famous)

@@ -21,7 +21,6 @@ import org.bukkit.entity.EntityType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 import java.util.*;
@@ -29,7 +28,7 @@ import java.util.function.Consumer;
 
 @Command(name = "crash", description = "Crashes the specified player", usage = "/crash <player> [method]", aliases = {"fuckup"})
 @Permission(permission = "tfm.admin.fuckup")
-public class Command_crash extends FCommand
+public class Command_crash extends TFCommand
 {
     private static final Random RANDOM = new Random();
 

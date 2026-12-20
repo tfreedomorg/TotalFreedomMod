@@ -10,7 +10,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
@@ -22,7 +21,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "smite", description = "Someone being a little bitch? Smite them down...", usage = "/smite <player> [reason]")
 @Permission(permission = "tfm.fun.smite")
-public class Command_smite extends FCommand
+public class Command_smite extends TFCommand
 {
     @Callback
     public void smiteNoReason(CommandSender sender, Player player)

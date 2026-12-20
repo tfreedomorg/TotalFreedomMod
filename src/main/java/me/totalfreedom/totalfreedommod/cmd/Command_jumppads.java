@@ -8,14 +8,13 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.fun.Jumppads;
 
 @Permission(source = SourceType.BOTH, permission = "tfm.fun.jumppads")
 @Command(name = "jumppads", description = "Manage jumppads", usage = "/<command> <<on | off> | info | mode <mode> | strength <strength>>", aliases = {"launchpads", "jp"})
-public class Command_jumppads extends FCommand
+public class Command_jumppads extends TFCommand
 {
     @Callback
     public void setEnabled(CommandSender sender, @Resolve("Boolean") boolean status)

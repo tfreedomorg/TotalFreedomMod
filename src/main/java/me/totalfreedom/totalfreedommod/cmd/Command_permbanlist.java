@@ -9,14 +9,13 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
 
 @Command(name = "permbanlist", aliases = "pbanlist", description = "Shows all permanently banned players and IP addresses.", usage = "/<command> [page]")
 @Permission(permission = "tfm.admin.banlist")
-public class Command_permbanlist extends FCommand
+public class Command_permbanlist extends TFCommand
 {
     private static final int ENTRIES_PER_PAGE = 10;
 

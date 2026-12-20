@@ -9,7 +9,6 @@ import org.bukkit.command.CommandSender;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.blocking.BlockBlocker;
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
@@ -18,7 +17,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 @Command(name = "restrictblock", description = "Control which blocks players can place.",
         usage = "/<command> [on | off | block <block> | remove <block> | clear]", aliases = {"rb"})
 @Permission(permission = "tfm.admin.restrictblock")
-public class Command_restrictblock extends FCommand
+public class Command_restrictblock extends TFCommand
 {
 
     @Callback

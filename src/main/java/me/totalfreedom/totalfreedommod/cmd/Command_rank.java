@@ -6,7 +6,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
@@ -15,7 +14,7 @@ import me.totalfreedom.totalfreedommod.rank.CustomRank;
 
 @Command(name = "rank", description = "Shows ranks", usage = "/<command> [player]")
 @Permission(permission = "tfm.player.rank")
-public class Command_rank extends FCommand
+public class Command_rank extends TFCommand
 {
     @Callback
     public void querySelfOrAll(CommandSender sender)

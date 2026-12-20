@@ -7,13 +7,12 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "adventure", description = "Quickly change your own gamemode to adventure, or define someone's username to change theirs.", usage = "/adventure [-a | name]", aliases = {"gma"})
 @Permission(permission = "tfm.admin.gamemode")
-public class Command_adventure extends FCommand 
+public class Command_adventure extends TFCommand 
 {
 	@Callback
 	@Permission(permission = "tfm.admin.gamemode", source = SourceType.ONLY_IN_GAME)

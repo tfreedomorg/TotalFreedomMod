@@ -16,7 +16,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.PermBan;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
@@ -27,7 +26,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "permban", description = "Manage permanently banned players and IPs.", usage = "/permban <add <name> [ip...] | remove <name|ip> | reload>")
 @Permission(permission = "tfm.admin.ban.perm", source = SourceType.ONLY_CONSOLE)
-public class Command_permban extends FCommand
+public class Command_permban extends TFCommand
 {
     @Callback
     @Subcommand("reload")

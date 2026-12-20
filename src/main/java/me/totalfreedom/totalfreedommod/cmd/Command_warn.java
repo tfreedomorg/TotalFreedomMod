@@ -11,7 +11,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.title.Title;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
@@ -21,7 +20,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 @Command(name = "warn", description = "Warns a player.", usage = "/<command> <player> <reason>")
 @Permission(permission = "tfm.admin.warn")
-public class Command_warn extends FCommand
+public class Command_warn extends TFCommand
 {
     @Completer(value = "", position = 1)
     public List<String> completeReason(CommandSender sender, String partial)

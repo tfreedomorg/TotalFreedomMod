@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 
@@ -14,7 +13,7 @@ import me.totalfreedom.api.cmd.annotation.*;
     usage = "/chat <message>",
     aliases = {"c","fuckofcom"})
 @Permission(permission = "tfm.player.chat", source = SourceType.ONLY_IN_GAME)
-public final class Command_chat extends FCommand 
+public final class Command_chat extends TFCommand 
 {
     @Completer(value = "", position = 0)
     public List<String> completeMessage(final Player player, final String partial)

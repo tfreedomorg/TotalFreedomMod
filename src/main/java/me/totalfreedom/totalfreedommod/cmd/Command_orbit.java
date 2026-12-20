@@ -7,7 +7,6 @@ import org.bukkit.util.Vector;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
@@ -15,7 +14,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "orbit", description = "POW!!! Right in the kisser! One of these days Alice, straight to the Moon!", usage = "/orbit <target>")
 @Permission(permission = "tfm.fun.orbit")
-public class Command_orbit extends FCommand
+public class Command_orbit extends TFCommand
 {
     @Callback
     public void setOrbit(CommandSender sender, Player player)

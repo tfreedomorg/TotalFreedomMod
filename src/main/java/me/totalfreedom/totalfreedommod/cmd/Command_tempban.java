@@ -18,7 +18,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -27,7 +26,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
         description = "Temporarily bans an online or previously known player.",
         usage = "/<command> [-s] [-rb] <player> [duration] [reason]")
 @Permission(permission = "tfm.admin.ban")
-public class Command_tempban extends FCommand
+public class Command_tempban extends TFCommand
 {
     private static final String DEFAULT_DURATION = "5m";
     private static final long MAX_DURATION_MS = TimeUnit.HOURS.toMillis(24);

@@ -4,13 +4,12 @@ import java.util.List;
 
 import org.bukkit.command.CommandSender;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "rawsay", description = "Broadcasts the given message. Supports colors.", usage = "/rawsay <message>")
 @Permission(permission = "tfm.admin.senior.rawsay")
-public class Command_rawsay extends FCommand
+public class Command_rawsay extends TFCommand
 {
     @Completer(value = "", position = 0)
     public List<String> completeMessage(CommandSender sender, String partial)

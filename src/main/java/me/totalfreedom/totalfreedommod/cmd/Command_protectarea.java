@@ -11,7 +11,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import me.totalfreedom.totalfreedommod.ProtectArea;
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion;
 import me.totalfreedom.totalfreedommod.bridge.WorldEditBridge;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
@@ -25,7 +24,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
         usage = "/<command> <list | clear | create <name> | info <region> | update <region> | delete <region>>",
         aliases = {"protectregion", "protect"})
 @Permission(permission = "tfm.admin.protectregion")
-public class Command_protectarea extends FCommand
+public class Command_protectarea extends TFCommand
 {
     @Callback
     @Subcommand("list")

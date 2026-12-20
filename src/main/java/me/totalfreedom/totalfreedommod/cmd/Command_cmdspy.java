@@ -8,7 +8,6 @@ import java.util.stream.Stream;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -17,7 +16,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 @Command(name = "cmdspy", description = "Spy on commands", usage = "/cmdspy [ops | admins | all | off | sound | regex]", aliases = {"commandspy", "cspy"})
 @Permission(permission = "tfm.admin.cmdspy", source = SourceType.ONLY_IN_GAME)
-public class Command_cmdspy extends FCommand
+public class Command_cmdspy extends TFCommand
 {
     // doing this to show ajax why i don't like using var keyword :)
     @Callback

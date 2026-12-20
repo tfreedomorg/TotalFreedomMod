@@ -13,7 +13,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.PluginProvider;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -25,7 +24,7 @@ import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "tag", description = "Sets yourself a prefix", usage = "/tag [-s[ave]] <set <tag..> | list | off | clear <player> | clearall>")
 @Permission(permission = "tfm.player.tag")
-public class Command_tag extends FCommand
+public class Command_tag extends TFCommand
 {
     public static final int MAX_TAG_LENGTH = 20;
 

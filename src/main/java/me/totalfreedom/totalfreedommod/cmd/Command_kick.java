@@ -9,14 +9,13 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 
 @Permission(permission = "tfm.admin.kick")
 @Command(name = "kick", aliases = "k", description = "Kick a player.", usage = "/<command> [-s] <player> [reason]")
-public class Command_kick extends FCommand
+public class Command_kick extends TFCommand
 {
     @Callback
     public void kickNoReason(CommandSender sender, Player player, @Switch("s") boolean silent)

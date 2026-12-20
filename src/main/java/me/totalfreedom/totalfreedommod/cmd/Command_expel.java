@@ -12,7 +12,6 @@ import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -22,7 +21,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "expel", description = "Push people away from you.", usage = "/expel [radius] [strength]")
 @Permission(permission = "tfm.fun.expel", source = SourceType.ONLY_IN_GAME)
-public class Command_expel extends FCommand
+public class Command_expel extends TFCommand
 {
     /**
      * How long move_guard is told to ignore a pushed player. The launch decays to walking pace well inside

@@ -8,7 +8,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -20,7 +19,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "nicknyan", description = "Essentials Interface Command - Nyanify your nickname.", usage = "/<command> <<nick> | off>")
 @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.player.nicknyan")
-public class Command_nicknyan extends FCommand
+public class Command_nicknyan extends TFCommand
 {
     @Callback
     @Subcommand("off")

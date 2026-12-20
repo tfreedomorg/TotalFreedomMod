@@ -3,7 +3,6 @@ package me.totalfreedom.api.cmd;
 import java.security.InvalidParameterException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -23,7 +22,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
-import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -70,11 +68,6 @@ public abstract class FCommand
     protected void adminAction(CommandSender sender, String action, TagResolver... resolvers)
     {
         FUtil.adminAction(sender.name(), MessageUtils.parse(action, resolvers));
-    }
-
-    protected ConfigEntry getConfigEntry(final String value)
-    {
-        return ConfigEntry.valueOf(value.toUpperCase(Locale.ROOT));
     }
 
     @Deprecated
@@ -201,11 +194,6 @@ public abstract class FCommand
 
         msg(sender, ADMIN_PROTECTED_MESSAGE);
         return true;
-    }
-
-    protected PlayerData getData(Player player)
-    {
-        return plugin().players().getData(player);
     }
 
     protected BukkitTask sync(final Runnable task, long delayInTicks)

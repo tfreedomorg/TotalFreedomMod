@@ -9,13 +9,12 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "cake", description = "For the people that are still alive.", usage = "/cake")
 @Permission(source = SourceType.BOTH, permission = "tfm.fun.cake")
-public class Command_cake extends FCommand 
+public class Command_cake extends TFCommand 
 {
     public static final String CAKE_LYRICS = "But there's no sense crying over every mistake. You just keep on trying till you run out of cake.";
     private final Random random = new Random();

@@ -13,12 +13,11 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "attributelist", description = "List all possible attributes", usage = "/attributelist")
 @Permission(permission = "tfm.player.attributelist")
-public class Command_attributelist extends FCommand
+public class Command_attributelist extends TFCommand
 {
     @Callback
     public void listAttributes(CommandSender sender)

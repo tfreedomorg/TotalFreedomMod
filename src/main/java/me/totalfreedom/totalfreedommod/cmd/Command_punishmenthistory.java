@@ -1,7 +1,6 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -40,7 +39,7 @@ import java.util.UUID;
 
 @Command(name = "punishmenthistory", description = "Shows a player's punishment history.", usage = "/<command> <player|ip> [page]", aliases = {"ph"})
 @Permission(permission = "tfm.admin.punishmenthistory", source = SourceType.BOTH)
-public class Command_punishmenthistory extends FCommand
+public class Command_punishmenthistory extends TFCommand
 {
     private static final int ENTRIES_PER_BOOK = 99;
     private static final int ENTRIES_PER_CONSOLE_PAGE = 10;

@@ -12,13 +12,12 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import net.kyori.adventure.text.Component;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "cookie", description = "For those who have no friends.", usage = "/cookie")
 @Permission(permission = "tfm.fun.cookie")
-public class Command_cookie extends FCommand
+public class Command_cookie extends TFCommand
 {
     public static final String COOKIE_LYRICS = "Imagine that you have zero cookies and you split them evenly among zero friends. How many cookies does each person get? See? It doesn't make sense. And Cookie Monster is sad that there are no cookies, and you are sad that you have no friends.";
     public static final String LORE = "But, you can have a cookie anyways,\nsince you are sad you are have no friends.";

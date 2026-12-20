@@ -15,7 +15,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -31,7 +30,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 @Command(name = "saconfig", description = "Manage admins.",
         usage = "/<command> <list | clean | reload | setrank <username> <rank> | rekey <oldname> <player> | <add | remove | info> <username>>")
 @Permission(permission = "tfm.admin.saconfig")
-public class Command_saconfig extends FCommand
+public class Command_saconfig extends TFCommand
 {
 
     @Callback
