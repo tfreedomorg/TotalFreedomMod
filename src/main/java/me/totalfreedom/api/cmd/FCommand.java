@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.logging.Level;
 
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
@@ -17,14 +18,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.api.player.IPlayerData;
-import me.totalfreedom.totalfreedommod.util.FTask;
-import me.totalfreedom.totalfreedommod.util.FUtil;
 
 /**
  * Base class for command declarations in the new command framework.
@@ -62,12 +59,12 @@ public abstract class FCommand
 
     protected void adminAction(CommandSender sender, String action, Object... refs)
     {
-        FUtil.adminAction(sender.name(), MessageUtils.parse(String.format(action, refs)));
+        plugin().messages().adminAction(sender, String.format(action, refs));
     }
 
     protected void adminAction(CommandSender sender, String action, TagResolver... resolvers)
     {
-        FUtil.adminAction(sender.name(), MessageUtils.parse(action, resolvers));
+        plugin().messages().adminAction(sender, action, resolvers);
     }
 
     @Deprecated
@@ -117,7 +114,7 @@ public abstract class FCommand
 
     protected void msg(final CommandSender sender, final String message, TagResolver... refs)
     {
-        MessageUtils.send(sender, message, refs);
+        plugin().messages().send(sender, message, refs);
     }
 
     protected void kickPlayer(final Player player, final Component message)
@@ -127,12 +124,12 @@ public abstract class FCommand
 
     protected void kickPlayer(final Player player, final String message)
     {
-        player.kick(MessageUtils.parse(message));
+        player.kick(plugin().messages().parse(message));
     }
 
     protected void kickPlayer(final Player player, final String message, final TagResolver... refs)
     {
-        player.kick(MessageUtils.parse(message, refs));
+        player.kick(plugin().messages().parse(message, refs));
     }
 
     protected void smitePlayer(final Player player)
@@ -198,9 +195,8 @@ public abstract class FCommand
 
     protected BukkitTask sync(final Runnable task, long delayInTicks)
     {
-        // Guarded so a throwing command task is reported against the command name rather than as an
-        // anonymous "Task #<id> generated an exception" line.
-        final Runnable guarded = FTask.guard(getClass().getSimpleName() + "/sync", task);
+        final FreedomAPI plugin = plugin();
+        final Runnable guarded = () -> runGuarded(plugin, "sync", task);
 
         if (delayInTicks == 0L)
             return server().getScheduler().runTask(plugin(), guarded);
@@ -210,11 +206,29 @@ public abstract class FCommand
 
     protected ScheduledTask async(final Consumer<ScheduledTask> consumer, final long delayInTicks)
     {
-        final Consumer<ScheduledTask> guarded = FTask.guardAsync(getClass().getSimpleName() + "/async", consumer);
+        final FreedomAPI plugin = plugin();
+        final Consumer<ScheduledTask> guarded = scheduled -> runGuarded(plugin, "async", () -> consumer.accept(scheduled));
 
         if (delayInTicks == 0L)
             return server().getAsyncScheduler().runNow(plugin(), guarded);
 
         return server().getAsyncScheduler().runDelayed(plugin(), guarded, delayInTicks * 50L, TimeUnit.MILLISECONDS); // for some reason does not, and allows time unit selection, so we handle that appropriately to keep the expected usage.
+    }
+
+    /**
+     * Runs {@code task}, reporting anything it throws against the command's name rather than as an
+     * anonymous "Task #<id> generated an exception" line.
+     */
+    private void runGuarded(final FreedomAPI plugin, final String kind, final Runnable task)
+    {
+        try
+        {
+            task.run();
+        }
+        catch (Throwable thrown)
+        {
+            final String label = String.format("%s/%s", getClass().getSimpleName(), kind);
+            plugin.getLogger().log(Level.SEVERE, String.format("Command task '%s' failed", label), thrown);
+        }
     }
 }

@@ -14,6 +14,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.LoggerFactory;
 
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
+import me.totalfreedom.totalfreedommod.cmd.Messenger;
 import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
@@ -43,6 +44,8 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
 {
 
     public static final String CONFIG_FILENAME = "config.yml";
+
+    private final Messenger messenger = new Messenger();
 
     private FreedomAggregate aggregate;
 
@@ -224,6 +227,12 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     public IGameRuleHandler gameRules()
     {
         return aggregate.gameRules();
+    }
+
+    @Override
+    public IMessenger messages()
+    {
+        return messenger;
     }
 
     @Override

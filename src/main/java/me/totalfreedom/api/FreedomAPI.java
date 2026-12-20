@@ -83,6 +83,11 @@ public interface FreedomAPI extends Plugin
     IGameRuleHandler gameRules();
 
     /**
+     * @return Message formatting shared by every command.
+     */
+    IMessenger messages();
+
+    /**
      * @param target The target player
      * @return {@code target}'s stored player data, loading it if necessary.
      */
