@@ -588,6 +588,9 @@ public class RankManager extends FreedomService implements IRankManager
 
     public void updatePlayerTeam(Player player)
     {
+        // World access is cached for 30 seconds, so drop it or a rank change looks like it did nothing
+        plugin.worlds().invalidateAccessCaches();
+
         ScoreboardManager manager = server.getScoreboardManager();
 
         final Scoreboard scoreboard = manager.getMainScoreboard();
