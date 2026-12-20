@@ -19,11 +19,11 @@ import java.util.concurrent.CompletableFuture;
 @Command(name = "alts",
         description = "Shows a list of potential alternate accounts for a particular user or IP address.",
         usage = "<command> <ip <IP address> | player <username or UUID>>")
-@Permission(permission = "tfm.player.alts")
+@Permission(permission = "tfm.admin.alts")
 public class Command_alts extends FCommand
 {
     @Callback
-    @Permission(permission = "tfm.player.alts", source = SourceType.ONLY_IN_GAME)
+    @Permission(permission = "tfm.admin.alts", source = SourceType.ONLY_IN_GAME)
     public void altsOfSelf(final Player sender)
     {
         altsFromPlayer(sender, getData(sender));
@@ -31,7 +31,7 @@ public class Command_alts extends FCommand
 
     @Callback
     @Subcommand("ip")
-    @Permission(permission = "tfm.player.alts.ips")
+    @Permission(permission = "tfm.admin.alts.ips")
     public void altsFromIP(final CommandSender sender,
                            @Resolve(value = "IP") final InetAddress ipAddress)
     {
@@ -61,7 +61,7 @@ public class Command_alts extends FCommand
 
     @Callback
     @Subcommand("player")
-    @Permission(permission = "tfm.player.alts.others")
+    @Permission(permission = "tfm.admin.alts.others")
     public void altsFromPlayer(final CommandSender sender,
                                final PlayerData data)
     {
@@ -69,7 +69,9 @@ public class Command_alts extends FCommand
                 : data.getStoredIp().orElseThrow(() -> new CommandFailException("This player does not have a known IP address."));
 
         msg(sender, "<gray>Searching...");
-        CompletableFuture.supplyAsync(() -> getAltsByIP(ip))
+        CompletableFuture.supplyAsync(() -> getAltsByIP(ip).stream()
+                        .filter(alt -> !alt.getUuid().equals(data.getUuid()))
+                        .toList())
                 .whenComplete((results, ex) ->
                 {
                     if (ex != null)
@@ -103,7 +105,6 @@ public class Command_alts extends FCommand
         candidates.addAll(plugin().players().getAllData().stream()
                 .filter(data -> !candidates.contains(data))
                 .filter(data -> data.getTrustedIps().contains(address)
-                        || data.getIp().equalsIgnoreCase(address)
                         || data.getStoredIp().stream().anyMatch(ip -> ip.equalsIgnoreCase(address)))
                 .toList());
         //--
