@@ -8,19 +8,17 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.annotation.Subcommand;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "nicknyan", description = "Essentials Interface Command - Nyanify your nickname.", usage = "/<command> <<nick> | off>")
 @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.player.nicknyan")
-public class Command_nicknyan extends FCommand
+public class Command_nicknyan extends TFCommand
 {
     @Callback
     @Subcommand("off")
@@ -36,7 +34,7 @@ public class Command_nicknyan extends FCommand
         final PlayerData data = getData(player);
 
         final Component colorized = FUtil.colorize(nickname.trim());
-        final String nickPlain = AdventureUtil.componentToPlainText(colorized).trim();
+        final String nickPlain = MessageUtils.toPlainText(colorized).trim();
 
         if (!nickPlain.matches("^[a-zA-Z_0-9]+$"))
         {
@@ -55,7 +53,7 @@ public class Command_nicknyan extends FCommand
             {
                 continue;
             }
-            if (other.getName().equalsIgnoreCase(nickPlain) || AdventureUtil.componentToPlainText(other.displayName()).trim().equalsIgnoreCase(nickPlain))
+            if (other.getName().equalsIgnoreCase(nickPlain) || MessageUtils.toPlainText(other.displayName()).trim().equalsIgnoreCase(nickPlain))
             {
                 msg(player, "<red>That nickname is already in use.");
                 return;

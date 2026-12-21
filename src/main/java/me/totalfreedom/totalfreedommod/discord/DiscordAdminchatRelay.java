@@ -3,7 +3,7 @@ package me.totalfreedom.totalfreedommod.discord;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 /**
@@ -11,7 +11,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
  */
 public class DiscordAdminchatRelay extends AbstractDiscordChatRelay
 {
-    public DiscordAdminchatRelay(FreedomAPI plugin, DiscordBridge bridge)
+    public DiscordAdminchatRelay(FreedomPlugin plugin, DiscordBridge bridge)
     {
         super(bridge::currentAdminchatChannel,
             ConfigEntry.DISCORD_ADMINCHAT_CHANNEL_FORMAT.getString(),

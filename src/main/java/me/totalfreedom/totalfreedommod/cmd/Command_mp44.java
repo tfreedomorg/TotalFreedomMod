@@ -4,7 +4,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -14,7 +13,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 @Command(name = "mp44", description = "Modern weaponry, FTW. Use 'draw' to start firing, 'sling' to stop firing.", usage = "/<command> <draw | sling>")
 @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.fun.mp44")
-public class Command_mp44 extends FCommand
+public class Command_mp44 extends TFCommand
 {
     @Callback
     @Subcommand("draw")

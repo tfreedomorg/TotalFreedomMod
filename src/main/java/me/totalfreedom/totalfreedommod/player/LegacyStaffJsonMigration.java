@@ -16,7 +16,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.rank.RankRole;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -37,10 +37,10 @@ final class LegacyStaffJsonMigration
     private static final String LINKS_FILE = "discord_links.json";
     private static final String MIGRATED_SUFFIX = ".migrated";
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final PlayerList players;
 
-    LegacyStaffJsonMigration(FreedomAPI plugin, PlayerList players)
+    LegacyStaffJsonMigration(FreedomPlugin plugin, PlayerList players)
     {
         this.plugin = plugin;
         this.players = players;

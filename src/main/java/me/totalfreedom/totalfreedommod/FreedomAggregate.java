@@ -6,24 +6,16 @@ import java.util.Properties;
 import me.totalfreedom.api.BuildInfo;
 import me.totalfreedom.api.IAutoEject;
 import me.totalfreedom.api.IGameRuleHandler;
-import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.config.IMainConfig;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
-import me.totalfreedom.api.framework.IServiceManager;
-import me.totalfreedom.api.player.IPlayerList;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.sql.IFreedomDatabase;
-import me.totalfreedom.api.title.ITitleManager;
 import me.totalfreedom.api.vanish.IVanishService;
-import me.totalfreedom.api.world.IGenerationService;
-import me.totalfreedom.api.world.IWorldManager;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.banning.StrikeList;
+import me.totalfreedom.totalfreedommod.banish.BanishManager;
 import me.totalfreedom.totalfreedommod.blocking.*;
 import me.totalfreedom.totalfreedommod.blocking.command.CommandBlocker;
 import me.totalfreedom.totalfreedommod.blocking.entity.*;
@@ -39,7 +31,7 @@ import me.totalfreedom.totalfreedommod.bridge.LibsDisguisesBridge;
 import me.totalfreedom.totalfreedommod.bridge.EaglerBridge;
 import me.totalfreedom.totalfreedommod.bridge.WorldEditBridge;
 import me.totalfreedom.totalfreedommod.caging.Cager;
-import me.totalfreedom.api.cmd.CommandLoader;
+import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.totalfreedommod.config.MainConfig;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.disguise.DisallowedDisguises;
@@ -48,7 +40,6 @@ import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 import me.totalfreedom.totalfreedommod.freeze.Freezer;
 import me.totalfreedom.totalfreedommod.lockup.LockupManager;
 import me.totalfreedom.totalfreedommod.fun.*;
-import me.totalfreedom.totalfreedommod.httpd.HTTPDaemon;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
 import me.totalfreedom.totalfreedommod.rank.ConsoleSenderRegistry;
@@ -171,6 +162,7 @@ public class FreedomAggregate
         services.register(Orbiter.class, Orbiter::new);
         services.register(Muter.class, Muter::new);
         services.register(LockupManager.class, LockupManager::new);
+        services.register(BanishManager.class, BanishManager::new);
         services.register(SpectatorBlocker.class, SpectatorBlocker::new);
         services.register(Fuckoff.class, Fuckoff::new);
         services.register(AutoEject.class, AutoEject::new);
@@ -180,14 +172,12 @@ public class FreedomAggregate
         services.register(ServerPing.class, ServerPing::new);
 
         // Fun
-        services.register(ItemFun.class, ItemFun::new);
         services.register(Landminer.class, Landminer::new);
         services.register(MP44.class, MP44::new);
         services.register(Jumppads.class, Jumppads::new);
         services.register(Trailer.class, Trailer::new);
-
-        // HTTPD
-        services.register(HTTPDaemon.class, HTTPDaemon::new);
+        services.register(Clownfish.class, Clownfish::new);
+        services.register(Explosives.class, Explosives::new);
 
         // SSH
         services.register(SshDaemon.class, SshDaemon::new);
@@ -220,12 +210,12 @@ public class FreedomAggregate
         services.stop();
     }
 
-    public IServiceManager services()
+    public ServiceManager services()
     {
         return services;
     }
 
-    public IServiceManager bridges()
+    public ServiceManager bridges()
     {
         return bridges;
     }
@@ -235,7 +225,7 @@ public class FreedomAggregate
         return services.require(CommandLoader.class);
     }
 
-    public IMainConfig config()
+    public MainConfig config()
     {
         return config;
     }
@@ -250,12 +240,12 @@ public class FreedomAggregate
         return consoleSenderRegistry;
     }
 
-    public IFreedomDatabase database()
+    public FreedomDatabase database()
     {
         return services.require(FreedomDatabase.class);
     }
 
-    public IPlayerList players()
+    public PlayerList players()
     {
         return services.require(PlayerList.class);
     }
@@ -270,22 +260,22 @@ public class FreedomAggregate
         return services.require(EcoManager.class);
     }
 
-    public IRankManager ranks()
+    public RankManager ranks()
     {
         return services.require(RankManager.class);
     }
 
-    public ITitleManager titles()
+    public TitleManager titles()
     {
         return services.require(TitleManager.class);
     }
 
-    public IWorldManager worlds()
+    public WorldManager worlds()
     {
         return services.require(WorldManager.class);
     }
 
-    public IGenerationService generation()
+    public GenerationService generation()
     {
         return services.require(GenerationService.class);
     }
@@ -300,7 +290,7 @@ public class FreedomAggregate
         return services.require(ItemValidator.class);
     }
 
-    public IBanManager bans()
+    public BanManager bans()
     {
         return services.require(BanManager.class);
     }

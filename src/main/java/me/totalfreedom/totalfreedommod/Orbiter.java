@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -13,7 +12,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 public class Orbiter extends FreedomService
 {
 
-    public Orbiter(FreedomAPI plugin)
+    public Orbiter(FreedomPlugin plugin)
     {
         super(plugin);
     }

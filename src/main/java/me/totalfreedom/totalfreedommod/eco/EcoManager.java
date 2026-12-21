@@ -14,7 +14,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import reactor.core.publisher.Mono;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.economy.IEcoPlayer;
@@ -36,7 +36,7 @@ public class EcoManager extends FreedomService implements IEcoManager
     private final PersistenceQueue writes = new PersistenceQueue("economy");
     private final Bank bank;
 
-    public EcoManager(final FreedomAPI plugin)
+    public EcoManager(final FreedomPlugin plugin)
     {
         super(plugin);
 

@@ -2,7 +2,6 @@ package me.totalfreedom.totalfreedommod;
 
 import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,7 +29,7 @@ public class PotionSpy extends FreedomService
 
     private Map<Player, Pair<Integer, Long>> offenders = null;
 
-    public PotionSpy(FreedomAPI plugin)
+    public PotionSpy(FreedomPlugin plugin)
     {
         super(plugin);
     }

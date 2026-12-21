@@ -7,8 +7,7 @@ import org.bukkit.plugin.Plugin;
 import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.cmd.CommandLoader;
-import me.totalfreedom.api.config.IMainConfig;
+import me.totalfreedom.api.cmd.ICommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.framework.IServiceManager;
@@ -46,9 +45,9 @@ public interface FreedomAPI extends Plugin
 
     /**
      * @return The loader plugins depending on TFM can use to register their own commands. See
-     * {@link CommandLoader#load(Class)}.
+     * {@link ICommandLoader#load(Class)}.
      */
-    CommandLoader commands();
+    ICommandLoader commands();
 
     IBank bank();
 
@@ -56,8 +55,6 @@ public interface FreedomAPI extends Plugin
      * @return The service owning every online player's {@link me.totalfreedom.api.economy.IEcoPlayer}.
      */
     IEcoManager economy();
-
-    IMainConfig config();
 
     BuildInfo buildInfo();
 
@@ -89,16 +86,15 @@ public interface FreedomAPI extends Plugin
     IGameRuleHandler gameRules();
 
     /**
+     * @return Message formatting shared by every command.
+     */
+    IMessenger messages();
+
+    /**
      * @param target The target player
      * @return {@code target}'s stored player data, loading it if necessary.
      */
     IPlayerData getPlayerData(Player target);
-
-    /**
-     * Persists {@code data} back to storage.
-     * @param data The playerdata object to save on this player
-     */
-    void savePlayerData(IPlayerData data);
 
     /**
      * @param sender The command sender, could be either a player or console sender.

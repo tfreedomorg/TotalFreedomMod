@@ -4,7 +4,6 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
@@ -12,7 +11,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "consolesay", description = "Send a chat message with chat formatting over SSH.", usage = "/<command> <message>", aliases = {"csay"})
 @Permission(source = SourceType.ONLY_CONSOLE, permission = "tfm.admin.consolesay")
-public class Command_consolesay extends FCommand
+public class Command_consolesay extends TFCommand
 {
     @Callback
     public void sendMessage(final CommandSender sender, final @Greedy String message)

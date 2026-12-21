@@ -11,7 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.minecart.CommandMinecart;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.rank.IRankRegistry;
 import me.totalfreedom.api.rank.RankRole;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
@@ -73,7 +73,7 @@ public final class RankRegistry implements IRankRegistry
      */
     private static final List<String> CHANNEL_NODES = List.of("tfm.manage.ssh", "tfm.manage.discord", "tfm.manage.telnet");
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
     /**
      * The live rank map owned by {@link RankManager}, read but never mutated here.
@@ -90,7 +90,7 @@ public final class RankRegistry implements IRankRegistry
 
     private final RankResolver<Player> playerResolver;
 
-    public RankRegistry(final FreedomAPI plugin, final Map<String, CustomRank> ranks)
+    public RankRegistry(final FreedomPlugin plugin, final Map<String, CustomRank> ranks)
     {
         this.plugin = plugin;
         this.ranks = ranks;

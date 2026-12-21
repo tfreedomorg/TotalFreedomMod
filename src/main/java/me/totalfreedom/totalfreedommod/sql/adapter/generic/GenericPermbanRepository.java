@@ -383,12 +383,18 @@ public class GenericPermbanRepository implements PermbanRepository
     public Mono<Integer> save(PermBan permban)
     {
         return statementHandler.supplyMono(() -> {
-            if (permban.getUuid() != null && getPermbanId(permban.getUuid()) > 0)
-            {
+            // IP permbans have no UUID, so those are found by the address they're stored under.
+            final int id = permban.getUuid() != null
+                    ? getPermbanId(permban.getUuid())
+                    : getPermbanIdByUsername(permban.getUsername());
+            if (id <= 0)
+                return insert(permban);
+
+            if (permban.getUuid() != null)
                 update(permban);
-                return getPermbanId(permban.getUuid());
-            }
-            return insert(permban);
+
+            syncIps(id, permban.getIps());
+            return id;
         });
     }
 

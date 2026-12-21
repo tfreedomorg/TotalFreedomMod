@@ -28,8 +28,8 @@ server:
 
   # Messages that are posted in the ingame chat only
   messages:
-    player_join: '<gray><italic><player> has joined the game.</italic></gray>'
-    player_leave: '<gray><italic><player> has left the game.</italic></gray>'
+    player_join: "<dark_gray>[<green>+<dark_gray>] <yellow><italic><player> has joined the game."
+    player_leave: "<dark_gray>[<red>-<dark_gray>] <yellow><italic><player> has left the game."
 
   # Usernames granted the "owner" custom rank on join (case-sensitive).
   owners:
@@ -434,9 +434,9 @@ crash_entities:
 world_border: 1000000
 
 # Punishment points come from the punishment history. Only punishments a staff member issues by
-# hand count: kick, mute and blockcmd are 1 point, a tempban 3 and a ban 5. Reaching 9 points alerts
-# senior admins to review the player; nothing is banned automatically. A successful appeal
-# (/punishmenthistory revoke) removes an entry's points.
+# hand count: kick, mute, warn, smite, and blockcmd are 1 point, a tempban 3 and a ban 5. Reaching
+# 50 points alerts online admins to review the player. A successful appeal (/punishmenthistory revoke)
+# removes an entry's points.
 punishment_points:
   # Days a punishment keeps counting toward points before it drops off.
   decay_days: 90
@@ -467,7 +467,6 @@ explosive_radius: 4.0
 # Enable misc. features
 landmines_enabled: false
 mp44_enabled: false
-tossmob_enabled: false
 
 jumppad:
   mode: 'off'
@@ -485,6 +484,11 @@ moblimiter:
   global_limits: []
   chunk_limits:
     - "minecraft:arrow=5"
+
+# Block placement restrictions
+blockblocker:
+  enabled: true
+  disabled: []
 
 # Admin-Only Mode
 admin_only_mode: false
@@ -630,6 +634,9 @@ discord:
   # ID for the admin console channel
   console_channel_id: ''
 
+  # ID for the player reports channel
+  reports_channel_id: ''
+
   # Format applied to Discord messages broadcast into in-game chat.
   # Available placeholders: {user}, {role}, {rolecolor}, {reply}, and {message}.
   chat_format: '&9[Discord] &r[{rolecolor}{role}&r] {user}{reply}&7: &f{message}'
@@ -693,11 +700,11 @@ announcer:
   interval: 600
 
   # Prefix for all announcements
-  prefix: '&5[&eTotalFreedom&5] &b'
+  prefix: '<dark_purple>[<yellow>TotalFreedom</yellow>]</dark_purple> <aqua>'
 
   announcements:
-    - 'Be sure to visit our forums at &6http://totalfreedom.boards.net/'
-    - 'You can always review the server rules here: &6http://totalfreedom.me/'
+    - 'Be sure to visit our forum at <gold>http://totalfreedom.boards.net/'
+    - 'You can always review the server rules here: <gold>http://totalfreedom.me/'
     - 'If you are not OP, be sure to ask!'
     - 'Somebody breaking the rules? Report it! /report <user> <reason>'
     - 'Griefing is not allowed!'
@@ -823,20 +830,6 @@ disguises:
 
   # Maximum length of a disguise's tab list name.
   max_tablist_name_length: 32
-
-# HTTPD server
-httpd:
-  enabled: false
-  port: 28966
-  public_folder: ./public_html
-  # Folder schematics are served from. Leave blank to auto-detect
-  schem_folder: ''
-  # Whitelist for trusted proxies so that HTTD doesn't have to be served directly.
-  # If using a reverse proxy (e.g. nginx) then you *must* include the proxy IP here,
-  # which for Docker configurations is usually the bridge gateway, e.g. 172.18.0.1.
-  trusted_proxies:
-    - '127.0.0.1'
-    - '::1'
 
 # SSH server
 ssh:

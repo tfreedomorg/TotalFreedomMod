@@ -7,8 +7,8 @@ import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.api.rank.RankRole;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -38,7 +38,7 @@ public final class PlayerListUtil
 
     public static String buildRankList()
     {
-        final FreedomAPI plugin = PluginProvider.get();
+        final FreedomPlugin plugin = PluginProvider.get();
         // If this somehow fails, just send back a list with no additional rank context
         if (plugin == null)
             return buildPlainList();
@@ -122,7 +122,7 @@ public final class PlayerListUtil
      */
     public static String buildFilteredList(final String groupName, final Predicate<Player> membership)
     {
-        final FreedomAPI plugin = PluginProvider.get();
+        final FreedomPlugin plugin = PluginProvider.get();
 
         final List<Player> members = Bukkit.getOnlinePlayers()
                                            .stream()

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.item;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -29,6 +29,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.inventory.*;
@@ -163,7 +164,7 @@ public class ItemValidator extends FreedomService implements IItemValidator
                     + count + " item(s). Sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public ItemValidator(FreedomAPI plugin)
+    public ItemValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -363,6 +364,28 @@ public class ItemValidator extends FreedomService implements IItemValidator
             recordDetection(verdict, context + " equipment on " + living.getType() + " @ "
                     + FUtil.formatLocation(living.getLocation()));
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCreatureSpawn(CreatureSpawnEvent event)
+    {
+        if (!enabled())
+        {
+            return;
+        }
+
+        final LivingEntity living = event.getEntity();
+        server.getScheduler().runTaskLater(plugin, FTask.guard("ItemValidator/entitySpawnSweep", () ->
+        {
+            if (enabled() && living.isValid() && !living.isDead())
+            {
+                sweepEntityEquipment(living, "spawn sweep");
+                if (living instanceof InventoryHolder holder)
+                {
+                    sanitizeInventoryHolder(holder, "spawn sweep");
+                }
+            }
+        }), 1L);
     }
 
     private void sweepGroundItems()
@@ -1384,7 +1407,14 @@ public class ItemValidator extends FreedomService implements IItemValidator
         }
         event.setCancelled(true);
         recordDetection(v, "place by " + event.getPlayer().getName());
-        FUtil.playerMsg(event.getPlayer(), "You cannot place a cursed container.", NamedTextColor.RED);
+        if (v.reason() == ItemScanner.Reason.OVERSIZED_NESTED_CONTAINER)
+        {
+            clearHand(event.getPlayer(), event.getHand());
+        }
+        else
+        {
+            FUtil.playerMsg(event.getPlayer(), "You cannot place a cursed container.", NamedTextColor.RED);
+        }
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)

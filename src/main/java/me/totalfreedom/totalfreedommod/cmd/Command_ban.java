@@ -16,14 +16,13 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.banning.Ban;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "ban", description = "Bans an online or previously known player and their known IP addresses.", usage = "/<command> [-s] [-nrb] <player> [reason]", aliases = {"gtfo"})
 @Permission(permission = "tfm.admin.ban")
-public class Command_ban extends FCommand
+public class Command_ban extends TFCommand
 {
 
     @Completer(value = "", position = 0)
@@ -76,13 +75,18 @@ public class Command_ban extends FCommand
         List<String> ips = BanCommandUtil.getIps(player, data);
         Ban ban = BanCommandUtil.createFullBan(name, ips, sender, FUtil.parseDateOffset("24h"), reason);
 
+        if (!plugin().bans().addBan(ban.issuedAsGtfo()))
+        {
+            msg(sender, "<red>The ban could not be saved. An identical ban already exists.");
+            return;
+        }
+
         if (!silent && player != null)
         {
             MessageUtils.broadcast("<red><player> has been a VERY naughty, naughty boy.",
                     Placeholder.unparsed("player", name));
         }
 
-        plugin().bans().addBan(ban.issuedAsGtfo());
         if (!silent)
         {
             adminAction(sender, "<red>Banning <player><include_reason:\" - Reason: <yellow><reason>\":\"\">",
@@ -123,7 +127,7 @@ public class Command_ban extends FCommand
                 smitePlayer(player);
             }
 
-            kickPlayer(player, MessageUtils.toPlainText(ban.bakeKickMessage()));
+            kickPlayer(player, ban.bakeKickMessage());
         }
     }
 }

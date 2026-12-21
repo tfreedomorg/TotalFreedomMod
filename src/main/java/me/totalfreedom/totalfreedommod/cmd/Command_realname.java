@@ -6,18 +6,16 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.Component;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
 import me.totalfreedom.api.cmd.annotation.Greedy;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "realname", description = "Finds the real name of a nicknamed player", usage = "/<command> <nickname..>")
 @Permission(permission = "tfm.player.realname")
-public class Command_realname extends FCommand
+public class Command_realname extends TFCommand
 {
     @Completer(value = "", position = 0, scope = Completer.Scope.ARGUMENT)
     public List<String> completeNickname(CommandSender sender, String partial)
@@ -36,7 +34,7 @@ public class Command_realname extends FCommand
                         final Component playerNickname = data.getNickname();
                         if (playerNickname != null)
                         {
-                            final String plainNick = AdventureUtil.componentToPlainText(playerNickname);
+                            final String plainNick = MessageUtils.toPlainText(playerNickname);
                             if (plainNick.contains(nickname))
                             {
                                 msg(sender, "<nickname><gray> is <name>.", MessageUtils.component("nickname", data.getDisplayedNickname()),

@@ -5,7 +5,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Material;
@@ -30,6 +32,17 @@ final class RawNbtInspector
 
     private static final String NBT_PACKAGE = "net.minecraft.nbt.";
     private static final String COMPOUND_TAG = "net.minecraft.nbt.CompoundTag";
+
+    private static final Set<String> LEGACY_ROOT_KEYS = Set.of(
+        "display", "Enchantments", "StoredEnchantments", "SkullOwner", "AttributeModifiers",
+        "CanDestroy", "CanPlaceOn", "BlockEntityTag", "EntityTag", "pages", "filtered_pages",
+        "filtered_title", "title", "author", "generation", "resolved", "Fireworks", "Explosion",
+        "Potion", "CustomPotionColor", "CustomPotionEffects", "effects", "Trim", "Items",
+        "ChargedProjectiles", "Charged", "Decorations", "LodestonePos", "LodestoneDimension",
+        "LodestoneTracked", "Recipes", "HideFlags", "Damage", "Unbreakable", "CustomModelData",
+        "RepairCost", "BucketVariantTag", "map", "map_scale_direction", "map_to_lock",
+        "instrument", "DebugProperty");
+    private static final List<String> VIA_STASH_PREFIXES = List.of("VV|", "VB|");
 
     private static final boolean AVAILABLE;
     private static final Method AS_NMS_COPY;
@@ -264,9 +277,14 @@ final class RawNbtInspector
             Material material = item.getType();
 
             if (overBudgetCustomData(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE), maxNodes, maxDepth)
-                    || overBudgetCustomData(ITEMSTACK_GET.invoke(nms, BLOCK_ENTITY_DATA_TYPE), maxNodes, maxDepth))
+                    || overBudgetTag(extractTypedEntityTag(ITEMSTACK_GET.invoke(nms, BLOCK_ENTITY_DATA_TYPE)), maxNodes, maxDepth))
             {
                 return Result.OVERSIZED;
+            }
+
+            if (hasLegacyRootKey(ITEMSTACK_GET.invoke(nms, CUSTOM_DATA_TYPE)))
+            {
+                return Result.MALFORMED;
             }
 
             Result entityResult = inspectTypedEntityData(
@@ -331,6 +349,33 @@ final class RawNbtInspector
         }
         Object tag = CUSTOM_DATA_TAG_FIELD.get(customData);
         return overBudgetTag(tag, maxNodes, maxDepth);
+    }
+
+    /**
+     * ViaBackwards merges custom_data into the legacy root tag for old clients and then reads
+     * vanilla keys out of it with unchecked getters. A malformed copy of any of them NPEs the proxy
+     * pipeline and kicks every older / Eaglercraft viewer, so custom_data may not carry a legacy
+     * vanilla key, nor one of Via's own stash keys at all.
+     */
+    private static boolean hasLegacyRootKey(final Object customData) throws Exception
+    {
+        if (customData == null)
+            return false;
+
+        final Object root = CUSTOM_DATA_TAG_FIELD.get(customData);
+        if (root == null)
+            return false;
+
+        final Collection<?> keys = (Collection<?>) root.getClass().getMethod("keySet").invoke(root);
+        return keys.stream()
+                   .map(String::valueOf)
+                   .anyMatch(RawNbtInspector::isLegacyRootKey);
+    }
+
+    private static boolean isLegacyRootKey(final String key)
+    {
+        return LEGACY_ROOT_KEYS.contains(key) || VIA_STASH_PREFIXES.stream()
+                                                                   .anyMatch(key::startsWith);
     }
 
     private static boolean overBudgetTag(Object tag, int maxNodes, int maxDepth)

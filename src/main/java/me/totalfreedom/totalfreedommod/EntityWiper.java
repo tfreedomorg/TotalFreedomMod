@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import java.util.*;
 
@@ -43,7 +42,7 @@ public class EntityWiper extends FreedomService
     //
     private BukkitTask wipeTask;
 
-    public EntityWiper(FreedomAPI plugin)
+    public EntityWiper(FreedomPlugin plugin)
     {
         super(plugin);
         wipables.add(EnderCrystal.class);

@@ -13,13 +13,12 @@ import org.bukkit.command.CommandSender;
 
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.banning.PermBan;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "baninfo", description = "Show info about a ban by username or the first match to a (partial) IP.", usage = "/baninfo <name|ip>", aliases = {"checkban"})
 @Permission(permission = "tfm.admin.baninfo")
-public class Command_baninfo extends FCommand
+public class Command_baninfo extends TFCommand
 {
     @Completer(value = "", position = 0)
     public List<String> completeTarget(CommandSender sender, String partial)

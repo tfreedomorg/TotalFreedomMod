@@ -7,7 +7,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
@@ -16,7 +15,7 @@ import me.totalfreedom.api.cmd.annotation.Permission;
 
 @Command(name = "gchat", description = "Send a chat message as someone else.", usage = "/gchat <player> <message>")
 @Permission(permission = "tfm.admin.gchat")
-public class Command_gchat extends FCommand
+public class Command_gchat extends TFCommand
 {
     @Completer(value = "", position = 1)
     public List<String> completeMessage(CommandSender sender, String partial)

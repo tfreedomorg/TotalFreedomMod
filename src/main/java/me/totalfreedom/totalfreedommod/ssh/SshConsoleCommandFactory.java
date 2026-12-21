@@ -7,7 +7,7 @@ import java.util.concurrent.Executor;
 
 import org.bukkit.Bukkit;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchSession;
@@ -24,9 +24,9 @@ import org.apache.sshd.server.command.CommandFactory;
 
 public class SshConsoleCommandFactory implements CommandFactory
 {
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
-    public SshConsoleCommandFactory(FreedomAPI plugin)
+    public SshConsoleCommandFactory(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
@@ -39,13 +39,13 @@ public class SshConsoleCommandFactory implements CommandFactory
 
     public static class SshConsoleCommand implements Command
     {
-        private final FreedomAPI plugin;
+        private final FreedomPlugin plugin;
         private final String command;
 
         private OutputStream out;
         private ExitCallback callback;
 
-        public SshConsoleCommand(FreedomAPI plugin, String command)
+        public SshConsoleCommand(FreedomPlugin plugin, String command)
         {
             this.plugin = plugin;
             this.command = command;

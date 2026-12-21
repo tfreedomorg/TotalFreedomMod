@@ -8,13 +8,12 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.caging.CageData;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "cage", description = "Place a cage around someone.", usage = "/cage (-s) <player> [<outer_mat> <inner_mat>] | purge")
 @Permission(permission = "tfm.admin.cage")
-public class Command_cage extends FCommand
+public class Command_cage extends TFCommand
 {
     @Callback // /cage [-s] <player> | Will auto-toggle, but switch -s can be used to guarantee uncaging.
     public void toggle(final CommandSender sender, final Player player, @Switch("s") boolean stop)

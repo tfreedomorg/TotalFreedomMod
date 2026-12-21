@@ -13,38 +13,40 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.LoggerFactory;
 
-import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
-import me.totalfreedom.api.cmd.CommandLoader;
-import me.totalfreedom.api.config.IMainConfig;
+import me.totalfreedom.totalfreedommod.cmd.Messenger;
+import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
-import me.totalfreedom.api.framework.IServiceManager;
-import me.totalfreedom.api.player.IPlayerData;
-import me.totalfreedom.api.player.IPlayerList;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.sql.IFreedomDatabase;
-import me.totalfreedom.api.title.ITitleManager;
 import me.totalfreedom.api.vanish.IVanishService;
-import me.totalfreedom.api.world.IGenerationService;
-import me.totalfreedom.api.world.IWorldManager;
+import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
+import me.totalfreedom.totalfreedommod.config.MainConfig;
+import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.player.PlayerList;
+import me.totalfreedom.totalfreedommod.rank.RankManager;
+import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
+import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 import me.totalfreedom.totalfreedommod.util.MethodTimer;
+import me.totalfreedom.totalfreedommod.world.GenerationService;
+import me.totalfreedom.totalfreedommod.world.WorldManager;
 
 /**
  * Connects {@link FreedomAggregate}, the composition root that owns every service and its
- * lifecycle, to Bukkit's plugin lifecycle. Implements {@link FreedomAPI} by delegating to the
+ * lifecycle, to Bukkit's plugin lifecycle. Implements {@link FreedomPlugin} by delegating to the
  * aggregate; holds no service state of its own.
  */
-public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
+public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
 {
 
     public static final String CONFIG_FILENAME = "config.yml";
+
+    private final Messenger messenger = new Messenger();
 
     private FreedomAggregate aggregate;
 
@@ -115,13 +117,13 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
-    public IServiceManager services()
+    public ServiceManager services()
     {
         return aggregate.services();
     }
 
     @Override
-    public IServiceManager bridges()
+    public ServiceManager bridges()
     {
         return aggregate.bridges();
     }
@@ -133,7 +135,7 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
-    public IMainConfig config()
+    public MainConfig config()
     {
         return aggregate.config();
     }
@@ -145,13 +147,13 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
-    public IFreedomDatabase database()
+    public FreedomDatabase database()
     {
         return aggregate.database();
     }
 
     @Override
-    public IPlayerList players()
+    public PlayerList players()
     {
         return aggregate.players();
     }
@@ -169,25 +171,25 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
-    public IRankManager ranks()
+    public RankManager ranks()
     {
         return aggregate.ranks();
     }
 
     @Override
-    public ITitleManager titles()
+    public TitleManager titles()
     {
         return aggregate.titles();
     }
 
     @Override
-    public IWorldManager worlds()
+    public WorldManager worlds()
     {
         return aggregate.worlds();
     }
 
     @Override
-    public IGenerationService generation()
+    public GenerationService generation()
     {
         return aggregate.generation();
     }
@@ -211,7 +213,7 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
-    public IBanManager bans()
+    public BanManager bans()
     {
         return aggregate.bans();
     }
@@ -235,20 +237,15 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomAPI
     }
 
     @Override
+    public IMessenger messages()
+    {
+        return messenger;
+    }
+
+    @Override
     public PlayerData getPlayerData(Player target)
     {
         return players().getData(target);
-    }
-
-    /**
-     * {@link PlayerData} is the only implementation, so anything else can't have come from this
-     * plugin and is ignored.
-     */
-    @Override
-    public void savePlayerData(IPlayerData data)
-    {
-        if (data instanceof PlayerData playerData)
-            players().saveData(playerData);
     }
 
     @Override

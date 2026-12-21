@@ -8,7 +8,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
@@ -18,7 +17,7 @@ import me.totalfreedom.api.cmd.annotation.Subcommand;
 @Command(name = "freeze", description = "Freeze players. Append \"on\" or \"off\" at the end to set a specific state.",
         usage = "/freeze <[on | off] | <player> [on | off]>", aliases = {"fr"})
 @Permission(permission = "tfm.admin.freeze")
-public class Command_freeze extends FCommand
+public class Command_freeze extends TFCommand
 {
 
     @Callback

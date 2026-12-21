@@ -10,14 +10,12 @@ import java.util.UUID;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.totalfreedommod.player.PlayerData;
-
 public interface IPlayerList
 {
     /**
      * Data for every online player, keyed by UUID.
      */
-    Map<UUID, PlayerData> getDataMap();
+    Map<UUID, ? extends IPlayerData> getDataMap();
 
     File getConfigFolder();
 
@@ -27,8 +25,6 @@ public interface IPlayerList
     void save();
 
     void saveAsync();
-
-    void saveData(PlayerData data);
 
     void clearSavedTag(Player player);
 
@@ -40,39 +36,33 @@ public interface IPlayerList
      * The data for an online player, loading or creating it on first use. Safe off the main
      * thread. May not return null.
      */
-    PlayerData getData(Player player);
+    IPlayerData getData(Player player);
 
     /**
      * The live instance when this player is online, otherwise a fresh load. May return null.
      */
-    PlayerData getData(UUID uuid);
+    IPlayerData getData(UUID uuid);
 
     /**
      * The live instance when {@code username} is online, otherwise the stored record that last
      * joined under that name. Names can change hands, so prefer {@link #getData(UUID)}. May
      * return null.
      */
-    PlayerData getData(String username);
+    IPlayerData getData(String username);
 
-    Collection<PlayerData> getAllData();
+    Collection<? extends IPlayerData> getAllData();
 
-    Collection<PlayerData> getLoadedData();
+    Collection<? extends IPlayerData> getLoadedData();
 
     /**
      * Every record holding a staff rank, active or not, online or not.
      */
-    Collection<PlayerData> getStaff();
+    Collection<? extends IPlayerData> getStaff();
 
     /**
      * When records share the name, an active one wins, then whoever joined last.
      */
-    Optional<PlayerData> getStaffByName(String username);
-
-    /**
-     * Moves {@code record} onto {@code target}'s UUID, replacing what they had and releasing the
-     * old UUID. Console only: running it is what vouches for {@code target}.
-     */
-    void rekeyStaff(PlayerData record, Player target);
+    Optional<? extends IPlayerData> getStaffByName(String username);
 
     /**
      * Rebuilds the staff index from storage.
@@ -82,20 +72,20 @@ public interface IPlayerList
     /**
      * The active staff member who trusts {@code ip}.
      */
-    Optional<PlayerData> getStaffByIp(String ip);
+    Optional<? extends IPlayerData> getStaffByIp(String ip);
 
     /**
      * As {@link #getStaffByIp(String)}, also matching on the first three octets.
      */
-    Optional<PlayerData> getStaffByIpFuzzy(String ip);
+    Optional<? extends IPlayerData> getStaffByIpFuzzy(String ip);
 
-    Optional<PlayerData> getStaffByDiscordId(String discordId);
+    Optional<? extends IPlayerData> getStaffByDiscordId(String discordId);
 
     /**
      * {@code player}'s record when they hold an active staff rank and this session passes the
      * identity check; empty otherwise.
      */
-    Optional<PlayerData> getVerifiedStaff(Player player);
+    Optional<? extends IPlayerData> getVerifiedStaff(Player player);
 
     /**
      * The same test made at login, before there is a {@link Player} to ask.
@@ -118,13 +108,4 @@ public interface IPlayerList
      * Called by whichever of the two reads finishes second; does nothing until both are in.
      */
     void cleanUpAfterSqlLoad();
-
-    /**
-     * Links {@code discordId} to {@code data}, taking it off any other record first.
-     *
-     * @return the record's Discord identifier, assigned if it had none.
-     */
-    String linkDiscord(PlayerData data, String discordId);
-
-    void unlinkDiscord(PlayerData data);
 }

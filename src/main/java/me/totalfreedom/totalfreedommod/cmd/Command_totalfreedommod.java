@@ -5,7 +5,6 @@ import org.bukkit.command.CommandSender;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.api.BuildInfo;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
@@ -19,7 +18,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
  */
 @Command(name = "totalfreedommod", description = "Shows information about TotalFreedomMod or reloads it", usage = "/totalfreedommod [reload]", aliases = {"tfm"})
 @Permission(permission = "tfm.server.info")
-public class Command_totalfreedommod extends FCommand
+public class Command_totalfreedommod extends TFCommand
 {
     @Subcommand("reload")
     @Permission(permission = "tfm.server.reload")

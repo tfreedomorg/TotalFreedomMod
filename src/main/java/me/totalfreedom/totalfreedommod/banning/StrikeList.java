@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.banning;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.io.File;
 import java.io.FileReader;
@@ -41,7 +41,7 @@ public class StrikeList extends FreedomService
     private boolean usingSql = false;
     private boolean persistEnabled = true;
 
-    public StrikeList(FreedomAPI plugin)
+    public StrikeList(FreedomPlugin plugin)
     {
         super(plugin);
         this.configFile = new File(plugin.getDataFolder(), "strikes.json");

@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.bukkit.entity.Player;
 
 import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.internal.ResolverRegistry;
 import me.totalfreedom.api.player.IPlayerData;
 

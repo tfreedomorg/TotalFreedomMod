@@ -4,14 +4,13 @@ import java.io.File;
 
 import org.bukkit.command.CommandSender;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "wipeuserdata", description = "Removes essentials playerdata", usage = "/wipeuserdata")
 @Permission(permission = "tfm.admin.senior.wipeuserdata", source = SourceType.ONLY_CONSOLE)
-public class Command_wipeuserdata extends FCommand
+public class Command_wipeuserdata extends TFCommand
 {
     @Callback
     public void wipeuserdata(CommandSender sender)

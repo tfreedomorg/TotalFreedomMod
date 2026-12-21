@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.bridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -33,7 +33,7 @@ public class CoreProtectBridge extends FreedomService
     private CoreProtectAPI coreProtectAPI;
     private final Set<String> pendingRollbacks = new HashSet<>();
 
-    public CoreProtectBridge(FreedomAPI plugin)
+    public CoreProtectBridge(FreedomPlugin plugin)
     {
         super(plugin);
     }

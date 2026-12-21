@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.blocking;
 
 import me.totalfreedom.totalfreedommod.blocking.item.ItemValidator;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Collection;
 
@@ -30,7 +30,7 @@ public class PotionBlocker extends FreedomService
 
     public static final int POTION_BLOCK_RADIUS_SQUARED = 20 * 20;
 
-    public PotionBlocker(FreedomAPI plugin)
+    public PotionBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

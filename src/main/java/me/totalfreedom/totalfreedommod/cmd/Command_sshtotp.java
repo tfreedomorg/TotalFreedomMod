@@ -7,9 +7,9 @@ import org.bukkit.command.CommandSender;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.ssh.SshDaemon;
 import me.totalfreedom.totalfreedommod.ssh.SshIdentity;
 import me.totalfreedom.totalfreedommod.ssh.SshQrServer;
@@ -21,7 +21,7 @@ import me.totalfreedom.totalfreedommod.ssh.TotpUtil;
         description = "Generate a TOTP secret for an SSH identity and serve a one-time QR setup page.",
         usage = "/sshtotp <identity>"
 )
-public class Command_sshtotp extends FCommand
+public class Command_sshtotp extends TFCommand
 {
     /** 
      * It's important to note that identity is the username identity of the player as their file name is set. 
@@ -59,8 +59,8 @@ public class Command_sshtotp extends FCommand
             Placeholder.unparsed("identity", identity),
             Placeholder.unparsed("secret", secret),
             Placeholder.unparsed("uri", uri),
-            Placeholder.unparsed("address", getConfigEntry("SERVER_ADDRESS").getString()),
-            Formatter.number("port", getConfigEntry("SSH_QR_PORT").getInteger()),
+            Placeholder.unparsed("address", ConfigEntry.SERVER_ADDRESS.getString()),
+            Formatter.number("port", ConfigEntry.SSH_QR_PORT.getInteger()),
             Placeholder.unparsed("token", token)
         );
 

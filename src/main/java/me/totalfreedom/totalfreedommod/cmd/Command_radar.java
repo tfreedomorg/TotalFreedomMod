@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -17,7 +16,7 @@ import me.totalfreedom.api.cmd.annotation.Permission;
 
 @Command(name = "radar", description = "Shows nearby people sorted by distance.", usage = "/radar [radius]")
 @Permission(permission = "tfm.player.radar", source = SourceType.ONLY_IN_GAME)
-public class Command_radar extends FCommand
+public class Command_radar extends TFCommand
 {
     @Callback
     public void showNearbyPlayers(Player sender)
@@ -31,12 +30,13 @@ public class Command_radar extends FCommand
         final int radius = Math.clamp(limit, 1, 200);
         final Location center = sender.getLocation();
         final List<Player> nearbyPlayers = center.getWorld()
-                                                 .getPlayers()
-                                                 .stream()
-                                                 .filter(player -> !player.equals(sender))
-                                                 .filter(player -> player.getLocation().distance(center) <= radius)
-                                                 .sorted(Comparator.comparingDouble(player -> player.getLocation().distance(center)))
-                                                 .toList();
+                .getPlayers()
+                .stream()
+                .filter(player -> !player.equals(sender))
+                .filter(player -> player.getLocation().distance(center) <= radius)
+                .filter(player -> plugin().vanish().canSee(sender, player))
+                .sorted(Comparator.comparingDouble(player -> player.getLocation().distance(center)))
+                .toList();
 
         if (nearbyPlayers.isEmpty())
         {

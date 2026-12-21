@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.fun;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,7 +24,7 @@ public class Trailer extends FreedomService
     };
     private final Map<UUID, AtomicInteger> trailPlayers = new HashMap<>(); // player uuid
 
-    public Trailer(FreedomAPI plugin)
+    public Trailer(FreedomPlugin plugin)
     {
         super(plugin);
     }

@@ -7,7 +7,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.api.world.WorldTime;
@@ -21,7 +20,7 @@ import me.totalfreedom.totalfreedommod.world.CustomWorld;
          usage = "/manageworld <guest <add|remove|purge|list> <world> [player]|time <world> <time>|weather <world> <weather>|wipe <world>>",
          aliases = {"mw", "worlds", "tfw", "tfworlds"})
 @Permission(permission = "tfm.world.manage") // default source is BOTH
-public class Command_manageworld extends FCommand
+public class Command_manageworld extends TFCommand
 {
     private List<String> worldCandidates(String partial)
     {

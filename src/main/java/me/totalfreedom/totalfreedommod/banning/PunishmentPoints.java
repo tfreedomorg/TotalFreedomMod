@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.sql.adapter.PunishmentHistoryRepository;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -25,7 +25,7 @@ import me.totalfreedom.totalfreedommod.util.FLog;
  * revoked on appeal, and it's newer than the decay window. Points go by the action, not the
  * command used: GTFO is a ban. Lifting a punishment doesn't remove its points; only an appeal does.
  * <p>
- * Reaching {@link #REVIEW_THRESHOLD} doesn't ban anyone. It tells every senior admin online, so a
+ * Reaching {@link #REVIEW_THRESHOLD} doesn't ban anyone. It tells every admin online, so a
  * person decides on the permanent ban.
  */
 public final class PunishmentPoints
@@ -33,12 +33,14 @@ public final class PunishmentPoints
     private static final Map<String, Integer> WEIGHTS = Map.of(
             "KICK", 1,
             "MUTE", 1,
+            "WARN", 1,
+            "SMITE", 1,
             "BLOCKCMD", 1,
             "TEMPBAN", 3,
             "BAN", 5);
     private static final int DEFAULT_DECAY_DAYS = 90;
 
-    public static final int REVIEW_THRESHOLD = 9;
+    public static final int REVIEW_THRESHOLD = 50;
 
     private PunishmentPoints() {}
 
@@ -67,10 +69,10 @@ public final class PunishmentPoints
 
     /**
      * Called off the main thread once {@code recorded} is in the history. When it's the entry that
-     * takes its target to {@link #REVIEW_THRESHOLD}, senior admins are told; entries past that
+     * takes its target to {@link #REVIEW_THRESHOLD}, admins are told; entries past that
      * don't repeat the alert.
      */
-    public static void checkThreshold(FreedomAPI plugin, PunishmentHistoryRepository repo, PunishmentHistoryEntry recorded) throws SQLException
+    public static void checkThreshold(FreedomPlugin plugin, PunishmentHistoryRepository repo, PunishmentHistoryEntry recorded) throws SQLException
     {
         final int weight = weightOf(recorded);
         if (weight == 0 || recorded.targetUuid() == null || !recorded.source().startsWith("manual-"))
@@ -82,12 +84,12 @@ public final class PunishmentPoints
             return;
 
         final String name = Optional.ofNullable(recorded.targetName()).orElse(recorded.targetUuid());
-        FLog.warn("{} has reached {} punishment points; a senior admin should review them for a permanent ban.", name, now);
+        FLog.warn("{} has reached {} punishment points; an admin should review them for a permanent ban.", name, now);
 
         plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().getOnlinePlayers()
                 .stream()
-                .filter(plugin.ranks()::isSeniorAdmin)
-                .forEach(senior -> MessageUtils.send(senior,
+                .filter(plugin.ranks()::isAdmin) 
+                .forEach(admin -> MessageUtils.send(admin,
                         "<red>[Points] <white><name></white> has reached <yellow><points></yellow> punishment points. Review them for a permanent ban: <gray>/ph <name>",
                         Placeholder.unparsed("name", name),
                         Formatter.number("points", now))));

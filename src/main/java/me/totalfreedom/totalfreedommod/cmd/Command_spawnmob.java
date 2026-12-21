@@ -10,7 +10,6 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -18,7 +17,7 @@ import me.totalfreedom.api.cmd.annotation.Permission;
 
 @Command(name = "spawnmob", description = "Spawns any mob.", usage = "/spawnmob <type> [amount]")
 @Permission(permission = "tfm.fun.spawnmob", source = SourceType.ONLY_IN_GAME)
-public class Command_spawnmob extends FCommand
+public class Command_spawnmob extends TFCommand
 {
     @Callback
     public void spawnSingle(Player sender, EntityType type)

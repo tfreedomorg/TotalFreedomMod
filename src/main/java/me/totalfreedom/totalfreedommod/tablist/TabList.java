@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.tablist;
 
 import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -17,7 +17,7 @@ import me.totalfreedom.totalfreedommod.ChatManager;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -30,7 +30,7 @@ public class TabList extends FreedomService
     private Component colorfulHeader = Component.empty();
     private Component colorfulFooter = Component.empty();
 
-    public TabList(FreedomAPI plugin)
+    public TabList(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -127,8 +127,8 @@ public class TabList extends FreedomService
         }
         else
         {
-            ctx.header = AdventureUtil.legacyToComponent(ConfigEntry.TABLIST_HEADER.getString());
-            ctx.footer = AdventureUtil.legacyToComponent(ConfigEntry.TABLIST_FOOTER.getString());
+            ctx.header = MessageUtils.legacyToComponent(ConfigEntry.TABLIST_HEADER.getString());
+            ctx.footer = MessageUtils.legacyToComponent(ConfigEntry.TABLIST_FOOTER.getString());
         }
         ctx.playerComponentTemplate = ConfigEntry.TABLIST_PLAYER_COMPONENT.getString();
         ctx.afkTag = ConfigEntry.TABLIST_AFK_TAG.getString();
@@ -168,7 +168,7 @@ public class TabList extends FreedomService
                 .replace("${display_name}", displayName)
                 .replace("${name}", name);
 
-        return AdventureUtil.legacyToComponent(resolved);
+        return MessageUtils.legacyToComponent(resolved);
     }
 
     // Returns the player's display name for the tab list:
@@ -177,7 +177,7 @@ public class TabList extends FreedomService
         final PlayerData data = plugin.players().getData(player);
         if (!data.hasCustomNickname())
             return "&r" + player.getName();
-        return AdventureUtil.componentToLegacy(data.getDisplayedNickname()).replace('§', '&');
+        return MessageUtils.componentToLegacy(data.getDisplayedNickname()).replace('§', '&');
     }
 
     private void pushRecolor()
@@ -225,7 +225,7 @@ public class TabList extends FreedomService
 
                 if (startsWithColor(word))
                 {
-                    builder.append(AdventureUtil.legacyToComponent(word));
+                    builder.append(MessageUtils.legacyToComponent(word));
                 }
                 else
                 {

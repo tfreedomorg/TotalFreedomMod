@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -20,7 +19,7 @@ import me.totalfreedom.totalfreedommod.fun.Landminer.Landmine;
 
 @Command(name = "landmine", description = "Set a landmine trap.", usage = "/<command>")
 @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.fun.landmine")
-public class Command_landmine extends FCommand
+public class Command_landmine extends TFCommand
 {
     @Callback
     @Subcommand("list")

@@ -4,7 +4,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.ServicePriority;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.TotalFreedomMod;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -16,16 +16,16 @@ public final class VaultProviderRegistry
     private static final String PERMISSION_SERVICE = "me.totalfreedom.totalfreedommod.vault.PermissionService";
     private static final String CHAT_SERVICE = "me.totalfreedom.totalfreedommod.vault.ChatService";
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private Object chatProvider;
     private Object permissionProvider;
 
-    private VaultProviderRegistry(FreedomAPI plugin)
+    private VaultProviderRegistry(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
 
-    public static boolean isVaultPresent(FreedomAPI plugin)
+    public static boolean isVaultPresent(FreedomPlugin plugin)
     {
         Plugin vault = plugin.getServer().getPluginManager().getPlugin("Vault");
         if (vault == null || !vault.isEnabled())
@@ -44,9 +44,14 @@ public final class VaultProviderRegistry
         }
     }
 
-    public static VaultProviderRegistry create(FreedomAPI plugin)
+    public static VaultProviderRegistry create(FreedomPlugin plugin)
     {
         return isVaultPresent(plugin) ? new VaultProviderRegistry(plugin) : null;
+    }
+
+    private <T> void registerProvider(Class<T> api, Object provider, ServicePriority priority)
+    {
+        plugin.getServer().getServicesManager().register(api, api.cast(provider), plugin, priority);
     }
 
     public boolean register(boolean shouldOverride, boolean essentialsChatInstalled)
@@ -58,10 +63,9 @@ public final class VaultProviderRegistry
 
         try
         {
-            Class<?> chatApi = Class.forName(CHAT_API);
-            @SuppressWarnings("rawtypes")
-            RegisteredServiceProvider existingProvider =
-                    plugin.getServer().getServicesManager().getRegistration((Class) chatApi);
+            final Class<?> chatApi = Class.forName(CHAT_API);
+            final RegisteredServiceProvider<?> existingProvider =
+                    plugin.getServer().getServicesManager().getRegistration(chatApi);
 
             if (existingProvider != null && !shouldOverride && !essentialsChatInstalled)
             {
@@ -78,19 +82,24 @@ public final class VaultProviderRegistry
                 FLog.info("Overriding existing chat provider ({}).", providerName(existingProvider.getProvider()));
             }
 
-            Class<?> permissionServiceClass = Class.forName(PERMISSION_SERVICE);
-            permissionProvider = permissionServiceClass.getConstructor(TotalFreedomMod.class).newInstance(plugin);
+            final TotalFreedomMod tfm = (TotalFreedomMod) plugin;
 
-            Class<?> permissionApi = Class.forName(PERMISSION_API);
-            @SuppressWarnings({"unchecked", "rawtypes"})
-            ServicePriority priority = ServicePriority.High;
-            plugin.getServer().getServicesManager().register((Class) permissionApi, permissionProvider, plugin, priority);
+            final Class<?> permissionServiceClass = Class.forName(PERMISSION_SERVICE);
+            permissionProvider = permissionServiceClass.getConstructor(TotalFreedomMod.class)
+                    .newInstance(tfm);
 
-            Class<?> chatServiceClass = Class.forName(CHAT_SERVICE);
+            final Class<?> permissionApi = Class.forName(PERMISSION_API);
+            final ServicePriority priority = ServicePriority.High;
+
+            registerProvider(permissionApi, permissionProvider, priority);
+
+            final Class<?> chatServiceClass = Class.forName(CHAT_SERVICE);
+
+            //noinspection JavaReflectionInvocation
             chatProvider = chatServiceClass.getConstructor(TotalFreedomMod.class, permissionApi)
-                    .newInstance(plugin, permissionProvider);
+                    .newInstance(tfm, permissionApi.cast(permissionProvider));
 
-            plugin.getServer().getServicesManager().register((Class) chatApi, chatProvider, plugin, priority);
+            registerProvider(chatApi, chatProvider, priority);
 
             triggerEssentialsPermissionRecheck();
             return true;
@@ -110,7 +119,7 @@ public final class VaultProviderRegistry
             try
             {
                 Class<?> chatApi = Class.forName(CHAT_API);
-                plugin.getServer().getServicesManager().unregister((Class) chatApi, chatProvider);
+                plugin.getServer().getServicesManager().unregister(chatApi, chatProvider);
             }
             catch (Throwable ex)
             {
@@ -123,7 +132,7 @@ public final class VaultProviderRegistry
             try
             {
                 Class<?> permissionApi = Class.forName(PERMISSION_API);
-                plugin.getServer().getServicesManager().unregister((Class) permissionApi, permissionProvider);
+                plugin.getServer().getServicesManager().unregister(permissionApi, permissionProvider);
             }
             catch (Throwable ex)
             {

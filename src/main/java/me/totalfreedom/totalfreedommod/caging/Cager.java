@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.caging;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -22,7 +22,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 public class Cager extends FreedomService
 {
 
-    public Cager(FreedomAPI plugin)
+    public Cager(FreedomPlugin plugin)
     {
         super(plugin);
     }

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.sweep;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.blocking.sweep.EntityVisitor;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.blocking.sweep.SweepContext;
@@ -41,7 +41,7 @@ public class SweepScheduler extends FreedomService implements ISweepScheduler
     private int drainTaskId = -1;
     private boolean started;
 
-    public SweepScheduler(FreedomAPI plugin)
+    public SweepScheduler(FreedomPlugin plugin)
     {
         super(plugin);
     }

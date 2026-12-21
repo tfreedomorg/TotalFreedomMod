@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.blocking;
 
 import java.util.Optional;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import io.papermc.paper.event.block.BlockPreDispenseEvent;
 import org.bukkit.GameMode;
@@ -36,7 +36,7 @@ import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 public class EventBlocker extends FreedomService
 {
 
-    public EventBlocker(FreedomAPI plugin)
+    public EventBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -143,19 +143,6 @@ public class EventBlocker extends FreedomService
         if (EntityWiper.isAutoWipeEnabled())
         {
             event.setDroppedExp(0);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGH)
-    public void onProjectileHit(ProjectileHitEvent event)
-    {
-        if (ConfigEntry.ALLOW_EXPLOSIONS.getBoolean())
-        {
-            Projectile entity = event.getEntity();
-            if (event.getEntityType() == EntityType.ARROW)
-            {
-                entity.getWorld().createExplosion(entity.getLocation(), 2F);
-            }
         }
     }
 

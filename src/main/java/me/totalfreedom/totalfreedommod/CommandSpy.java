@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 import org.bukkit.entity.Player;
@@ -14,13 +13,13 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.api.display.Displayable;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class CommandSpy extends FreedomService
 {
 
-    public CommandSpy(FreedomAPI plugin)
+    public CommandSpy(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -77,7 +76,7 @@ public class CommandSpy extends FreedomService
             }
 
             final Displayable display = plugin.ranks().getDisplay(commandSender);
-            String prefix = AdventureUtil.componentToPlainText(display.getColoredTag()).trim();
+            String prefix = MessageUtils.toPlainText(display.getColoredTag()).trim();
             if (prefix.isEmpty())
             {
                 final String tag = display.getTag();

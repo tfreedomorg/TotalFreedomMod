@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.vanish;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.vanish.IVanishService;
 
 import java.util.HashSet;
@@ -41,7 +41,7 @@ public class VanishService extends FreedomService implements IVanishService
 
     private final Set<UUID> vanished = new HashSet<>();
 
-    public VanishService(FreedomAPI plugin)
+    public VanishService(FreedomPlugin plugin)
     {
         super(plugin);
     }

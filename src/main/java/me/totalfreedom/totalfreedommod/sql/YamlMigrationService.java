@@ -16,7 +16,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion;
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.banning.PermBan;
 import me.totalfreedom.totalfreedommod.player.LegacyAdmin;
@@ -38,7 +38,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
  */
 public class YamlMigrationService
 {
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final FreedomDatabase databaseManager;
 
     private static final String ADMINS_FILE = "admins.yml";
@@ -64,7 +64,7 @@ public class YamlMigrationService
     private static final Set<String> ALL_VERSIONS = Set.of(
             V_ADMINS, V_BANS, V_PERMBANS, V_RANKS, V_PROTECTED_AREAS, V_SAVED_FLAGS, V_PLAYERS);
 
-    public YamlMigrationService(FreedomAPI plugin, FreedomDatabase databaseManager)
+    public YamlMigrationService(FreedomPlugin plugin, FreedomDatabase databaseManager)
     {
         this.plugin = plugin;
         this.databaseManager = databaseManager;

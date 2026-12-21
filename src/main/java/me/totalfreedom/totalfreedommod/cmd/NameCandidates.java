@@ -9,10 +9,9 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 
 /**
@@ -64,21 +63,21 @@ public final class NameCandidates
      * Plain-text nicknames of the online players who have one, for arguments that are matched
      * against nicknames rather than usernames.
      */
-    static List<String> onlineNicknames(FreedomAPI plugin, Server server, String partial)
+    static List<String> onlineNicknames(FreedomPlugin plugin, Server server, String partial)
     {
         return FuzzyMatch.filter(
                 server.getOnlinePlayers()
                       .stream()
                       .map(player -> plugin.players().getData(player).getNickname())
                       .filter(nickname -> nickname != null)
-                      .map(nickname -> AdventureUtil.componentToPlainText(nickname).trim())
+                      .map(nickname -> MessageUtils.toPlainText(nickname).trim())
                       .filter(nickname -> !nickname.isEmpty())
                       .sorted()
                       .toList(),
                 partial);
     }
 
-    static List<String> banned(FreedomAPI plugin, String partial)
+    static List<String> banned(FreedomPlugin plugin, String partial)
     {
         return FuzzyMatch.filter(
                 plugin.bans().getUsernameBans()
@@ -91,7 +90,7 @@ public final class NameCandidates
                 partial);
     }
 
-    static List<String> permbanned(FreedomAPI plugin, String partial)
+    static List<String> permbanned(FreedomPlugin plugin, String partial)
     {
         return FuzzyMatch.filter(
                 plugin.services().require(PermbanList.class).getPermbannedNames()

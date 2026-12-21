@@ -1,9 +1,10 @@
-package me.totalfreedom.api;
+package me.totalfreedom.totalfreedommod;
 
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.bukkit.Bukkit;
-import org.bukkit.plugin.RegisteredServiceProvider;
+
+import me.totalfreedom.api.FreedomAPI;
 
 /**
  * Supplier for TotalFreedomMod that replaces the static singleton.
@@ -15,7 +16,7 @@ import org.bukkit.plugin.RegisteredServiceProvider;
  */
 public final class PluginProvider
 {
-    private static final AtomicReference<FreedomAPI> CACHED = new AtomicReference<>();
+    private static final AtomicReference<FreedomPlugin> CACHED = new AtomicReference<>();
 
     private PluginProvider() {}
 
@@ -23,19 +24,17 @@ public final class PluginProvider
      * @return the live plugin instance.
      * @throws IllegalStateException if the plugin is not currently registered as a service.
      */
-    public static FreedomAPI get()
+    public static FreedomPlugin get()
     {
-        final FreedomAPI cached = CACHED.get();
+        final FreedomPlugin cached = CACHED.get();
 
         if (cached != null)
             return cached;
 
-        final RegisteredServiceProvider<FreedomAPI> provider = Bukkit.getServicesManager().getRegistration(FreedomAPI.class);
-
-        if (provider == null)
+        if (!(Bukkit.getServicesManager().load(FreedomAPI.class) instanceof FreedomPlugin plugin))
             throw new IllegalStateException("TotalFreedomMod is not currently initialized.");
 
-        CACHED.compareAndSet(null, provider.getProvider());
+        CACHED.compareAndSet(null, plugin);
         return CACHED.get();
     }
 

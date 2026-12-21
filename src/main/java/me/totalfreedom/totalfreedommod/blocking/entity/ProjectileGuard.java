@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.entity;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Set;
 
@@ -69,7 +69,7 @@ public class ProjectileGuard extends FreedomService
                     + " bad projectile(s). Sample: " + sample,
             DetectionReporter.warnOnly());
 
-    public ProjectileGuard(FreedomAPI plugin)
+    public ProjectileGuard(FreedomPlugin plugin)
     {
         super(plugin);
     }

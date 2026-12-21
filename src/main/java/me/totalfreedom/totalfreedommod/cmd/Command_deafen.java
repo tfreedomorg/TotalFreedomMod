@@ -9,12 +9,11 @@ import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Permission(permission = "tfm.admin.senior.deafen")
 @Command(name = "deafen", description = "Make some noise.", usage = "/<command>")
-public class Command_deafen extends FCommand
+public class Command_deafen extends TFCommand
 {
 
     public static final double STEPS = 10.0;

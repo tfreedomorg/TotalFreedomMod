@@ -5,18 +5,18 @@ import java.util.Iterator;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "mobpurge", description = "Purge all mobs in all worlds.", usage = "/mobpurge [world] [chunkX chunkZ | batchSize]", aliases = {"mp"})
 @Permission(permission = "tfm.server.mobpurge")
-public class Command_mobpurge extends FCommand
+public class Command_mobpurge extends TFCommand
 {
     public static final int DEFAULT_BATCH_SIZE = 200;
 
@@ -248,8 +248,7 @@ public class Command_mobpurge extends FCommand
 
     public static boolean isPurgeableMob(Entity ent)
     {
-        return ent instanceof Creature || ent instanceof Ghast || ent instanceof Slime
-                || ent instanceof EnderDragon || ent instanceof Ambient;
+        return ent instanceof Mob;
     }
 
     public static int purgeMobs()

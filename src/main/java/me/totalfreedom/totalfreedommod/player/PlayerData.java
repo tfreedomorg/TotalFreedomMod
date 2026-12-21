@@ -18,21 +18,20 @@ import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.EntityType;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.format.NamedTextColor;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.player.IPlayerData;
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.caging.CageData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.freeze.FreezeData;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -140,7 +139,7 @@ public class PlayerData implements IPlayerData
      */
     private String displayedTitle;
 
-    private transient FreedomAPI plugin;
+    private transient FreedomPlugin plugin;
     private transient Player player;
     private transient Pattern commandSpyAlertPattern;
     private transient BukkitTask unmuteTask;
@@ -162,10 +161,6 @@ public class PlayerData implements IPlayerData
     private transient int freecamPlaceCount = 0;
     private transient boolean orbiting = false;
     private transient double orbitStrength = 10.0;
-    private transient boolean mobThrowerEnabled = false;
-    private transient EntityType mobThrowerEntity = EntityType.PIG;
-    private transient double mobThrowerSpeed = 4.0;
-    private final transient List<LivingEntity> mobThrowerQueue = new ArrayList<>();
     private transient BukkitTask mp44ScheduleTask = null;
     private transient boolean mp44Armed = false;
     private transient boolean mp44Firing = false;
@@ -225,7 +220,7 @@ public class PlayerData implements IPlayerData
                 .ifPresent(window -> MESSAGE_COUNTER_WINDOW_MS = window);
     }
 
-    public FreedomAPI getPlugin()
+    public FreedomPlugin getPlugin()
     {
         return plugin;
     }
@@ -342,7 +337,9 @@ public class PlayerData implements IPlayerData
             unmuteTask = plugin.getServer().getScheduler().runTaskLater(plugin,
                     FTask.guard("PlayerData/autoUnmute", () ->
                     {
-                        FUtil.adminAction("TotalFreedom", String.format("Unmuting %s", username), false);
+                        FUtil.adminAction(Component.text("TotalFreedom"),
+                                MessageUtils.parse("<aqua>Unmuting <username>",
+                                        Placeholder.unparsed("username", username)));
                         setMuted(false);
                     }), AUTO_PURGE_TICKS);
         }
@@ -430,7 +427,7 @@ public class PlayerData implements IPlayerData
             this.savedTag = null;
         }
         final String rawNickname = cs.getString("nickname", null);
-        this.nickname = rawNickname != null && !rawNickname.isEmpty() ? AdventureUtil.legacyToComponent(rawNickname) : null;
+        this.nickname = rawNickname != null && !rawNickname.isEmpty() ? MessageUtils.legacyToComponent(rawNickname) : null;
         if (this.nickname != null && !hasCustomNickname())
         {
             this.nickname = null;
@@ -670,6 +667,7 @@ public class PlayerData implements IPlayerData
     /**
      * Whether this player holds a staff rank on record, active or not.
      */
+    @Override
     public boolean isStaff()
     {
         return rankId != null;
@@ -678,6 +676,7 @@ public class PlayerData implements IPlayerData
     /**
      * Whether this player holds a staff rank that currently applies.
      */
+    @Override
     public boolean isActiveStaff()
     {
         return rankId != null && adminActive;
@@ -756,7 +755,7 @@ public class PlayerData implements IPlayerData
         if (player != null)
             player.displayName(hasCustomNickname() ? getDisplayedNickname() :
                     Component.text(player.getName(), player.isOp() ? NamedTextColor.RED : NamedTextColor.WHITE));
-        PluginProvider.get().savePlayerData(this);
+        PluginProvider.get().players().saveData(this);
     }
 
     /**
@@ -785,12 +784,12 @@ public class PlayerData implements IPlayerData
     {
         if (this.nickname == null)
             return false;
-        final String plain = AdventureUtil.componentToPlainText(this.nickname).trim();
-        if (!AdventureUtil.hasVisibleText(plain))
+        final String plain = MessageUtils.toPlainText(this.nickname).trim();
+        if (!MessageUtils.hasVisibleText(plain))
             return false;
         if (!plain.equalsIgnoreCase(username))
             return true;
-        return AdventureUtil.hasVisualStyle(this.nickname);
+        return MessageUtils.hasVisualStyle(this.nickname);
     }
 
     public FreezeData getFreezeData()
@@ -945,44 +944,6 @@ public class PlayerData implements IPlayerData
         this.freecamPlaceCount = 0;
     }
 
-    public void enableMobThrower(EntityType mobThrowerCreature, double mobThrowerSpeed)
-    {
-        this.mobThrowerEnabled = true;
-        this.mobThrowerEntity = mobThrowerCreature;
-        this.mobThrowerSpeed = mobThrowerSpeed;
-    }
-
-    public void disableMobThrower()
-    {
-        this.mobThrowerEnabled = false;
-    }
-
-    public EntityType mobThrowerCreature()
-    {
-        return this.mobThrowerEntity;
-    }
-
-    public double mobThrowerSpeed()
-    {
-        return this.mobThrowerSpeed;
-    }
-
-    public boolean mobThrowerEnabled()
-    {
-        return this.mobThrowerEnabled;
-    }
-
-    public void enqueueMob(LivingEntity mob)
-    {
-        mobThrowerQueue.add(mob);
-        if (mobThrowerQueue.size() > 4)
-        {
-            final LivingEntity oldMob = mobThrowerQueue.removeFirst();
-            if (oldMob != null)
-                oldMob.damage(500.0);
-        }
-    }
-
     public void startArrowShooter()
     {
         this.stopArrowShooter();
@@ -1004,6 +965,7 @@ public class PlayerData implements IPlayerData
             {
                 final Arrow shot = shooter.launchProjectile(Arrow.class);
                 shot.setVelocity(shot.getVelocity().multiply(2.0));
+                shot.setShooter(player);
             });
         }, 1L, 1L);
         this.mp44Firing = true;
@@ -1065,7 +1027,7 @@ public class PlayerData implements IPlayerData
     public void setTag(String tag)
     {
         this.tagInternal = tag;
-        this.tag = AdventureUtil.format(tag);
+        this.tag = MessageUtils.format(tag);
     }
 
     public Component getTag()
@@ -1098,7 +1060,7 @@ public class PlayerData implements IPlayerData
      * Staff records written before trusted addresses were kept only have the one stored address,
      * so that one becomes the first trusted address.
      */
-    void bind(FreedomAPI plugin)
+    void bind(FreedomPlugin plugin)
     {
         this.plugin = plugin;
         if (isStaff() && trustedIps.isEmpty())

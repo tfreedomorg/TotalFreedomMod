@@ -5,13 +5,8 @@ import java.util.Set;
 
 import org.bukkit.generator.ChunkGenerator;
 
-import me.totalfreedom.totalfreedommod.world.GenerationProfile;
-import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
-
 public interface IGenerationService
 {
-    Optional<GenerationProfile> profile(String worldName);
-
     /** Empty if no profile covers the world, or if its file failed to parse. */
     Optional<ChunkGenerator> generatorFor(String worldName);
 

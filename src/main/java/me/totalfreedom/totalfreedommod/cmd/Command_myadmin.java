@@ -7,14 +7,13 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.admin.myadmin")
 @Command(name = "myadmin", description = "Manage my admin entry", usage = "/myadmin <clearips | clearip <ip> | setlogin <message> | clearlogin | display <title | rank | auto>>")
-public class Command_myadmin extends FCommand
+public class Command_myadmin extends TFCommand
 {
     @Callback
     @Subcommand("setlogin")
@@ -29,7 +28,7 @@ public class Command_myadmin extends FCommand
         msg(
             player, // removing the tabs in the string block because they are also processed by MessageUtils.
             """
-            Your login message is now:
+            <gray>Your login message is now:
             > <login>\
             """,
             MessageUtils.component("login", plugin().ranks().formatLoginMessage(player))

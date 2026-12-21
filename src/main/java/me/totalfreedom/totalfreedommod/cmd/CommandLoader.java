@@ -1,8 +1,8 @@
-package me.totalfreedom.api.cmd;
+package me.totalfreedom.totalfreedommod.cmd;
 
 import me.totalfreedom.totalfreedommod.ProtectArea;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.lang.reflect.Modifier;
 import java.net.InetAddress;
@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
+import me.totalfreedom.totalfreedommod.player.PlayerData;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
@@ -32,8 +33,8 @@ import net.kyori.adventure.key.Key;
 
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion;
-import me.totalfreedom.totalfreedommod.cmd.Command_totalfreedommod;
-import me.totalfreedom.totalfreedommod.cmd.CommandRegistry;
+import me.totalfreedom.api.cmd.ICommandLoader;
+import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.totalfreedommod.cmd.internal.*;
 import me.totalfreedom.totalfreedommod.cmd.resolver.*;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -45,12 +46,12 @@ import org.apache.commons.lang3.exception.ExceptionUtils;
 /**
  * Registers the custom argument resolvers into the {@link ResolverRegistry} and auto-discovers {@link FCommand} declarations.
  */
-public class CommandLoader extends FreedomService
+public class CommandLoader extends FreedomService implements ICommandLoader
 {
 
     private boolean started = false;
 
-    public CommandLoader(FreedomAPI plugin) 
+    public CommandLoader(FreedomPlugin plugin) 
     {
         super(plugin);
     }
@@ -108,6 +109,7 @@ public class CommandLoader extends FreedomService
         ResolverRegistry.register(new MaterialQueryArgumentProvider());
         ResolverRegistry.register(new PlayerArgumentResolver());
         ResolverRegistry.register(new PlayerListArgumentResolver());
+        ResolverRegistry.register(new PlayerDataArgumentResolver(), PlayerData.class);
         ResolverRegistry.register(new InetAddressListResolver());
         ResolverRegistry.register(new EnumArgumentResolver());
         ResolverRegistry.register(new BooleanArgumentResolver());
@@ -142,17 +144,7 @@ public class CommandLoader extends FreedomService
         };
     }
 
-    /**
-     * Discovers and registers every {@code Command_*} class living alongside {@code anchor}'s own
-     * package, using {@code anchor}'s own defining classloader and code source rather than TFM's.
-     * Pass one of TFM's own command classes to load its built-ins, or a command class from a
-     * plugin that depends on TFM to register that plugin's commands the same way: the rest of its
-     * package is discovered from that one class. Command classes must still follow the
-     * {@code Command_<identifier>} naming convention to be picked up.
-     *
-     * @param anchor A representative command class from the package to scan.
-     * @return The number of commands registered.
-     */
+    @Override
     public int load(Class<? extends FCommand> anchor)
     {
         ClassLoader classLoader = anchor.getClassLoader();

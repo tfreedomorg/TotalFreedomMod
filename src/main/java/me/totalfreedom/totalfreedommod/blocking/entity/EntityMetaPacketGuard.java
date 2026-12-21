@@ -203,7 +203,7 @@ public final class EntityMetaPacketGuard
 
     private static boolean isScaleAttribute(Attribute attribute)
     {
-        return attribute == Attributes.SCALE || attribute == Attributes.GENERIC_SCALE;
+        return attribute == Attributes.SCALE;
     }
 
     private static double clampScaleMagnitude(double value, double maxScale)

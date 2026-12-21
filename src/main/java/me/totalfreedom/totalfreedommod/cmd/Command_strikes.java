@@ -1,18 +1,19 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
+import java.util.Collection;
+
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Permission(permission = "tfm.admin.strike")
 @Command(name = "strikes", aliases = "strike", description = "Manages the strikes for a player.", usage = "/<command> <add | remove | clear> <player>")
-public class Command_strikes extends FCommand
+public class Command_strikes extends TFCommand
 {
     @Callback
     @Subcommand("add")
@@ -73,12 +74,8 @@ public class Command_strikes extends FCommand
     @Subcommand("purge")
     public void purge(CommandSender sender)
     {
-        final long count = plugin().players()
-                                   .getAllData()
-                                   .stream()
-                                   .peek(data -> data.setStrikes(0))
-                                   .count();
-
-        msg(sender, "<gray>Purged strikes for <count> player(s).", Formatter.number("count", count));
+        final Collection<PlayerData> data = plugin().players().getAllData();
+        data.forEach(playerData -> playerData.setStrikes(0));
+        msg(sender, "<gray>Purged strikes for <count> player(s).", Formatter.number("count", data.size()));
     }
 }

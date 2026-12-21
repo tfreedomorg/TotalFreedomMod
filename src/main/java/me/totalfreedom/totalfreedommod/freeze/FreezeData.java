@@ -5,6 +5,10 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -30,7 +34,7 @@ public class FreezeData
 
     public boolean isFrozen()
     {
-        return unfreeze != null;
+        return location != null;
     }
 
     public void setFrozen(boolean freeze)
@@ -42,10 +46,12 @@ public class FreezeData
             return;
         }
 
-        if (playerData.isFrozen() != freeze)
+        // An imposter is on the real admin's record, so saving it would freeze the admin next time they join
+        final boolean imposter = playerData.getPlugin().players().isImpostor(player);
+        if (!imposter && playerData.isFrozen() != freeze)
         {
             playerData.setFrozen(freeze);
-            playerData.getPlugin().savePlayerData(playerData);
+            playerData.getPlugin().players().saveData(playerData);
         }
 
         FUtil.cancel(unfreeze);
@@ -65,16 +71,17 @@ public class FreezeData
         location = player.getLocation(); // Blockify location
         FUtil.setFlying(player, true); // Avoid infinite falling
 
-        if (playerData.getPlugin().players().isImpostor(player))
+        if (imposter)
         {
             return; // Don't run unfreeze task for impostors
         }
 
         unfreeze = playerData.getPlugin().getServer().getScheduler().runTaskLater(playerData.getPlugin(), () ->
         {
-            FUtil.adminAction("TotalFreedom", "Unfreezing " + player.getName(), false);
+            FUtil.adminAction(Component.text("TotalFreedom"),
+                    MessageUtils.parse("<aqua>Unfreezing <username>",
+                            Placeholder.unparsed("username", player.getName())));
             setFrozen(false);
         }, AUTO_PURGE_TICKS);
     }
-
 }

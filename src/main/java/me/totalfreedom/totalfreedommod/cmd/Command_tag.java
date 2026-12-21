@@ -12,20 +12,17 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.PluginProvider;
-import me.totalfreedom.api.cmd.FCommand;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.rank.IRankRegistry;
+import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 
 @Command(name = "tag", description = "Sets yourself a prefix", usage = "/tag [-s[ave]] <set <tag..> | list | off | clear <player> | clearall>")
 @Permission(permission = "tfm.player.tag")
-public class Command_tag extends FCommand
+public class Command_tag extends TFCommand
 {
     public static final int MAX_TAG_LENGTH = 20;
 
@@ -63,12 +60,12 @@ public class Command_tag extends FCommand
     {
         if (!(sender instanceof Player playerSender))
         {
-            msg(sender, "<gray>\"/tag set\" can't be used from the console.");
+            msg(sender, NOT_FROM_CONSOLE);
             return;
         }
 
-        final Component processed = AdventureUtil.format(tag);
-        final String rawTag = AdventureUtil.componentToPlainText(processed).toLowerCase().trim();
+        final Component processed = MessageUtils.format(tag);
+        final String rawTag = MessageUtils.toPlainText(processed).toLowerCase().trim();
 
         if (rawTag.isEmpty())
         {
@@ -190,8 +187,8 @@ public class Command_tag extends FCommand
     {
         final List<String> terms = new ArrayList<>(FORBIDDEN_WORDS);
 
-        final IRankManager rankManager = PluginProvider.get().ranks();
-        final IRankRegistry registry = rankManager.getRegistry();
+        final RankManager rankManager = PluginProvider.get().ranks();
+        final RankRegistry registry = rankManager.getRegistry();
 
         rankManager.getCustomRanksSorted()
                    .stream()

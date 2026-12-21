@@ -10,9 +10,8 @@ import org.bukkit.command.CommandSender;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.internal.PermissionGate;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
@@ -22,7 +21,7 @@ import static me.totalfreedom.totalfreedommod.config.ConfigEntry.*;
 
 @Command(name = "settings", description = "Modify TotalFreedom Server Settings / Flags", usage = "/settings [toggle | set] <setting> [<radius> | <range> <count>]", aliases = {"toggle", "set", "tfset"})
 @Permission(permission = "tfm.server.settings")
-public class Command_settings extends FCommand
+public class Command_settings extends TFCommand
 {
     private static final double DEFAULT_EXPLOSION_RADIUS = 4.0;
     private static final double DEFAULT_MONITOR_RANGE = 10.0;

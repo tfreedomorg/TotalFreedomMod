@@ -11,7 +11,7 @@ import org.bukkit.generator.ChunkGenerator;
 
 import com.google.gson.JsonObject;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.world.IGenerationService;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -19,7 +19,7 @@ import me.totalfreedom.totalfreedommod.world.adapter.ProfileChunkGenerator;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileException;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileLoader;
 import me.totalfreedom.totalfreedommod.world.profile.ProfileParser;
-import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
+import me.totalfreedom.api.world.WorldSettings;
 
 /**
  * Holds the profile registry. Files are read and parsed at startup, and only worlds that parsed
@@ -44,7 +44,7 @@ public final class GenerationService extends FreedomService implements IGenerati
     private final ProfileParser parser;
     private final Map<String, GenerationProfile> profiles;
 
-    public GenerationService(final FreedomAPI plugin)
+    public GenerationService(final FreedomPlugin plugin)
     {
         super(plugin);
 
@@ -116,13 +116,13 @@ public final class GenerationService extends FreedomService implements IGenerati
 
     /**
      * Seeds TFM's own always-present worlds, flatlands and the AdminWorld, with a profile on first
-     * run. Both start from the same flat template flatlands has always used; {@link ProfileLoader#copyTemplate}
+     * run. The adminworld has its own template because only that one restricts who can enter; {@link ProfileLoader#copyTemplate}
      * refuses to overwrite either file once an admin has edited it, so this is a no-op after that.
      */
     private void provisionBuiltinWorlds()
     {
         this.loader.copyTemplate("flatlands-template", "flatlands");
-        this.loader.copyTemplate("flatlands-template", "adminworld");
+        this.loader.copyTemplate("adminworld-template", "adminworld");
     }
 
     @Override

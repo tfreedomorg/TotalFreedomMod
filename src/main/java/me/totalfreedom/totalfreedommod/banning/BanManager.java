@@ -2,7 +2,7 @@ package me.totalfreedom.totalfreedommod.banning;
 
 import me.totalfreedom.totalfreedommod.bridge.WorldEditBridge;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.banning.IBanManager;
 
 import java.io.File;
@@ -53,7 +53,7 @@ public class BanManager extends FreedomService implements IBanManager
 
     private boolean usingSql = false;
 
-    public BanManager(FreedomAPI plugin)
+    public BanManager(FreedomPlugin plugin)
     {
         super(plugin);
         this.configFile = new File(plugin.getDataFolder(), "bans.json");
@@ -631,11 +631,12 @@ public class BanManager extends FreedomService implements IBanManager
         final boolean sql;
         synchronized (lock)
         {
+            // Purge expired bans first. An expired ban for the same name and IPs
+            // still equals the new one, so the set would refuse the add
+            updateViews();
             added = bans.add(ban);
             if (added)
-            {
                 updateViews();
-            }
             sql = usingSql;
         }
 
@@ -658,12 +659,6 @@ public class BanManager extends FreedomService implements IBanManager
 
     private void recordPunishmentHistory(Ban ban)
     {
-        if (!plugin.database().isInitialized())
-        {
-            FLog.warn("Punishment history was not recorded because the SQL database is unavailable.");
-            return;
-        }
-
         final Player target = ban.getUuid() != null
                 ? server.getPlayer(ban.getUuid())
                 : ban.hasUsername() ? server.getPlayerExact(ban.getUsername()) : null;

@@ -1,13 +1,12 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
-import java.util.Collections;
 import java.util.List;
 
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -19,11 +18,10 @@ public class Announcer extends FreedomService
 
     private final List<String> announcements = Lists.newArrayList();
     private boolean enabled;
-    private long interval;
     private String prefix;
     private BukkitTask announcerTask;
 
-    public Announcer(FreedomAPI plugin)
+    public Announcer(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -32,7 +30,7 @@ public class Announcer extends FreedomService
     public void onStart()
     {
         enabled = ConfigEntry.ANNOUNCER_ENABLED.getBoolean();
-        interval = ConfigEntry.ANNOUNCER_INTERVAL.getInteger() * 20L;
+        final long interval = ConfigEntry.ANNOUNCER_INTERVAL.getInteger() * 20L;
         prefix = ConfigEntry.ANNOUNCER_PREFIX.getString();
 
         announcements.clear();
@@ -72,16 +70,6 @@ public class Announcer extends FreedomService
         announcerTask = null;
     }
 
-    public List<String> getAnnouncements()
-    {
-        return Collections.unmodifiableList(announcements);
-    }
-
-    public long getInterval()
-    {
-        return interval;
-    }
-
     public String getPrefix()
     {
         return prefix;
@@ -94,7 +82,7 @@ public class Announcer extends FreedomService
 
     public void announce(String message)
     {
-        FUtil.bcastMsg(prefix + message);
+        FUtil.bcastMsg(MessageUtils.parse(MessageUtils.legacyToMiniMessage(String.format("%s%s", prefix, message), true, true)));
     }
 
 }

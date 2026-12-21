@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.blocking.sweep.SweepContext;
 import me.totalfreedom.totalfreedommod.ProtectArea;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -38,6 +38,8 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -123,6 +125,9 @@ public final class WorldEditHook implements Listener
         "worldedit.limit.unrestricted"
     };
 
+    private static final String SELECTION_VOLUME_BYPASS_NODE = "tfm.worldedit.bypass.selection_volume";
+    private static final String BLOCKED_TYPES_BYPASS_NODE = "tfm.worldedit.bypass.blocked_types";
+
     private static final Set<String> SCHEMATIC_COMMAND_LABELS = Set.of(
         "schem", "schematic", "schematics"
     );
@@ -152,7 +157,7 @@ public final class WorldEditHook implements Listener
         "_sign", "_head", "_skull", "_banner", "_bed", "shulker_box", "campfire", "command_block"
     };
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final Map<UUID, RegionSnapshot> lastSelections = new HashMap<>();
     private final Map<UUID, Integer> playerLimits = new ConcurrentHashMap<>();
     private final Map<UUID, PermissionAttachment> bypassAttachments = new HashMap<>();
@@ -163,7 +168,7 @@ public final class WorldEditHook implements Listener
     private Object editSessionSubscriber;
     private WorldEditPlugin worldEditPlugin;
 
-    public WorldEditHook(FreedomAPI plugin)
+    public WorldEditHook(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
@@ -234,7 +239,7 @@ public final class WorldEditHook implements Listener
                         wrapped = new TileLimitExtent(wrapped, wePlayer.getUniqueId(), tileCap);
                     }
                     final List<String> blockedTypes = getBlockedTypesLower();
-                    if (!blockedTypes.isEmpty())
+                    if (!blockedTypes.isEmpty() && !plugin.ranks().hasPermission(bukkitPlayer, BLOCKED_TYPES_BYPASS_NODE))
                     {
                         wrapped = new BlockedTypeExtent(wrapped, wePlayer.getUniqueId(), blockedTypes);
                     }
@@ -500,13 +505,15 @@ public final class WorldEditHook implements Listener
             if (ConfigEntry.WORLDEDIT_DEOP_ON_LIMIT_ABUSE.getBoolean())
             {
                 player.setOp(false);
-                FUtil.bcastMsg(player.getName() + " tried to set their WorldEdit limit to "
-                    + limit + " and has been de-opped", NamedTextColor.RED);
+                FUtil.bcastMsg("<red><username> tried to set their WorldEdit limit to <limit> and has been de-opped",
+                        Placeholder.unparsed("username", player.getName()),
+                        Formatter.number("limit", limit));
             }
             else
             {
-                FUtil.bcastMsg(player.getName() + " tried to set their WorldEdit limit to "
-                    + limit, NamedTextColor.RED);
+                FUtil.bcastMsg("<red><username> tried to set their WorldEdit limit to <limit>",
+                        Placeholder.unparsed("username", player.getName()),
+                        Formatter.number("limit", limit));
             }
             event.setCancelled(true);
             player.sendMessage(Component.text("You cannot set your limit higher than "
@@ -716,7 +723,7 @@ public final class WorldEditHook implements Listener
         }
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
+        if (plugin.ranks().isAdmin(player) || plugin.ranks().hasPermission(player, BLOCKED_TYPES_BYPASS_NODE))
         {
             return false;
         }
@@ -1470,7 +1477,7 @@ public final class WorldEditHook implements Listener
         }
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
+        if (plugin.ranks().isAdmin(player) || plugin.ranks().hasPermission(player, SELECTION_VOLUME_BYPASS_NODE))
         {
             return;
         }
@@ -1800,7 +1807,7 @@ public final class WorldEditHook implements Listener
                 lastSelections.put(uuid, snap);
 
                 final long cap = getMaxSelectionVolume();
-                if (cap > 0)
+                if (cap > 0 && !plugin.ranks().hasPermission(bukkitPlayer, SELECTION_VOLUME_BYPASS_NODE))
                 {
                     final long volume = safeSelectionVolume(min, max);
                     if (volume > cap)

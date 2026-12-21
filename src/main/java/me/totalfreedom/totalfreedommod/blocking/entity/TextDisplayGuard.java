@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.entity;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import org.bukkit.entity.Display;
@@ -61,7 +61,7 @@ public class TextDisplayGuard extends FreedomService
                     + " bad text display(s). Sample: " + sample,
             DetectionReporter.warnOnly());
 
-    public TextDisplayGuard(FreedomAPI plugin)
+    public TextDisplayGuard(FreedomPlugin plugin)
     {
         super(plugin);
     }

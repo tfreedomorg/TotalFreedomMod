@@ -2,11 +2,13 @@ package me.totalfreedom.totalfreedommod.util;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.lang.reflect.Field;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
+import java.nio.file.Files;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -36,7 +38,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.ansi.ANSIComponentSerializer;
 
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
@@ -99,18 +101,6 @@ public class FUtil
         }
     }
 
-    @Deprecated
-    public static void bcastMsg(String message, NamedTextColor color)
-    {
-        bcastMsg(colorizeWithLinks(message, color));
-    }
-
-    @Deprecated
-    public static void bcastMsg(String message)
-    {
-        bcastMsg(colorizeWithLinks(message));
-    }
-
     public static void bcastMsg(String miniMessage, TagResolver... resolvers)
     {
         bcastMsg(MessageUtils.parse(miniMessage, resolvers));
@@ -141,25 +131,11 @@ public class FUtil
         player.setFlying(flying);
     }
 
-    @Deprecated
-    public static void adminAction(String adminName, String action, boolean isRed)
+    public static void adminAction(Component name, Component action)
     {
-        FUtil.bcastMsg(adminName + " - " + action, (isRed ? NamedTextColor.RED : NamedTextColor.AQUA));
-    }
-
-    @Deprecated
-    public static void adminAction(String adminName, Component action, NamedTextColor color)
-    {
-        FUtil.bcastMsg(Component.text(adminName, color)
-                .append(Component.text(" - "))
+        FUtil.bcastMsg(name.color(action.color())
+                .append(separator.color(action.color()))
                 .append(action));
-    }
-
-    public static void adminAction(CommandSender sender, Component action)
-    {
-        final Component name = sender.name().color(action.color());
-        
-        FUtil.bcastMsg(name.append(separator.color(action.color()).append(action)));
     }
 
     public static String formatLocation(Location location)
@@ -184,10 +160,25 @@ public class FUtil
     {
         final File[] coreDumps = new File(".").listFiles(file -> file.getName().startsWith("java.core"));
 
+        // File.listFiles() can return null, avoid potential NPE
+        if (coreDumps == null)
+        {
+            return;
+        }
+
         for (File dump : coreDumps)
         {
-            FLog.info("Removing core dump file {}", dump.getName());
-            dump.delete();
+            // using File.delete() could silently fail
+            // Files.delete() provides more useful error information when deletion fails
+            try
+            {
+                Files.delete(dump.toPath());
+                FLog.info("Removing core dump file {}", dump.getName());
+            }
+            catch (IOException ex)
+            {
+                FLog.warn("Failed to remove core dump file {}", dump.getName(), ex);
+            }
         }
     }
 
@@ -327,7 +318,7 @@ public class FUtil
             octets = 1;
         }
 
-        for (int i = 0; i < octets && i < 4; i++)
+        for (int i = 0; i < octets; i++)
         {
             if (aParts[i].equals("*") || bParts[i].equals("*"))
             {
@@ -402,7 +393,7 @@ public class FUtil
     /**
     * Interpolates between two points.
     */
-    public static final double lerp(final double progress, final double from, final double to)
+    public static double lerp(final double progress, final double from, final double to)
     {
         return from * (1.0D - progress) + to * progress;
     }
@@ -414,7 +405,7 @@ public class FUtil
 
     public static Component colorize(String string)
     {
-        return AdventureUtil.format(string);
+        return MessageUtils.format(string);
     }
 
     public static Component colorize(String string, NamedTextColor defaultColor)
@@ -425,12 +416,12 @@ public class FUtil
 
     public static Component colorizeWithLinks(String string)
     {
-        return AdventureUtil.addLinks(colorize(string));
+        return MessageUtils.addLinks(colorize(string));
     }
 
     public static Component colorizeWithLinks(String string, NamedTextColor defaultColor)
     {
-        return AdventureUtil.addLinks(colorize(string, defaultColor));
+        return MessageUtils.addLinks(colorize(string, defaultColor));
     }
 
     public static Date getUnixDate(long unix)

@@ -15,16 +15,13 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.PluginProvider;
-import me.totalfreedom.api.cmd.FCommand;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
-import me.totalfreedom.api.rank.IRankManager;
-import me.totalfreedom.api.rank.IRankRegistry;
+import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(
@@ -34,7 +31,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
         aliases = {"nick"}
 )
 @Permission(permission = "tfm.player.nickname")
-public class Command_nickname extends FCommand
+public class Command_nickname extends TFCommand
 {
     public static final int MAX_NICKNAME_LENGTH = 30;
 
@@ -75,14 +72,14 @@ public class Command_nickname extends FCommand
     private void applyNickname(CommandSender sender, Player player, String nickname, boolean isAdmin)
     {
         final String strippedInput = nickname.trim().replace('§', '&');
-        if (!AdventureUtil.hasVisibleText(strippedInput))
+        if (!MessageUtils.hasVisibleText(strippedInput))
         {
             return;
         }
 
         final Component colorizedNickname = FUtil.colorize(strippedInput);
-        final String plainNickname = AdventureUtil.componentToPlainText(colorizedNickname).trim();
-        if (!AdventureUtil.hasVisibleText(plainNickname))
+        final String plainNickname = MessageUtils.toPlainText(colorizedNickname).trim();
+        if (!MessageUtils.hasVisibleText(plainNickname))
         {
             return;
         }
@@ -104,7 +101,7 @@ public class Command_nickname extends FCommand
         final PlayerData data = plugin().players().getData(player);
 
         // Plaintext match to own username with no styling is equivalent to no nickname.
-        if (plainNickname.equalsIgnoreCase(player.getName()) && !AdventureUtil.hasVisualStyle(colorizedNickname))
+        if (plainNickname.equalsIgnoreCase(player.getName()) && !MessageUtils.hasVisualStyle(colorizedNickname))
         {
             if (data.hasCustomNickname())
             {
@@ -266,8 +263,8 @@ public class Command_nickname extends FCommand
     {
         final List<String> terms = new ArrayList<>(FORBIDDEN_WORDS);
 
-        final IRankManager rankManager = PluginProvider.get().ranks();
-        final IRankRegistry registry = rankManager.getRegistry();
+        final RankManager rankManager = PluginProvider.get().ranks();
+        final RankRegistry registry = rankManager.getRegistry();
 
         rankManager.getCustomRanksSorted()
                    .stream()

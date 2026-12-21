@@ -34,7 +34,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.*;
 
 import io.netty.buffer.ByteBuf;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.blocking.entity.EntityMetaPacketGuard;
 import me.totalfreedom.totalfreedommod.blocking.item.ContainerPacketGuard;
 import me.totalfreedom.totalfreedommod.blocking.sign.SignPacketGuard;
@@ -61,7 +61,7 @@ final class CrashPacketListener extends PacketListenerAbstract
     private static final com.github.retrooper.packetevents.protocol.item.ItemStack EMPTY =
             com.github.retrooper.packetevents.protocol.item.ItemStack.EMPTY;
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final boolean sanitizeOutbound;
     private final boolean entityMetadataGuard;
     private final EntityMetaPacketGuard.Limits entityLimits;
@@ -80,7 +80,7 @@ final class CrashPacketListener extends PacketListenerAbstract
     private final boolean containerBlockEntityGuard;
     private final boolean containerChunkGuard;
 
-    CrashPacketListener(FreedomAPI plugin, boolean sanitizeOutbound, boolean entityMetadataGuard,
+    CrashPacketListener(FreedomPlugin plugin, boolean sanitizeOutbound, boolean entityMetadataGuard,
                              EntityMetaPacketGuard.Limits entityLimits, PacketSpamLimiter spamLimiter,
                              MovementGuard movementGuard, boolean movementGuardEnabled,
                              CommandDepthGuard commandDepthGuard,
@@ -781,12 +781,14 @@ final class CrashPacketListener extends PacketListenerAbstract
         {
             return false;
         }
+
         // PacketEvents can't convert instruments on 26.3 and prints a stack trace every attempt;
         // horns are still checked server side by ItemScanner.inspectInstrument
-        if (peItem.hasComponent(ComponentTypes.INSTRUMENT))
+        if (peItem.hasComponent(ComponentTypes.ITEM_INSTRUMENT))
         {
             return false;
         }
+
         org.bukkit.inventory.ItemStack bukkit;
         try
         {
@@ -796,6 +798,7 @@ final class CrashPacketListener extends PacketListenerAbstract
         {
             return false;
         }
+
         return plugin.services().require(ItemValidator.class).isCursed(bukkit);
     }
 

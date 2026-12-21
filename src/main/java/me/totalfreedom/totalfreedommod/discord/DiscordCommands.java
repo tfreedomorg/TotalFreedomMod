@@ -13,7 +13,7 @@ import discord4j.core.object.command.ApplicationCommandInteractionOptionValue;
 import discord4j.core.spec.InteractionApplicationCommandCallbackSpec;
 import reactor.core.publisher.Mono;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -30,10 +30,10 @@ import me.totalfreedom.totalfreedommod.util.PlayerListUtil;
 public class DiscordCommands
 {
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
 
-    public DiscordCommands(FreedomAPI plugin, DiscordBridge bridge)
+    public DiscordCommands(FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.plugin = plugin;
         this.bridge = bridge;

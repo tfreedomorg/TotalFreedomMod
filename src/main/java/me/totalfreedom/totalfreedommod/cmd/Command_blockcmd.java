@@ -6,13 +6,12 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "blockcmd", description = "Block all commands for a specific player.", usage = "/<command> <-a | purge | <player>>", aliases = {"blockcommands", "blockcommand", "bc", "bcmd"})
 @Permission(permission = "tfm.admin.blockcmd")
-public class Command_blockcmd extends FCommand
+public class Command_blockcmd extends TFCommand
 {
     @Callback
     public void blockPlayer(final CommandSender sender, final Player player)

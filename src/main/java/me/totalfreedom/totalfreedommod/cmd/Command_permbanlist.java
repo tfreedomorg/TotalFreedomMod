@@ -2,21 +2,21 @@ package me.totalfreedom.totalfreedommod.cmd;
 
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Permission;
+import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "permbanlist", aliases = "pbanlist", description = "Shows all permanently banned players and IP addresses.", usage = "/<command> [page]")
 @Permission(permission = "tfm.admin.banlist")
-public class Command_permbanlist extends FCommand
+public class Command_permbanlist extends TFCommand
 {
     private static final int ENTRIES_PER_PAGE = 10;
 
@@ -29,8 +29,17 @@ public class Command_permbanlist extends FCommand
     @Callback
     public void showPage(CommandSender sender, int page)
     {
-        final List<String> permbanNames = new ArrayList<>(plugin().services().require(PermbanList.class).getPermbannedNames());
-        permbanNames.sort(String.CASE_INSENSITIVE_ORDER);
+        final PermbanList permbans = plugin().services().require(PermbanList.class);
+        final Set<String> ips = permbans.getPermbannedIps();
+        final boolean admin = isAdmin(sender);
+
+        // IP permbans are stored under their address, which only admins may see.
+        final List<String> permbanNames = permbans.getPermbannedNames()
+                                                  .stream()
+                                                  .filter(name -> admin || !ips.contains(name))
+                                                  .map(name -> ips.contains(name) ? FUtil.sanitizeIp(sender, name) : name)
+                                                  .sorted(String.CASE_INSENSITIVE_ORDER)
+                                                  .toList();
 
         if (permbanNames.isEmpty())
         {

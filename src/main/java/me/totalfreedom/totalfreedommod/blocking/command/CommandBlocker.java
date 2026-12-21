@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.command;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -45,7 +45,7 @@ public class CommandBlocker extends FreedomService
             Comparator.<CommandBlockerEntry>comparingInt(CommandBlockerEntry::literalTokenCount).reversed()
                     .thenComparing(Comparator.<CommandBlockerEntry>comparingInt(CommandBlockerEntry::patternTokenCount).reversed());
 
-    public CommandBlocker(FreedomAPI plugin)
+    public CommandBlocker(FreedomPlugin plugin)
     {
         super(plugin);
     }

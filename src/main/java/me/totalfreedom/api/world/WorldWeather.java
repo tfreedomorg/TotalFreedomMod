@@ -21,8 +21,6 @@ public enum WorldWeather
 
     /**
      * The spellings {@link #getByAlias} accepts for this constant.
-     *
-     * @see me.totalfreedom.totalfreedommod.cmd.resolver.WeatherArgumentResolver
      */
     public List<String> getAliases()
     {

@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.spawner;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.function.Predicate;
 
@@ -69,7 +69,7 @@ public class SpawnerValidator extends FreedomService
                     + " | sample: " + sample,
             DetectionReporter.warnAndBroadcastAdmins(plugin));
 
-    public SpawnerValidator(FreedomAPI plugin)
+    public SpawnerValidator(FreedomPlugin plugin)
     {
         super(plugin);
     }

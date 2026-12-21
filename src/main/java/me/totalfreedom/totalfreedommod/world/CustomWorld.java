@@ -30,6 +30,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import org.apache.commons.io.FileUtils;
 
+import me.totalfreedom.api.world.ICustomWorld;
 import me.totalfreedom.api.world.WorldTime;
 import me.totalfreedom.api.world.WorldWeather;
 import me.totalfreedom.totalfreedommod.SavedFlags;
@@ -37,7 +38,7 @@ import me.totalfreedom.totalfreedommod.TotalFreedomMod;
 import me.totalfreedom.totalfreedommod.framework.PluginComponent;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.world.adapter.ProfileChunkGenerator;
-import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
+import me.totalfreedom.api.world.WorldSettings;
 
 /**
  * A world TFM creates and manages itself, generated from {@code worlds/<name>.json} as a 
@@ -50,7 +51,7 @@ import me.totalfreedom.totalfreedommod.world.profile.WorldSettings;
  * <p>
  * A welcome sign is planted at whatever the world's own spawn location turns out to be.
  */
-public final class CustomWorld extends PluginComponent<TotalFreedomMod>
+public final class CustomWorld extends PluginComponent<TotalFreedomMod> implements ICustomWorld
 {
     private static final long ACCESS_CACHE_CLEAR_FREQUENCY = 30L * 1000L; // 30 seconds, milliseconds
     private static final long TP_COOLDOWN_TIME = 500L; // 0.5 seconds, milliseconds
@@ -368,6 +369,7 @@ public final class CustomWorld extends PluginComponent<TotalFreedomMod>
         if (success)
         {
             wipeAccessCache();
+            sendOutIfBarred(guest);
         }
         return success;
     }
@@ -404,8 +406,16 @@ public final class CustomWorld extends PluginComponent<TotalFreedomMod>
 
     public void purgeGuestList()
     {
+        final List<Player> guests = new ArrayList<>(guestList.keySet());
         guestList.clear();
         wipeAccessCache();
+        guests.forEach(this::sendOutIfBarred);
+    }
+
+    private void sendOutIfBarred(final Player player)
+    {
+        if (player.isOnline() && player.getWorld().getName().equals(this.name) && !canAccessWorld(player))
+            player.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
     }
 
     public boolean validateMovement(PlayerMoveEvent event)

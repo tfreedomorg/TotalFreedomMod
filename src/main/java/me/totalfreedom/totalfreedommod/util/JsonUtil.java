@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.api.rank.RankRole;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 
 import com.google.gson.*;
 
@@ -31,9 +32,9 @@ public final class JsonUtil
             .registerTypeAdapter(Date.class, (JsonSerializer<Date>) (src, type, ctx) -> new JsonPrimitive(FUtil.dateToString(src)))
             .registerTypeAdapter(Date.class, (JsonDeserializer<Date>) (json, type, ctx) -> FUtil.stringToDate(json.getAsString()))
             .registerTypeAdapter(Component.class, (JsonSerializer<Component>) (src, type, ctx) ->
-                    new JsonPrimitive(AdventureUtil.componentToLegacy(src)))
+                    new JsonPrimitive(MessageUtils.componentToLegacy(src)))
             .registerTypeAdapter(Component.class, (JsonDeserializer<Component>) (json, type, ctx) ->
-                    AdventureUtil.legacyToComponent(json.getAsString()))
+                    MessageUtils.legacyToComponent(json.getAsString()))
             .registerTypeAdapter(RankRole.class, (JsonSerializer<RankRole>) (src, type, ctx) ->
                     new JsonPrimitive(src.getId()))
             .registerTypeAdapter(RankRole.class, (JsonDeserializer<RankRole>) (json, type, ctx) ->

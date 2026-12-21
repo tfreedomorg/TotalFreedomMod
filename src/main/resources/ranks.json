@@ -50,7 +50,6 @@
       "tfm.fun.landmine",
       "tfm.fun.mp44",
       "tfm.fun.spawnmob",
-      "tfm.fun.tossmob",
       "tfm.server.whitelist"
     ]
   },
@@ -84,7 +83,13 @@
       "tfm.admin.god.others",
       "tfm.admin.heal.others",
       "tfm.admin.speed.others",
-      "tfm.fun.*",
+      "tfm.fun.explosives.arrows",
+      "tfm.fun.cake",
+      "tfm.fun.cookie",
+      "tfm.fun.expel",
+      "tfm.fun.orbit",
+      "tfm.fun.smite",
+      "tfm.fun.trail",
       "tfm.world.*",
       "tfm.server.*",
       "tfm.admin.adminchat",
@@ -122,6 +127,7 @@
       "tfm.admin.protectregion",
       "tfm.admin.punishmenthistory",
       "tfm.admin.purgeall",
+      "tfm.admin.restrictblock",
       "tfm.admin.ro",
       "tfm.admin.saconfig",
       "tfm.admin.say",
@@ -133,6 +139,9 @@
       "tfm.admin.whohas",
       "tfm.admin.wildcard",
       "tfm.world.manage",
+      "tfm.admin.alts",
+      "tfm.admin.alts.ips",
+      "tfm.admin.alts.others",
       "tfm.autoeject.bypass.*"
     ]
   },
@@ -155,7 +164,8 @@
       "tfm.admin.banlist.purge",
       "tfm.loom.others",
       "tfm.ssh.totp",
-      "tfm.vanish.bypass"
+      "tfm.vanish.bypass",
+      "tfm.fun.*"
     ]
   }
 }

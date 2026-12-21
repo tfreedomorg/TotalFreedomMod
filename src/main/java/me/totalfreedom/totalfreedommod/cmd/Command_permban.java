@@ -3,6 +3,7 @@ package me.totalfreedom.totalfreedommod.cmd;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -11,24 +12,25 @@ import java.util.stream.Stream;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.PermBan;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
-import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PunishmentHistoryEntry;
+import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
-@Command(name = "permban", description = "Manage permanently banned players and IPs.", usage = "/permban <add <name> [ip...] | remove <name|ip> | reload>")
+@Command(name = "permban", description = "Manage permanently banned players and IPs.", usage = "/permban <add <name> [ip...] | ip <ip> [reason] | remove <name|ip> | reload>")
 @Permission(permission = "tfm.admin.ban.perm", source = SourceType.ONLY_CONSOLE)
-public class Command_permban extends FCommand
+public class Command_permban extends TFCommand
 {
     @Callback
     @Subcommand("reload")
@@ -106,8 +108,37 @@ public class Command_permban extends FCommand
                 msg(sender, "<red>Ignoring invalid IP/range: <ip>", Placeholder.unparsed("ip", ip));
         }
 
-        UUID uuid = online != null ? online.getUniqueId() : FUtil.usernameToUuid(canonicalName);
+        if (online == null)
+        {
+            msg(sender, "<gray>Looking up UUID for <name>...",
+                    Placeholder.unparsed("name", canonicalName));
+            finishAdd(sender, canonicalName, ips, null, null);
 
+            final FreedomPlugin plugin = plugin();
+            async(task ->
+            {
+                final UUID uuid = FUtil.usernameToUuid(canonicalName);
+                if (!plugin.isEnabled())
+                    return;
+
+                try
+                {
+                    plugin.getServer().getScheduler().runTask(plugin,
+                            () -> finishUuidLookup(canonicalName, uuid));
+                }
+                catch (IllegalPluginAccessException ex)
+                {
+                    FLog.debug("Could not sync resolved UUID for permban {}; username ban remains saved.", canonicalName);
+                }
+            }, 0L);
+            return;
+        }
+
+        finishAdd(sender, canonicalName, ips, online, online.getUniqueId());
+    }
+
+    private void finishAdd(CommandSender sender, String canonicalName, Set<String> ips, Player online, UUID uuid)
+    {
         PermBan permban = plugin().services().require(PermbanList.class).getPermban(canonicalName);
 
         final boolean existed = permban != null;
@@ -124,27 +155,7 @@ public class Command_permban extends FCommand
         plugin().services().require(PermbanList.class).addPermban(permban);
         if (!existed)
         {
-            final String actorUuid = sender instanceof Player playerSender
-                    ? playerSender.getUniqueId().toString()
-                    : null;
-            final List<String> historyIps = ips.stream()
-                    .filter(ip -> !ip.contains("*"))
-                    .distinct()
-                    .toList();
-            plugin().database().recordPunishmentAsync(new PunishmentHistoryEntry(
-                    0L,
-                    uuid == null ? null : uuid.toString(),
-                    canonicalName,
-                    actorUuid,
-                    sender.getName(),
-                    "PERMBAN",
-                    permban.getReason(),
-                    System.currentTimeMillis(),
-                    null,
-                    "manual-permban",
-                    historyIps,
-                    null,
-                    null));
+            recordHistory(sender, uuid, canonicalName, permban.getReason(), ips);
         }
 
         adminAction(
@@ -176,7 +187,66 @@ public class Command_permban extends FCommand
         }
 
         if (online != null)
-            kickPlayer(online, permbanKickMessage());
+            kickPlayer(online, PermbanList.bakeKickMessage(false));
+    }
+
+    /**
+     * Permbans an address or range on its own. The entry is stored under the address in place of a
+     * username, so it lists and removes like any other permban.
+     */
+    @Callback
+    @Subcommand("ip")
+    public void permbanIp(CommandSender sender, @Greedy String input)
+    {
+        requireLocalConsole(sender);
+
+        final String[] parts = input.trim().split("\\s+", 2);
+        final String ip = parts[0];
+
+        if (!isValidIpOrRange(ip) || ip.startsWith("*"))
+        {
+            msg(sender, "<red>Invalid IP/range: <ip>", Placeholder.unparsed("ip", ip));
+            return;
+        }
+
+        if (isProtectedAdminByIp(sender, ip))
+            return;
+
+        final PermbanList permbans = plugin().services().require(PermbanList.class);
+        if (permbans.getPermban(ip) != null)
+        {
+            msg(sender, "<gray><ip> is already permbanned.", Placeholder.unparsed("ip", ip));
+            return;
+        }
+
+        final PermBan permban = new PermBan(ip, parts.length > 1 ? parts[1] : String.format("Permbanned by %s", sender.getName()));
+        permban.addIp(ip);
+        permbans.addPermban(permban);
+        recordHistory(sender, null, null, permban.getReason(), permban.getIps());
+
+        adminAction(sender, "<red>Permbanning an IP address");
+        msg(sender, "<gray>Permbanned <ip>.", Placeholder.unparsed("ip", ip));
+
+        server().getOnlinePlayers()
+                .stream()
+                .filter(player -> player.getAddress() != null)
+                .filter(player -> FUtil.fuzzyIpMatch(ip, player.getAddress().getAddress().getHostAddress(), 4))
+                .forEach(player -> kickPlayer(player, PermbanList.bakeKickMessage(true)));
+    }
+
+    private void finishUuidLookup(String canonicalName, UUID uuid)
+    {
+        final PermbanList permbans = plugin().services().require(PermbanList.class);
+        final PermBan permban = permbans.getPermban(canonicalName);
+        if (uuid != null && permban != null && !permban.hasUuid())
+        {
+            permban.setUuid(uuid);
+            permbans.addPermban(permban);
+        }
+
+        final Player online = server().getPlayerExact(canonicalName);
+        if (online != null)
+            kickPlayer(online, PermbanList.bakeKickMessage(false));
     }
 
     @Callback
@@ -207,9 +277,8 @@ public class Command_permban extends FCommand
             {
                 adminAction(
                     sender,
-                    "<red>Removing <count> permban(s) matching IP <target>",
-                    Formatter.number("count", removed.size()),
-                    Placeholder.unparsed("target", target)
+                    "<red>Removing <count> permban(s) by IP",
+                    Formatter.number("count", removed.size())
                 );
                 msg(
                     sender,
@@ -233,17 +302,30 @@ public class Command_permban extends FCommand
         }
     }
 
+    private void recordHistory(CommandSender sender, UUID uuid, String name, String reason, Collection<String> ips)
+    {
+        plugin().database().recordPunishmentAsync(new PunishmentHistoryEntry(
+                    0L,
+                    uuid == null ? null : uuid.toString(),
+                    name,
+                    sender instanceof Player player ? player.getUniqueId().toString() : null,
+                    sender.getName(),
+                    "PERMBAN",
+                    reason,
+                    System.currentTimeMillis(),
+                    null,
+                    "manual-permban",
+                    ips.stream()
+                       .filter(ip -> !ip.contains("*"))
+                       .toList(),
+                    null,
+                    null));
+    }
+
     private void requireLocalConsole(CommandSender sender)
     {
         if (RemoteDispatchContext.isActive() || !sender.getName().equalsIgnoreCase("CONSOLE"))
             throw new CommandFailException("This command can only be used from the server panel console.");
-    }
-
-    private String permbanKickMessage()
-    {
-        return "<red>Your username is permanently banned from this server.\n"
-            + "Release procedures are available at\n"
-            + "<gold>" + ConfigEntry.SERVER_PERMBAN_URL.getString();
     }
 
     private static boolean isValidIpOrRange(String ip)

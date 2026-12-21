@@ -15,7 +15,7 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
@@ -48,7 +48,7 @@ public class ChatReaction extends FreedomService
 
     private final AtomicReference<String> activePhrase = new AtomicReference<>(null);
 
-    public ChatReaction(FreedomAPI plugin)
+    public ChatReaction(FreedomPlugin plugin)
     {
         super(plugin);
     }

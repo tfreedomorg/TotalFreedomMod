@@ -9,7 +9,6 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
@@ -18,7 +17,7 @@ import me.totalfreedom.api.cmd.annotation.Permission;
 
 @Command(name = "gcmd", description = "Send a command as someone else.", usage = "/gcmd <player> <command>")
 @Permission(permission = "tfm.admin.gcmd")
-public class Command_gcmd extends FCommand
+public class Command_gcmd extends TFCommand
 {
     @Completer(value = "", position = 1, scope = Completer.Scope.ARGUMENT_TO_WORD)
     public List<String> completeCommand(CommandSender sender, String partial)

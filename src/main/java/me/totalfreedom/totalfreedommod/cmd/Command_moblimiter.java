@@ -10,14 +10,13 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 @Permission(permission = "tfm.server.moblimiter")
 @Command(name = "moblimiter", description = "Control mob and entity spawn limits.",
         usage = "/<command> [on | off | limit <count> | allow <mob> | block <mob> | global <entity> <count> | chunk <entity> <count> | clearglobal <entity> | clearchunk <entity>]")
-public class Command_moblimiter extends FCommand
+public class Command_moblimiter extends TFCommand
 {
     @Callback
     public void showStatus(CommandSender sender)

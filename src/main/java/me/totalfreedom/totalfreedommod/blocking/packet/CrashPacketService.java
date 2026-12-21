@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.blocking.packet;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -29,7 +29,7 @@ public class CrashPacketService extends FreedomService
     private MovementGuard movementGuard;
     private volatile boolean stopped;
 
-    public CrashPacketService(FreedomAPI plugin)
+    public CrashPacketService(FreedomPlugin plugin)
     {
         super(plugin);
     }

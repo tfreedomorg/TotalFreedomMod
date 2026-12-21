@@ -11,7 +11,6 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
 import me.totalfreedom.api.cmd.annotation.*;
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.totalfreedommod.lockup.LockupEntry;
 import me.totalfreedom.totalfreedommod.lockup.LockupManager;
 
@@ -19,7 +18,7 @@ import me.totalfreedom.totalfreedommod.lockup.LockupManager;
     description = "Mute, blind, freeze, and block commands for a player and everyone on its address for 24 hours.",
     usage = "/lockup <<player> | off <ip | player> | list | all | purge>")
 @Permission(permission = "tfm.admin.lockup")
-public class Command_lockup extends FCommand
+public class Command_lockup extends TFCommand
 {
     @Callback
     @Subcommand("list")

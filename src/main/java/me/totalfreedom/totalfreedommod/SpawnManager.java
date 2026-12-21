@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-import me.totalfreedom.api.FreedomAPI;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -16,7 +15,7 @@ import me.totalfreedom.totalfreedommod.util.FLog;
 
 public class SpawnManager extends FreedomService
 {
-    public SpawnManager(FreedomAPI plugin)
+    public SpawnManager(FreedomPlugin plugin)
     {
         super(plugin);
     }

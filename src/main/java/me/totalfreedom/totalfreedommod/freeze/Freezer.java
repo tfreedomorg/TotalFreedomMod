@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.freeze;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -16,7 +16,7 @@ public class Freezer extends FreedomService
 
     private boolean globalFreeze = false;
 
-    public Freezer(FreedomAPI plugin)
+    public Freezer(FreedomPlugin plugin)
     {
         super(plugin);
     }

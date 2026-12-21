@@ -11,7 +11,7 @@ import org.bukkit.Bukkit;
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchSession;
@@ -41,9 +41,9 @@ import org.jline.terminal.impl.ExternalTerminal;
 public class SshConsoleShellFactory implements ShellFactory
 {
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
-    public SshConsoleShellFactory(FreedomAPI plugin)
+    public SshConsoleShellFactory(FreedomPlugin plugin)
     {
         this.plugin = plugin;
     }
@@ -60,7 +60,7 @@ public class SshConsoleShellFactory implements ShellFactory
     public static class SshConsoleShell implements Command, Runnable
     {
 
-        private final FreedomAPI plugin;
+        private final FreedomPlugin plugin;
 
         private InputStream in;
         private OutputStream out;
@@ -74,7 +74,7 @@ public class SshConsoleShellFactory implements ShellFactory
         private RemoteDispatchSession sshSession;
         private Executor mainExecutor;
 
-        public SshConsoleShell(FreedomAPI plugin)
+        public SshConsoleShell(FreedomPlugin plugin)
         {
             this.plugin = plugin;
         }

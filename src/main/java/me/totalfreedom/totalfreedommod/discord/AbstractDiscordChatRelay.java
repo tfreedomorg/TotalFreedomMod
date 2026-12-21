@@ -32,8 +32,8 @@ import discord4j.rest.util.AllowedMentions;
 import discord4j.rest.util.Color;
 import reactor.core.publisher.Mono;
 
-import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.totalfreedommod.util.AdventureUtil;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.ChatMentionUtil;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
@@ -85,10 +85,10 @@ public abstract class AbstractDiscordChatRelay
     private final Optional<String> channelFormat;
     private final Optional<String> chatFormat;
     private final Consumer<Component> chatAction;
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
 
-    public AbstractDiscordChatRelay(Supplier<Optional<Snowflake>> channelSupplier, String channelFormat, String chatFormat, Consumer<Component> chatAction, FreedomAPI plugin, DiscordBridge bridge)
+    public AbstractDiscordChatRelay(Supplier<Optional<Snowflake>> channelSupplier, String channelFormat, String chatFormat, Consumer<Component> chatAction, FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.channelSupplier = channelSupplier;
         this.channelFormat = configured(channelFormat);
@@ -346,7 +346,7 @@ public abstract class AbstractDiscordChatRelay
 
         for (final Attachment attachment : attachments)
         {
-            if (!AdventureUtil.componentToPlainText(result).isBlank())
+            if (!MessageUtils.toPlainText(result).isBlank())
                 result = result.append(Component.space());
 
             result = result.append(maskedLink(attachment.getUrl(), true));
@@ -480,7 +480,7 @@ public abstract class AbstractDiscordChatRelay
 
         Component component = Component.text()
                 .style(state.style())
-                .append(AdventureUtil.format(literal))
+                .append(MessageUtils.format(literal))
                 .build();
 
         state.consume(literal);

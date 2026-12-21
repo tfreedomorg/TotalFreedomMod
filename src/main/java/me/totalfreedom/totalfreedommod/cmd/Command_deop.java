@@ -5,12 +5,11 @@ import org.bukkit.command.CommandSender;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.annotation.*;
 
 @Command(name = "deop", description = "Deop a player.", usage = "/deop <player>")
 @Permission(permission = "tfm.admin.deop")
-public class Command_deop extends FCommand
+public class Command_deop extends TFCommand
 {
     @Callback
     public void deop(CommandSender sender, OfflinePlayer player)
@@ -23,7 +22,7 @@ public class Command_deop extends FCommand
 
         if (player.isOnline())
         {
-            msg(player.getPlayer(), "<yellow>You are no longer op!");
+            msg(player.getPlayer(), YOU_ARE_NOT_OP);
         }
     }
 }

@@ -6,7 +6,7 @@ import java.util.concurrent.ExecutionException;
 
 import org.bukkit.Bukkit;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
 import org.jline.reader.Candidate;
@@ -19,9 +19,9 @@ import org.jline.reader.ParsedLine;
  */
 public class SshCommandCompleter implements Completer {
 
-    private final FreedomAPI plugin;
+    private final FreedomPlugin plugin;
 
-    public SshCommandCompleter(FreedomAPI plugin) {
+    public SshCommandCompleter(FreedomPlugin plugin) {
         this.plugin = plugin;
     }
 

@@ -13,14 +13,13 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
 @Permission(source = SourceType.BOTH, permission = "tfm.admin.premium")
 @Command(name = "premium", description = "Validates if a given account is premium.", usage = "/premium <player>", aliases = "prem")
-public class Command_premium extends FCommand
+public class Command_premium extends TFCommand
 {
 
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()

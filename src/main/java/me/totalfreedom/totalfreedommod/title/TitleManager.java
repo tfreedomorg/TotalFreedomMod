@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.title;
 
-import me.totalfreedom.api.FreedomAPI;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.title.ITitle;
 import me.totalfreedom.api.title.ITitleManager;
 
@@ -32,6 +32,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PersistenceQueue;
 import me.totalfreedom.totalfreedommod.sql.adapter.TitleRepository;
 import me.totalfreedom.totalfreedommod.tablist.TabList;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.*;
 
 import com.google.common.collect.Maps;
@@ -68,7 +69,7 @@ public class TitleManager extends FreedomService implements ITitleManager
 
     private boolean usingSql = false;
 
-    public TitleManager(FreedomAPI plugin)
+    public TitleManager(FreedomPlugin plugin)
     {
         super(plugin);
     }
@@ -299,7 +300,7 @@ public class TitleManager extends FreedomService implements ITitleManager
         if (display != null)
         {
             plugin.players().getData(player)
-                     .setTag(AdventureUtil.componentToLegacySection(display.getColoredTag()));
+                     .setTag(MessageUtils.componentToLegacySection(display.getColoredTag()));
         }
 
         plugin.services().get(TabList.class).ifPresent(tabList -> tabList.refresh(player));

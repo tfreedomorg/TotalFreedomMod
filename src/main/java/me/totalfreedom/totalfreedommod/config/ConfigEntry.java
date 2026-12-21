@@ -6,8 +6,7 @@ import java.util.List;
 
 import org.bukkit.configuration.ConfigurationSection;
 
-import me.totalfreedom.api.config.IMainConfig;
-import me.totalfreedom.api.PluginProvider;
+import me.totalfreedom.totalfreedommod.PluginProvider;
 
 public enum ConfigEntry
 {
@@ -37,11 +36,8 @@ public enum ConfigEntry
     MOB_LIMITER_GLOBAL_LIMITS(List.class, "moblimiter.global_limits"),
     MOB_LIMITER_CHUNK_LIMITS(List.class, "moblimiter.chunk_limits"),
     //
-    HTTPD_ENABLED(Boolean.class, "httpd.enabled"),
-    HTTPD_PORT(Integer.class, "httpd.port"),
-    HTTPD_PUBLIC_FOLDER(String.class, "httpd.public_folder"),
-    HTTPD_SCHEM_FOLDER(String.class, "httpd.schem_folder"),
-    HTTPD_TRUSTED_PROXIES(List.class, "httpd.trusted_proxies"),
+    BLOCK_BLOCKER_ENABLED(Boolean.class, "blockblocker.enabled"),
+    BLOCK_BLOCKER_DISABLED_BLOCKS(List.class, "blockblocker.disabled"),
     //
     SSH_ENABLED(Boolean.class, "ssh.enabled"),
     SSH_PORT(Integer.class, "ssh.port"),
@@ -61,6 +57,7 @@ public enum ConfigEntry
     DISCORD_PUBLIC_CHANNEL_ID(String.class, "discord.public_channel_id"),
     DISCORD_ADMINCHAT_CHANNEL_ID(String.class, "discord.adminchat_channel_id"),
     DISCORD_CONSOLE_CHANNEL_ID(String.class, "discord.console_channel_id"),
+    DISCORD_REPORTS_CHANNEL_ID(String.class, "discord.reports_channel_id"),
     DISCORD_CHAT_FORMAT(String.class, "discord.chat_format"),
     DISCORD_CHANNEL_FORMAT(String.class, "discord.channel_format"),
     DISCORD_ADMINCHAT_FORMAT(String.class, "discord.adminchat_format"),
@@ -100,7 +97,6 @@ public enum ConfigEntry
     BLOCK_SPECTATOR_TELEPORT(Boolean.class, "block_spectator_teleport"),
     //
     LANDMINES_ENABLED(Boolean.class, "landmines_enabled"),
-    TOSSMOB_ENABLED(Boolean.class, "tossmob_enabled"),
     MP44_ENABLED(Boolean.class, "mp44_enabled"),
     JUMPPAD_MODE(String.class, "jumppad.mode"),
     //
@@ -421,7 +417,7 @@ public enum ConfigEntry
         return getConfig().get(this, ConfigurationSection.class);
     }
 
-    private IMainConfig getConfig()
+    private MainConfig getConfig()
     {
         return PluginProvider.get().config();
     }

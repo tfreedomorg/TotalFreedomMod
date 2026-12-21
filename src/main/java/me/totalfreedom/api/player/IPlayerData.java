@@ -41,6 +41,16 @@ public interface IPlayerData extends ConfigLoadable, Validatable
     Optional<String> getRankId();
 
     /**
+     * @return whether this player holds a staff rank on record, active or not.
+     */
+    boolean isStaff();
+
+    /**
+     * @return whether this player holds a staff rank that currently applies.
+     */
+    boolean isActiveStaff();
+
+    /**
      * @return the linked Discord user id, if any.
      */
     Optional<String> getDiscordId();

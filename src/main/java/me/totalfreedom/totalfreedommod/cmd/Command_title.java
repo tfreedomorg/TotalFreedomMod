@@ -10,7 +10,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.api.cmd.FCommand;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.api.title.ITitle;
@@ -32,7 +31,7 @@ import me.totalfreedom.totalfreedommod.title.TitleManager;
         aliases = {"titles"}
 )
 @Permission(permission = "tfm.player.titles")
-public class Command_title extends FCommand
+public class Command_title extends TFCommand
 {
 
     private static final String MANAGE_TITLES = "tfm.manage.titles";
