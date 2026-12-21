@@ -1,17 +1,18 @@
 package me.totalfreedom.api.vanish;
 
 import java.util.List;
-import java.util.UUID;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.server.ServerListPingEvent;
 
+/**
+ * Vanish state as TFM reads it. The real one comes from another plugin, which registers it with
+ * Bukkit's ServicesManager; until one does, nobody is vanished.
+ */
 public interface IVanishService
 {
     boolean isVanished(Player player);
-
-    boolean isVanished(UUID uuid);
 
     /**
      * Whether {@code viewer} is allowed to know {@code target} is online. Console and other
@@ -20,12 +21,6 @@ public interface IVanishService
     boolean canSee(CommandSender viewer, Player target);
 
     List<Player> visiblePlayersFor(CommandSender viewer);
-
-    void vanish(Player player);
-
-    void unvanish(Player player);
-
-    boolean toggle(Player player);
 
     /**
      * Removes vanished players from the server list ping sample and count.

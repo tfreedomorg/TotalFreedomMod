@@ -1,6 +1,7 @@
 package me.totalfreedom.totalfreedommod;
 
 import java.io.InputStream;
+import java.util.Optional;
 import java.util.Properties;
 
 import me.totalfreedom.api.BuildInfo;
@@ -49,7 +50,7 @@ import me.totalfreedom.totalfreedommod.ssh.SshDaemon;
 import me.totalfreedom.totalfreedommod.tablist.TabList;
 import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
-import me.totalfreedom.totalfreedommod.vanish.VanishService;
+import me.totalfreedom.totalfreedommod.vanish.NoVanishService;
 import me.totalfreedom.totalfreedommod.world.GenerationService;
 import me.totalfreedom.totalfreedommod.world.WorldManager;
 
@@ -64,6 +65,7 @@ public class FreedomAggregate
     private final TotalFreedomMod plugin;
     private final ServiceManager services;
     private final ServiceManager bridges;
+    private final IVanishService noVanish;
 
     private BuildInfo buildInfo;
     private MainConfig config;
@@ -74,6 +76,7 @@ public class FreedomAggregate
         this.plugin = plugin;
         this.services = new ServiceManager(plugin);
         this.bridges = new ServiceManager(plugin);
+        this.noVanish = new NoVanishService(plugin.getServer());
     }
 
     /**
@@ -185,9 +188,8 @@ public class FreedomAggregate
         // Discord
         services.register(DiscordBridge.class, DiscordBridge::new);
 
-        // Vanish
+        // Tab list
         services.register(TabList.class, TabList::new);
-        services.register(VanishService.class, VanishService::new); // must register after jlm; see VanishService#onPlayerQuit
 
         // Start All Services
         services.start();
@@ -282,7 +284,8 @@ public class FreedomAggregate
 
     public IVanishService vanish()
     {
-        return services.require(VanishService.class);
+        return Optional.ofNullable(plugin.getServer().getServicesManager().load(IVanishService.class))
+                       .orElse(noVanish);
     }
 
     public IItemValidator itemValidator()
