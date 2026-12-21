@@ -1333,9 +1333,9 @@ public class RankManager extends FreedomService implements IRankManager
         {
             final Displayable display = getDisplay(player);
             Component loginMsg = formatLoginMessage(player);
-            FUtil.bcastMsg(loginMsg);
-            if (plugin.services().require(DiscordBridge.class) != null)
+            if (!plugin.vanish().isVanished(player))
             {
+                FUtil.bcastMsg(loginMsg);
                 plugin.services().require(DiscordBridge.class).relayLoginMessage(loginMsg);
             }
 

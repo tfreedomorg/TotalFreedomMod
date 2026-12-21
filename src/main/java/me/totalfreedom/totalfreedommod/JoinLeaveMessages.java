@@ -36,7 +36,8 @@ public class JoinLeaveMessages extends FreedomService
     {
         final Player player = event.getPlayer();
         event.joinMessage(null);
-        broadcast(player, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString());
+        if (!plugin.vanish().isVanished(player))
+            broadcast(player, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -44,7 +45,8 @@ public class JoinLeaveMessages extends FreedomService
     {
         final Player player = event.getPlayer();
         event.quitMessage(null);
-        broadcast(player, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString());
+        if (!plugin.vanish().isVanished(player))
+            broadcast(player, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString());
     }
 
     /**
@@ -70,11 +72,6 @@ public class JoinLeaveMessages extends FreedomService
         for (final Player viewer : server.getOnlinePlayers())
         {
             final boolean isSubject = viewer.getUniqueId().equals(subject.getUniqueId());
-            if (!isSubject && !plugin.vanish().canSee(viewer, subject))
-            {
-                continue;
-            }
-
             if (isSubject || subjectIsAdmin || plugin.players().getData(viewer).isJoinLeaveMessagesEnabled())
             {
                 FUtil.playerMsg(viewer, message);
