@@ -1,8 +1,13 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.Component;
@@ -219,9 +224,10 @@ public class Command_report extends TFCommand
                 }));
 
                 msg(sender,
-                        "<green><hover:show_text:'<yellow>Mark this report as handled'><check></hover></green><gold><red><target></red> reported by <red><reporter></red> - \"<reason>\" • Opened</gold> <red><opened></red> ",
+                        "<green><hover:show_text:'<yellow>Mark this report as handled'><check></hover></green><gold><red><target></red> reported by <red><reporter></red><teleport> - \"<reason>\" • Opened</gold> <red><opened></red> ",
                         Placeholder.unparsed("opened", report.openedDate()),
                         Placeholder.component("check", check),
+                        Placeholder.component("teleport", teleportLink(sender, report.location())),
                         Placeholder.unparsed("target", report.target()),
                         Placeholder.unparsed("reporter", report.reporter()),
                         Placeholder.unparsed("reason", report.reason()));
@@ -233,6 +239,73 @@ public class Command_report extends TFCommand
             if (sender.isOnline())
                 msg(sender, "<red>Could not load open reports.");
         }, 0L));
+    }
+
+    private record ReportLocation(String world, int x, int y, int z)
+    {
+        private static final Pattern FORMAT = Pattern.compile(
+                "(?:Last known: )?(.+) \\(X: (-?[0-9]+), Y: (-?[0-9]+), Z: (-?[0-9]+)\\)");
+
+        private static Optional<ReportLocation> parse(String value)
+        {
+            final Matcher match = FORMAT.matcher(value);
+            if (!match.matches())
+                return Optional.empty();
+
+            try
+            {
+                return Optional.of(new ReportLocation(match.group(1), Integer.parseInt(match.group(2)),
+                        Integer.parseInt(match.group(3)), Integer.parseInt(match.group(4))));
+            }
+            catch (NumberFormatException ex)
+            {
+                return Optional.empty();
+            }
+        }
+    }
+
+    private Component teleportLink(Player sender, String location)
+    {
+        return ReportLocation.parse(location)
+                .<Component>map(destination -> Component.space().append(
+                        Component.text("(click to teleport)", NamedTextColor.YELLOW)
+                                .hoverEvent(HoverEvent.showText(Component.text(location, NamedTextColor.GRAY)))
+                                .clickEvent(ClickEvent.callback(audience ->
+                                {
+                                    if (audience.equals(sender))
+                                        sync(() -> teleportToReport(sender, destination), 0L);
+                                }))))
+                .orElseGet(Component::empty);
+    }
+
+    private void teleportToReport(Player sender, ReportLocation destination)
+    {
+        final World world = server().getWorld(destination.world());
+        if (world == null)
+        {
+            msg(sender, "<red>The reported world is not loaded.");
+            return;
+        }
+
+        final Location current = sender.getLocation().clone();
+        final Location target = new Location(world, destination.x() + 0.5, destination.y(),
+                destination.z() + 0.5, current.getYaw(), current.getPitch());
+        if (destination.y() < world.getMinHeight() || destination.y() >= world.getMaxHeight()
+                || !world.getWorldBorder().isInside(target))
+        {
+            msg(sender, "<red>The reported location is outside the world bounds.");
+            return;
+        }
+
+        sender.teleportAsync(target).whenComplete((success, failure) ->
+        {
+            if (failure != null || !Boolean.TRUE.equals(success))
+                sync(() ->
+                {
+                    if (sender.isOnline())
+                        msg(sender, "<red>Could not teleport to the reported location.");
+                }, 0L);
+        });
     }
 
     private void sendNavigation(Player sender, String playerName, int page, int totalPages)

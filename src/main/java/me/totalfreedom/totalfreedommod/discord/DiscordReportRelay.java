@@ -184,7 +184,7 @@ public final class DiscordReportRelay
         }
     }
 
-    public record OpenReport(Snowflake channelId, Snowflake messageId, String target, String reporter, String reason, Instant openedAt)
+    public record OpenReport(Snowflake channelId, Snowflake messageId, String target, String reporter, String reason, Instant openedAt, String location)
     {
         private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneId.systemDefault());
 
@@ -198,7 +198,7 @@ public final class DiscordReportRelay
             final Embed embed = message.getEmbeds().getFirst();
             return new OpenReport(message.getChannelId(), message.getId(), field(embed, TARGET),
                     field(embed, "Reporter"), field(embed, "Reason"),
-                    embed.getTimestamp().orElseGet(message::getTimestamp));
+                    embed.getTimestamp().orElseGet(message::getTimestamp), field(embed, "Location"));
         }
 
         private static String field(Embed embed, String name)
