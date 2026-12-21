@@ -9,16 +9,19 @@ import java.util.stream.Stream;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
+import me.totalfreedom.totalfreedommod.TotalFreedomMod;
 import me.totalfreedom.totalfreedommod.banning.PermBan;
 import me.totalfreedom.totalfreedommod.cmd.internal.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PunishmentHistoryEntry;
+import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "permban", description = "Manage permanently banned players and IPs.", usage = "/permban <add <name> [ip...] | remove <name|ip> | reload>")
@@ -103,10 +106,28 @@ public class Command_permban extends FCommand
 
         if (online == null)
         {
+            msg(sender, "<gray>Looking up UUID for <name>...",
+                    Placeholder.unparsed("name", canonicalName));
+            finishAdd(sender, canonicalName, ips, null, null);
+
+            final TotalFreedomMod plugin = plugin();
             async(task ->
             {
                 final UUID uuid = FUtil.usernameToUuid(canonicalName);
-                sync(() -> finishAdd(sender, canonicalName, ips, null, uuid), 0L);
+                if (!plugin.isEnabled())
+                    return;
+
+                try
+                {
+                    plugin.getServer().getScheduler().runTask(plugin,
+                            () -> finishUuidLookup(canonicalName, uuid));
+                }
+                catch (IllegalPluginAccessException ex)
+                {
+                    FLog.debug(String.format(
+                            "Could not sync resolved UUID for permban %s; username ban remains saved.",
+                            canonicalName));
+                }
             }, 0L);
             return;
         }
@@ -181,6 +202,20 @@ public class Command_permban extends FCommand
             );
         }
 
+        if (online != null)
+            kickPlayer(online, permbanKickMessage());
+    }
+
+    private void finishUuidLookup(String canonicalName, UUID uuid)
+    {
+        final PermBan permban = plugin().pm.getPermban(canonicalName);
+        if (uuid != null && permban != null && !permban.hasUuid())
+        {
+            permban.setUuid(uuid);
+            plugin().pm.addPermban(permban);
+        }
+
+        final Player online = server().getPlayerExact(canonicalName);
         if (online != null)
             kickPlayer(online, permbanKickMessage());
     }
