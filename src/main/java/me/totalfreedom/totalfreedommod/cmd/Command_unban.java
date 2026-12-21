@@ -43,7 +43,17 @@ public class Command_unban extends FCommand
         final PlayerData data = BanCommandUtil.getData(plugin(), playerName, player);
         final String name = BanCommandUtil.getCanonicalName(playerName, player, data);
         final Set<Ban> bans = BanCommandUtil.findLinkedBans(plugin(), playerName, player, data);
-        final boolean wasBanished = plugin().services().require(BanishManager.class).release(playerName).isPresent();
+        final boolean wasBanished;
+        try
+        {
+            wasBanished = plugin().services().require(BanishManager.class).release(playerName).isPresent();
+        }
+        catch (IllegalStateException ex)
+        {
+            msg(sender, "<red>Could not release banishment: <error>",
+                    Placeholder.unparsed("error", ex.getMessage()));
+            return;
+        }
 
         if (bans.isEmpty() && !wasBanished)
         {

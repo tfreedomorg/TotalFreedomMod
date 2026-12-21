@@ -210,7 +210,7 @@ public class Command_tempban extends FCommand
 
             if (rollback)
             {
-                plugin().bridges().require(CoreProtectBridge.class).rollbackAfterDisconnect(player.getName());
+                plugin().bridges().require(CoreProtectBridge.class).rollback(player.getName());
             }
 
             if (!silent)
