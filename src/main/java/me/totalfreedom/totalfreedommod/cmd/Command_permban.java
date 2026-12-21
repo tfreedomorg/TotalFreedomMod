@@ -12,10 +12,12 @@ import java.util.stream.Stream;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.banning.PermBan;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
@@ -23,6 +25,7 @@ import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PunishmentHistoryEntry;
+import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "permban", description = "Manage permanently banned players and IPs.", usage = "/permban <add <name> [ip...] | ip <ip> [reason] | remove <name|ip> | reload>")
@@ -105,8 +108,37 @@ public class Command_permban extends TFCommand
                 msg(sender, "<red>Ignoring invalid IP/range: <ip>", Placeholder.unparsed("ip", ip));
         }
 
-        UUID uuid = online != null ? online.getUniqueId() : FUtil.usernameToUuid(canonicalName);
+        if (online == null)
+        {
+            msg(sender, "<gray>Looking up UUID for <name>...",
+                    Placeholder.unparsed("name", canonicalName));
+            finishAdd(sender, canonicalName, ips, null, null);
 
+            final FreedomPlugin plugin = plugin();
+            async(task ->
+            {
+                final UUID uuid = FUtil.usernameToUuid(canonicalName);
+                if (!plugin.isEnabled())
+                    return;
+
+                try
+                {
+                    plugin.getServer().getScheduler().runTask(plugin,
+                            () -> finishUuidLookup(canonicalName, uuid));
+                }
+                catch (IllegalPluginAccessException ex)
+                {
+                    FLog.debug("Could not sync resolved UUID for permban {}; username ban remains saved.", canonicalName);
+                }
+            }, 0L);
+            return;
+        }
+
+        finishAdd(sender, canonicalName, ips, online, online.getUniqueId());
+    }
+
+    private void finishAdd(CommandSender sender, String canonicalName, Set<String> ips, Player online, UUID uuid)
+    {
         PermBan permban = plugin().services().require(PermbanList.class).getPermban(canonicalName);
 
         final boolean existed = permban != null;
@@ -200,6 +232,21 @@ public class Command_permban extends TFCommand
                 .filter(player -> player.getAddress() != null)
                 .filter(player -> FUtil.fuzzyIpMatch(ip, player.getAddress().getAddress().getHostAddress(), 4))
                 .forEach(player -> kickPlayer(player, PermbanList.bakeKickMessage(true)));
+    }
+
+    private void finishUuidLookup(String canonicalName, UUID uuid)
+    {
+        final PermbanList permbans = plugin().services().require(PermbanList.class);
+        final PermBan permban = permbans.getPermban(canonicalName);
+        if (uuid != null && permban != null && !permban.hasUuid())
+        {
+            permban.setUuid(uuid);
+            permbans.addPermban(permban);
+        }
+
+        final Player online = server().getPlayerExact(canonicalName);
+        if (online != null)
+            kickPlayer(online, PermbanList.bakeKickMessage(false));
     }
 
     @Callback
