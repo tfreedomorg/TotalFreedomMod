@@ -20,7 +20,7 @@ import me.totalfreedom.totalfreedommod.util.FSync;
 public class Muter extends FreedomService
 {
 
-    public static final List<String> MUTE_COMMANDS = List.of("say", "me", "msg", "tell", "reply", "mail", ",");
+    public static final List<String> MUTE_COMMANDS = List.of("say", "me", "msg", "tell", "reply", "r", "mail", ",");
 
     public Muter(FreedomPlugin plugin)
     {
