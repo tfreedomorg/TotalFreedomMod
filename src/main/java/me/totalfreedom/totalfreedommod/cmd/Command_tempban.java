@@ -117,9 +117,16 @@ public class Command_tempban extends TFCommand
         final Player player = server().getPlayer(name);
         final PlayerData data = BanCommandUtil.getData(plugin(), name, player);
         final String canonicalName = BanCommandUtil.getCanonicalName(name, player, data);
+        final long pendingDurationMillis = expiry.getTime() - System.currentTimeMillis();
 
         if (isProtectedAdminByName(sender, canonicalName))
             return;
+
+        if (player == null && pendingDurationMillis <= 0)
+        {
+            msg(sender, "<red>The duration must be greater than zero.");
+            return;
+        }
 
         if (!kickBan && player != null)
         {
@@ -136,6 +143,8 @@ public class Command_tempban extends TFCommand
         final Ban ban = (player == null && data == null)
                 ? Ban.forPlayerName(canonicalName, sender, expiry, reason)
                 : BanCommandUtil.createFullBan(canonicalName, BanCommandUtil.getIps(player, data), sender, expiry, reason);
+        if (player == null)
+            ban.deferExpiry(pendingDurationMillis);
 
         if (!plugin().bans().addBan(ban.issuedByStaff()))
         {
@@ -145,7 +154,9 @@ public class Command_tempban extends TFCommand
 
         if (!silent)
         {
-            adminAction(sender, "<red>Temporarily banning <player> until <until><include_reason:\" - Reason: <yellow><reason>\":\"\">",
+            adminAction(sender, player == null
+                            ? "<red>Temporarily banning <player>. They're offline, so the ban will take effect on their next login.<include_reason:\" - Reason: <yellow><reason>\":\"\">"
+                            : "<red>Temporarily banning <player> until <until><include_reason:\" - Reason: <yellow><reason>\":\"\">",
                         Placeholder.unparsed("player", canonicalName),
                         Placeholder.unparsed("until", dateFormat.format(expiry)),
                         Formatter.booleanChoice("include_reason", reason != null && !reason.isEmpty()),
@@ -153,7 +164,7 @@ public class Command_tempban extends TFCommand
                     );
             plugin().services()
 					.require(DiscordBridge.class)
-					.sendTBanMessage(sender.getName(), canonicalName, reason, expiry);
+					.sendTBanMessage(sender.getName(), canonicalName, reason, expiry, player == null);
         }
 
         if (rollback)
@@ -165,18 +176,21 @@ public class Command_tempban extends TFCommand
             plugin().players().saveData(data);
         }
 
-        final List<String> ips = ban.getIps();
-        server().getOnlinePlayers()
-                .stream()
-                .filter(suspect -> suspect.equals(player)
-                        || (suspect.getAddress() != null && ips.contains(Objects.requireNonNull(suspect.getAddress()).getAddress().getHostAddress())))
-                .forEach(target ->
-                {
-                    if (!silent)
-                        smitePlayer(target);
+        if (player != null)
+        {
+            final List<String> ips = ban.getIps();
+            server().getOnlinePlayers()
+                    .stream()
+                    .filter(suspect -> suspect.equals(player)
+                            || (suspect.getAddress() != null && ips.contains(Objects.requireNonNull(suspect.getAddress()).getAddress().getHostAddress())))
+                    .forEach(target ->
+                    {
+                        if (!silent)
+                            smitePlayer(target);
 
-                    kickPlayer(target, ban.bakeKickMessage());
-                });
+                        kickPlayer(target, ban.bakeKickMessage());
+                    });
+        }
     }
 
     private void banish(CommandSender sender, Player player, String targetName, Date expiry,
@@ -225,7 +239,7 @@ public class Command_tempban extends TFCommand
                         Placeholder.unparsed("reason", reason == null ? "" : reason));
                 plugin().services()
                         .require(DiscordBridge.class)
-                        .sendTBanMessage(sender.getName(), targetName, reason, expiry);
+                        .sendTBanMessage(sender.getName(), targetName, reason, expiry, false);
             }
 
             affected.forEach(affectedPlayer -> msg(affectedPlayer,

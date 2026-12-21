@@ -6,6 +6,7 @@ import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 
 import me.totalfreedom.totalfreedommod.bridge.CoreProtectBridge;
 
+import java.util.Date;
 import java.util.List;
 
 import org.bukkit.GameMode;
@@ -73,7 +74,10 @@ public class Command_ban extends TFCommand
         }
 
         List<String> ips = BanCommandUtil.getIps(player, data);
-        Ban ban = BanCommandUtil.createFullBan(name, ips, sender, FUtil.parseDateOffset("24h"), reason);
+        final Date expiry = FUtil.parseDateOffset("24h");
+        final Ban ban = BanCommandUtil.createFullBan(name, ips, sender, expiry, reason);
+        if (player == null)
+            ban.deferExpiry(expiry.getTime() - System.currentTimeMillis());
 
         if (!plugin().bans().addBan(ban.issuedAsGtfo()))
         {
@@ -89,13 +93,15 @@ public class Command_ban extends TFCommand
 
         if (!silent)
         {
-            adminAction(sender, "<red>Banning <player><include_reason:\" - Reason: <yellow><reason>\":\"\">",
+            adminAction(sender, player == null
+                            ? "<red>Banning <player>. They're offline, so their 24-hour ban will take effect on their next login.<include_reason:\" - Reason: <yellow><reason>\":\"\">"
+                            : "<red>Banning <player><include_reason:\" - Reason: <yellow><reason>\":\"\">",
                     Placeholder.unparsed("player", name),
                     Formatter.booleanChoice("include_reason", reason != null && !reason.isEmpty()),
                     Placeholder.unparsed("reason", reason != null ? reason : ""));
             plugin().services()
 					.require(DiscordBridge.class)
-					.sendBanMessage(sender.getName(), name, reason);
+					.sendBanMessage(sender.getName(), name, reason, player == null);
 
         }
 
