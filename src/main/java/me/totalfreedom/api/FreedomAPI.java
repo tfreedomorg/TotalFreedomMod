@@ -12,6 +12,7 @@ import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.api.player.IPlayerData;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.api.player.IPlayerList;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.rank.IRankManager;
@@ -72,6 +73,8 @@ public interface FreedomAPI extends Plugin
     IGenerationService generation();
 
     IVanishService vanish();
+
+    IJoinLeaveMessages joinLeaveMessages();
 
     IItemValidator itemValidator();
 

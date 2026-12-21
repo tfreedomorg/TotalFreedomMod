@@ -477,6 +477,11 @@ public class DiscordBridge extends FreedomService
                 .filter(rendered -> !rendered.isBlank())
                 .ifPresent(this::sendToPublicRelay);
     }
+
+    public void sendPlayerStatusMessage(String playerName, ConfigEntry configEntry)
+    {
+        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{player}", playerName)));
+    }
     
     public Optional<DiscordSession> getSession()
     {
@@ -602,11 +607,6 @@ public class DiscordBridge extends FreedomService
                 MessageUtils.unparsed("code", code),
                 Formatter.number("seconds", linkCodeTtlSeconds)
         ));
-    }
-
-    private void sendPlayerStatusMessage(String playerName, ConfigEntry configEntry)
-    {
-        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{player}", playerName)));
     }
 
     private void sendToPublicRelay(final String message)

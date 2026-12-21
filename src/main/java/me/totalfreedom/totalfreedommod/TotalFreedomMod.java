@@ -21,6 +21,7 @@ import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.config.MainConfig;
@@ -198,6 +199,12 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     public IVanishService vanish()
     {
         return aggregate.vanish();
+    }
+
+    @Override
+    public IJoinLeaveMessages joinLeaveMessages()
+    {
+        return aggregate.joinLeaveMessages();
     }
 
     @Override

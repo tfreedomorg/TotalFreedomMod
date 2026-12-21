@@ -11,6 +11,7 @@ import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoManager;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
@@ -286,6 +287,11 @@ public class FreedomAggregate
     {
         return Optional.ofNullable(plugin.getServer().getServicesManager().load(IVanishService.class))
                        .orElse(noVanish);
+    }
+
+    public IJoinLeaveMessages joinLeaveMessages()
+    {
+        return services.require(JoinLeaveMessages.class);
     }
 
     public IItemValidator itemValidator()
