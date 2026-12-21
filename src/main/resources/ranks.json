@@ -111,6 +111,8 @@
       "tfm.admin.protectregion",
       "tfm.admin.punishmenthistory",
       "tfm.admin.purgeall",
+      "tfm.admin.report.handle",
+      "tfm.admin.report.list",
       "tfm.admin.restrictblock",
       "tfm.admin.ro",
       "tfm.admin.saconfig",
