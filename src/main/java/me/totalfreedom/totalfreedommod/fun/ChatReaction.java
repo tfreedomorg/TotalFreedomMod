@@ -1,7 +1,15 @@
 package me.totalfreedom.totalfreedommod.fun;
 
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -11,15 +19,18 @@ import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
+
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 import net.kyori.adventure.bossbar.BossBar;
@@ -29,24 +40,36 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 public class ChatReaction extends FreedomService
 {
-    private static final String CHAR_POOL = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^*";
-    private static final SecureRandom RANDOM = new SecureRandom();
-
+    private static final String LETTER_POOL = "abcdefghijklmnopqrstuvwxyz";
+    private static final String NUMBER_POOL = "0123456789";
+    private static final String SYMBOL_POOL = "!@#$%^*";
+    private static final String CHARACTER_POOL = LETTER_POOL + NUMBER_POOL + SYMBOL_POOL;
+    private static final long MINIMUM_REACTION_NANOS = TimeUnit.SECONDS.toNanos(1);
+    private static final int DEFAULT_MINIMUM_REWARD = 90;
+    private static final int DEFAULT_MAXIMUM_REWARD = 150;
+    private static final int MINIMUM_PHRASE_LENGTH = 3;
     private static final Sound APPEAR_SOUND = Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
     private static final Sound WIN_SOUND = Sound.UI_TOAST_CHALLENGE_COMPLETE;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final Map<UUID, PlayerSettings> playerSettings = new HashMap<>();
+    private final EnumMap<MathDifficulty, RewardRange> mathRewardRanges = new EnumMap<>(MathDifficulty.class);
+    private final AtomicReference<ActiveReaction> activeReaction = new AtomicReference<>(null);
 
     private boolean enabled;
     private long intervalTicks;
     private long answerDurationMillis;
     private int phraseLength;
-    private int rewardAmount;
+    private int minimumReward;
+    private int maximumReward;
+    private String reactionMode;
+    private MathDifficulty configuredMathDifficulty;
+    private ChatReactionType lastReactionType = ChatReactionType.MATH;
 
     private BukkitTask reactionTask;
     private BukkitTask barTask;
     private BossBar bossBar;
     private volatile long roundStartNanos;
-
-    private final AtomicReference<String> activePhrase = new AtomicReference<>(null);
 
     public ChatReaction(FreedomPlugin plugin)
     {
@@ -62,7 +85,33 @@ public class ChatReaction extends FreedomService
         intervalTicks = intervalSeconds * 20L;
         answerDurationMillis = answerSeconds * 1000L;
         phraseLength = ConfigEntry.CHATREACTION_LENGTH.getInteger();
-        rewardAmount = ConfigEntry.CHATREACTION_REWARD.getInteger();
+        minimumReward = ConfigEntry.CHATREACTION_MIN_REWARD.getInteger(DEFAULT_MINIMUM_REWARD);
+        maximumReward = ConfigEntry.CHATREACTION_MAX_REWARD.getInteger(DEFAULT_MAXIMUM_REWARD);
+        reactionMode = ConfigEntry.CHATREACTION_MODE.getString().trim().toLowerCase(Locale.ROOT);
+        configuredMathDifficulty = parseMathDifficulty(ConfigEntry.CHATREACTION_MATH_DIFFICULTY.getString());
+
+        if (phraseLength < MINIMUM_PHRASE_LENGTH)
+        {
+            FLog.warn("Chat reaction phrase length must be at least {}. Using {} characters.",
+                    MINIMUM_PHRASE_LENGTH, MINIMUM_PHRASE_LENGTH);
+            phraseLength = MINIMUM_PHRASE_LENGTH;
+        }
+
+        if (minimumReward < 0 || maximumReward < minimumReward)
+        {
+            FLog.warn("Invalid chat reaction reward range. Using the default range of {} to {} coins.",
+                    DEFAULT_MINIMUM_REWARD, DEFAULT_MAXIMUM_REWARD);
+            minimumReward = DEFAULT_MINIMUM_REWARD;
+            maximumReward = DEFAULT_MAXIMUM_REWARD;
+        }
+
+        if (!List.of("random", "alternating", "typing", "math").contains(reactionMode))
+        {
+            FLog.warn("Invalid chat reaction mode '{}'. Using random mode.", reactionMode);
+            reactionMode = "random";
+        }
+
+        loadMathRewardRanges();
 
         if (!enabled)
             return;
@@ -86,7 +135,39 @@ public class ChatReaction extends FreedomService
             reactionTask = null;
         }
         clearRoundVisuals();
-        activePhrase.set(null);
+        activeReaction.set(null);
+        playerSettings.clear();
+    }
+
+    public boolean toggleSound(Player player)
+    {
+        final PlayerSettings settings = getPlayerSettings(player);
+        settings.soundEnabled = !settings.soundEnabled;
+        return settings.soundEnabled;
+    }
+
+    public boolean toggleTitleBar(Player player)
+    {
+        final PlayerSettings settings = getPlayerSettings(player);
+        settings.titleBarEnabled = !settings.titleBarEnabled;
+
+        if (bossBar != null)
+        {
+            if (settings.titleBarEnabled)
+                player.showBossBar(bossBar);
+            else
+                player.hideBossBar(bossBar);
+        }
+
+        return settings.titleBarEnabled;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerJoin(PlayerJoinEvent event)
+    {
+        final Player player = event.getPlayer();
+        if (bossBar != null && activeReaction.get() != null && getPlayerSettings(player).titleBarEnabled)
+            player.showBossBar(bossBar);
     }
 
     private void startRound()
@@ -96,23 +177,56 @@ public class ChatReaction extends FreedomService
 
         clearRoundVisuals();
 
-        final String phrase = generatePhrase(phraseLength);
-        activePhrase.set(phrase);
-        roundStartNanos = System.nanoTime();
+        final ChatReactionType type = nextReactionType();
+        if (type == ChatReactionType.TYPING)
+            startTypingRound();
+        else
+            startMathRound();
+    }
 
+    private void startTypingRound()
+    {
+        final String phrase = generatePhrase(phraseLength);
         final Component phraseComponent = Component.text(phrase, NamedTextColor.AQUA);
         final Component announcement = MessageUtils.parse(ConfigEntry.CHATREACTION_MESSAGE.getString(),
-            MessageUtils.component("phrase", phraseComponent));
-        Bukkit.getServer().sendMessage(announcement);
-
+                MessageUtils.component("phrase", phraseComponent));
         final Component barTitle = MessageUtils.parse(ConfigEntry.CHATREACTION_BAR_MESSAGE.getString(),
-            MessageUtils.component("phrase", phraseComponent));
+                MessageUtils.component("phrase", phraseComponent));
+
+        beginRound(new ActiveReaction(ChatReactionType.TYPING, phrase, null), announcement, barTitle);
+    }
+
+    private void startMathRound()
+    {
+        final MathQuestion question = generateMathQuestion(selectMathDifficulty());
+        final Component questionComponent = Component.text(question.expression(), NamedTextColor.AQUA);
+        final Component difficultyComponent = Component.text(
+                question.difficulty().displayName(), question.difficulty().color());
+        final Component announcement = MessageUtils.parse(ConfigEntry.CHATREACTION_MATH_MESSAGE.getString(),
+                MessageUtils.component("question", questionComponent),
+                MessageUtils.component("difficulty", difficultyComponent));
+        final Component barTitle = MessageUtils.parse(ConfigEntry.CHATREACTION_MATH_BAR_MESSAGE.getString(),
+                MessageUtils.component("question", questionComponent),
+                MessageUtils.component("difficulty", difficultyComponent));
+
+        beginRound(new ActiveReaction(ChatReactionType.MATH, String.valueOf(question.answer()),
+                question.difficulty()), announcement, barTitle);
+    }
+
+    private void beginRound(ActiveReaction reaction, Component announcement, Component barTitle)
+    {
         bossBar = BossBar.bossBar(barTitle, 1.0f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
+        roundStartNanos = System.nanoTime();
+        activeReaction.set(reaction);
+        Bukkit.getServer().sendMessage(announcement);
 
         server.getOnlinePlayers().forEach(online ->
         {
-            online.showBossBar(bossBar);
-            online.playSound(online.getLocation(), APPEAR_SOUND, 1f, 1f);
+            final PlayerSettings settings = getPlayerSettings(online);
+            if (settings.titleBarEnabled)
+                online.showBossBar(bossBar);
+            if (settings.soundEnabled)
+                online.playSound(online.getLocation(), APPEAR_SOUND, 1f, 1f);
         });
 
         barTask = new BukkitRunnable()
@@ -130,13 +244,13 @@ public class ChatReaction extends FreedomService
         if (bossBar == null)
             return;
 
-        final long elapsedMillis = (System.nanoTime() - roundStartNanos) / 1_000_000L;
+        final long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - roundStartNanos);
         final float progress = Math.max(0f, 1f - ((float) elapsedMillis / answerDurationMillis));
         bossBar.progress(progress);
 
         if (progress <= 0f)
         {
-            final boolean roundExpired = activePhrase.getAndSet(null) != null;
+            final boolean roundExpired = activeReaction.getAndSet(null) != null;
             clearRoundVisuals();
             if (roundExpired)
                 server.sendMessage(MessageUtils.parse(ConfigEntry.CHATREACTION_NO_WIN_MESSAGE.getString()));
@@ -159,53 +273,255 @@ public class ChatReaction extends FreedomService
 
     private static String generatePhrase(int length)
     {
-        return IntStream.range(0, length)
-                .mapToObj(index -> String.valueOf(CHAR_POOL.charAt(RANDOM.nextInt(CHAR_POOL.length()))))
+        final List<Character> characters = new ArrayList<>(length);
+        characters.add(randomCharacter(LETTER_POOL));
+        characters.add(randomCharacter(NUMBER_POOL));
+        characters.add(randomCharacter(SYMBOL_POOL));
+        IntStream.range(MINIMUM_PHRASE_LENGTH, length)
+                .forEach(index -> characters.add(randomCharacter(CHARACTER_POOL)));
+        Collections.shuffle(characters, RANDOM);
+        return characters.stream()
+                .map(String::valueOf)
                 .collect(Collectors.joining());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onAsyncPlayerChat(AsyncChatEvent event)
     {
-        final String phrase = activePhrase.get();
-        if (phrase == null)
+        final ActiveReaction reaction = activeReaction.get();
+        if (reaction == null)
             return;
 
         final String message = PlainTextComponentSerializer.plainText()
                 .serialize(event.message())
                 .trim()
                 .toLowerCase(Locale.ROOT);
-        if (!message.equals(phrase))
+        if (!message.equals(reaction.answer()))
             return;
 
-        if (activePhrase.compareAndSet(phrase, null))
+        final long elapsedNanos = System.nanoTime() - roundStartNanos;
+        if (elapsedNanos < MINIMUM_REACTION_NANOS
+                || elapsedNanos > TimeUnit.MILLISECONDS.toNanos(answerDurationMillis))
+            return;
+
+        if (activeReaction.compareAndSet(reaction, null))
         {
             final Player winner = event.getPlayer();
-            final double elapsedSeconds = (System.nanoTime() - roundStartNanos) / 1_000_000_000.0;
-
             Bukkit.getScheduler().runTask(plugin, () ->
-                    FTask.run("ChatReaction/win", () -> finishRound(winner, elapsedSeconds)));
+                    FTask.run("ChatReaction/win", () -> finishRound(winner, reaction, elapsedNanos)));
         }
     }
 
-    private void finishRound(Player winner, double elapsedSeconds)
+    private void finishRound(Player winner, ActiveReaction reaction, long elapsedNanos)
     {
         clearRoundVisuals();
 
-        server.getOnlinePlayers().forEach(online -> online.playSound(online.getLocation(), WIN_SOUND, 1f, 1f));
+        server.getOnlinePlayers()
+                .stream()
+                .filter(online -> getPlayerSettings(online).soundEnabled)
+                .forEach(online -> online.playSound(online.getLocation(), WIN_SOUND, 1f, 1f));
 
-        if (rewardAmount > 0)
-        {
-            final IEcoPlayer ecoWinner = plugin.economy().getEcoPlayer(winner);
-            ecoWinner.deposit(plugin.bank(), rewardAmount, 0);
-        }
+        final int reward = calculateReward(reaction, elapsedNanos);
+        final IEcoPlayer ecoWinner = plugin.economy().getEcoPlayer(winner);
+        ecoWinner.deposit(plugin.bank(), reward, 0);
 
-        final String time = String.format(Locale.ROOT, "%.2f", elapsedSeconds);
+        final String time = String.format(Locale.ROOT, "%.2f", elapsedNanos / 1_000_000_000.0);
+        final Component difficulty = reaction.difficulty() == null
+                ? Component.empty()
+                : Component.text(reaction.difficulty().displayName(), reaction.difficulty().color());
         final Component winMessage = MessageUtils.parse(ConfigEntry.CHATREACTION_WIN_MESSAGE.getString(),
                 MessageUtils.component("player", Component.text(winner.getName(), NamedTextColor.AQUA)),
                 MessageUtils.component("time", Component.text(time, NamedTextColor.AQUA)),
-                MessageUtils.component("reward", Component.text(String.valueOf(rewardAmount), NamedTextColor.AQUA)));
+                MessageUtils.component("reward", Component.text(String.valueOf(reward), NamedTextColor.AQUA)),
+                MessageUtils.component("type", Component.text(reaction.type().name().toLowerCase(Locale.ROOT), NamedTextColor.AQUA)),
+                MessageUtils.component("difficulty", difficulty));
         Bukkit.getServer().sendMessage(winMessage);
+    }
+
+    private int calculateReward(ActiveReaction reaction, long elapsedNanos)
+    {
+        final RewardRange rewardRange = reaction.type() == ChatReactionType.TYPING
+                ? new RewardRange(minimumReward, maximumReward)
+                : mathRewardRanges.get(reaction.difficulty());
+        return calculateReward(elapsedNanos, rewardRange);
+    }
+
+    private int calculateReward(long elapsedNanos, RewardRange rewardRange)
+    {
+        final long roundDurationNanos = TimeUnit.MILLISECONDS.toNanos(answerDurationMillis);
+        if (roundDurationNanos <= MINIMUM_REACTION_NANOS || rewardRange.maximum() == rewardRange.minimum())
+            return rewardRange.maximum();
+
+        final double progress = (double) (elapsedNanos - MINIMUM_REACTION_NANOS)
+                / (roundDurationNanos - MINIMUM_REACTION_NANOS);
+        final double clampedProgress = Math.max(0.0, Math.min(1.0, progress));
+        return (int) Math.round(rewardRange.maximum()
+                - (rewardRange.maximum() - rewardRange.minimum()) * clampedProgress);
+    }
+
+    private void loadMathRewardRanges()
+    {
+        final RewardRange easy = new RewardRange(
+                ConfigEntry.CHATREACTION_MATH_EASY_MIN_REWARD.getInteger(90),
+                ConfigEntry.CHATREACTION_MATH_EASY_MAX_REWARD.getInteger(119));
+        final RewardRange medium = new RewardRange(
+                ConfigEntry.CHATREACTION_MATH_MEDIUM_MIN_REWARD.getInteger(120),
+                ConfigEntry.CHATREACTION_MATH_MEDIUM_MAX_REWARD.getInteger(149));
+        final RewardRange hard = new RewardRange(
+                ConfigEntry.CHATREACTION_MATH_HARD_MIN_REWARD.getInteger(150),
+                ConfigEntry.CHATREACTION_MATH_HARD_MAX_REWARD.getInteger(180));
+
+        if (!easy.isValid() || !medium.isValid() || !hard.isValid()
+                || easy.maximum() >= medium.minimum() || medium.maximum() >= hard.minimum())
+        {
+            FLog.warn("Invalid chat reaction math rewards. Using default difficulty reward ranges.");
+            mathRewardRanges.put(MathDifficulty.EASY, new RewardRange(90, 119));
+            mathRewardRanges.put(MathDifficulty.MEDIUM, new RewardRange(120, 149));
+            mathRewardRanges.put(MathDifficulty.HARD, new RewardRange(150, 180));
+            return;
+        }
+
+        mathRewardRanges.put(MathDifficulty.EASY, easy);
+        mathRewardRanges.put(MathDifficulty.MEDIUM, medium);
+        mathRewardRanges.put(MathDifficulty.HARD, hard);
+    }
+
+    private ChatReactionType nextReactionType()
+    {
+        final ChatReactionType type = switch (reactionMode)
+        {
+            case "typing" -> ChatReactionType.TYPING;
+            case "math" -> ChatReactionType.MATH;
+            case "alternating" -> lastReactionType == ChatReactionType.TYPING
+                    ? ChatReactionType.MATH
+                    : ChatReactionType.TYPING;
+            default -> RANDOM.nextBoolean() ? ChatReactionType.TYPING : ChatReactionType.MATH;
+        };
+        lastReactionType = type;
+        return type;
+    }
+
+    private MathDifficulty selectMathDifficulty()
+    {
+        if (configuredMathDifficulty != null)
+            return configuredMathDifficulty;
+
+        final MathDifficulty[] difficulties = MathDifficulty.values();
+        return difficulties[RANDOM.nextInt(difficulties.length)];
+    }
+
+    private MathQuestion generateMathQuestion(MathDifficulty difficulty)
+    {
+        return switch (difficulty)
+        {
+            case EASY -> generateEasyQuestion();
+            case MEDIUM -> generateMediumQuestion();
+            case HARD -> generateHardQuestion();
+        };
+    }
+
+    private MathQuestion generateEasyQuestion()
+    {
+        final int left = RANDOM.nextInt(20) + 1;
+        final int right = RANDOM.nextInt(20) + 1;
+        if (RANDOM.nextBoolean())
+            return new MathQuestion(left + " + " + right, left + right, MathDifficulty.EASY);
+        return new MathQuestion(left + " - " + right, left - right, MathDifficulty.EASY);
+    }
+
+    private MathQuestion generateMediumQuestion()
+    {
+        final int left = RANDOM.nextInt(11) + 2;
+        final int right = RANDOM.nextInt(11) + 2;
+        if (RANDOM.nextBoolean())
+            return new MathQuestion(left + " * " + right, left * right, MathDifficulty.MEDIUM);
+        return new MathQuestion((left * right) + " / " + left, right, MathDifficulty.MEDIUM);
+    }
+
+    private MathQuestion generateHardQuestion()
+    {
+        final int left = RANDOM.nextInt(9) + 2;
+        final int middle = RANDOM.nextInt(9) + 2;
+        final int right = RANDOM.nextInt(9) + 2;
+        if (RANDOM.nextBoolean())
+            return new MathQuestion("(" + left + " + " + middle + ") * " + right,
+                    (left + middle) * right, MathDifficulty.HARD);
+        return new MathQuestion(left + " * " + middle + " + " + right,
+                left * middle + right, MathDifficulty.HARD);
+    }
+
+    private static MathDifficulty parseMathDifficulty(String value)
+    {
+        return switch (value.trim().toLowerCase(Locale.ROOT))
+        {
+            case "easy" -> MathDifficulty.EASY;
+            case "medium" -> MathDifficulty.MEDIUM;
+            case "hard" -> MathDifficulty.HARD;
+            case "random" -> null;
+            default ->
+            {
+                FLog.warn("Invalid chat reaction math difficulty '{}'. Using random difficulty.", value);
+                yield null;
+            }
+        };
+    }
+
+    private static char randomCharacter(String pool)
+    {
+        return pool.charAt(RANDOM.nextInt(pool.length()));
+    }
+
+    private PlayerSettings getPlayerSettings(Player player)
+    {
+        return playerSettings.computeIfAbsent(player.getUniqueId(), ignored -> new PlayerSettings());
+    }
+
+    private record ActiveReaction(ChatReactionType type, String answer, MathDifficulty difficulty)
+    {
+    }
+
+    private record MathQuestion(String expression, int answer, MathDifficulty difficulty)
+    {
+    }
+
+    private record RewardRange(int minimum, int maximum)
+    {
+        private boolean isValid()
+        {
+            return minimum >= 0 && maximum >= minimum;
+        }
+    }
+
+    private enum MathDifficulty
+    {
+        EASY("Easy", NamedTextColor.GREEN),
+        MEDIUM("Medium", NamedTextColor.YELLOW),
+        HARD("Hard", NamedTextColor.RED);
+
+        private final String displayName;
+        private final NamedTextColor color;
+
+        MathDifficulty(String displayName, NamedTextColor color)
+        {
+            this.displayName = displayName;
+            this.color = color;
+        }
+
+        private String displayName()
+        {
+            return displayName;
+        }
+
+        private NamedTextColor color()
+        {
+            return color;
+        }
+    }
+
+    private static final class PlayerSettings
+    {
+        private boolean soundEnabled = true;
+        private boolean titleBarEnabled = true;
     }
 
 }
