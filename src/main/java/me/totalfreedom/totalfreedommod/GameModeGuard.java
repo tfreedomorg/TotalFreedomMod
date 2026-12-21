@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import net.kyori.adventure.text.format.NamedTextColor;
 
+import me.totalfreedom.totalfreedommod.banish.BanishManager;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -59,6 +60,11 @@ public class GameModeGuard extends FreedomService
         }
 
         final Player player = event.getPlayer();
+        if (plugin.services().require(BanishManager.class).isRestricted(player))
+        {
+            return;
+        }
+
         final int perSecond = recordChange(player.getUniqueId());
         if (perSecond <= maxPerSecond)
         {
