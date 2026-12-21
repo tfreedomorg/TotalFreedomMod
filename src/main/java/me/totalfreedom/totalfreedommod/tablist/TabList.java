@@ -168,7 +168,7 @@ public class TabList extends FreedomService
                 .replace("${display_name}", displayName)
                 .replace("${name}", name);
 
-        return MessageUtils.legacyToComponent(resolved);
+        return Component.textOfChildren(plugin.vanish().tabListTag(player), MessageUtils.legacyToComponent(resolved));
     }
 
     // Returns the player's display name for the tab list:
