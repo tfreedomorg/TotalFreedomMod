@@ -480,6 +480,16 @@ public class DiscordBridge extends FreedomService
         });
     }
 
+    public void sendAdminchatSystemMessage(final String message)
+    {
+        if (currentAdminchatChannel().isEmpty())
+            return;
+
+        configured(message).ifPresent(text ->
+                adminchatRelay.ifPresent(relay ->
+                        relay.sendSystemMessageToDiscord(text)));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(PlayerJoinEvent event)
     {
