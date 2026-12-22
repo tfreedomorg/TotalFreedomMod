@@ -14,7 +14,6 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
@@ -22,6 +21,8 @@ import me.totalfreedom.api.cmd.annotation.Completer;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.annotation.Subcommand;
 import me.totalfreedom.api.rank.RankRole;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
+import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.rank.RankRegistry;
@@ -69,6 +70,11 @@ public class Command_saconfig extends TFCommand
         plugin().players().saveData(admin);
         plugin().ranks().updatePlayerTeam(target);
         target.updateCommands();
+        plugin().services().require(DiscordBridge.class).sendAdminchatSystemMessage(
+                String.format("**%s - Setting %s's rank to %s**",
+                        sender.getName(),
+                        admin.getUsername(),
+                        rank.getName()));
 
         msg(sender, "<gray>Set <player>'s rank to <rank>.",
                 Placeholder.unparsed("player", admin.getUsername()),
@@ -150,6 +156,11 @@ public class Command_saconfig extends TFCommand
         admin.setIp(ip);
         admin.trustIp(ip);
         plugin().players().saveData(admin);
+        plugin().services().require(DiscordBridge.class).sendAdminchatSystemMessage(
+                String.format("**%s - %s %s to the admin list**",
+                        sender.getName(),
+                        newEntry ? "Adding" : "Re-adding",
+                        target.getName()));
         target.updateCommands();
 
         if (plugin().ranks() != null)
@@ -222,6 +233,10 @@ public class Command_saconfig extends TFCommand
                 Placeholder.unparsed("player", admin.getUsername()));
         admin.setAdminActive(false);
         plugin().players().saveData(admin);
+        plugin().services().require(DiscordBridge.class).sendAdminchatSystemMessage(
+                String.format("**%s - Removing %s from the admin list**",
+                        sender.getName(),
+                        admin.getUsername()));
 
         final Player player = Bukkit.getPlayer(admin.getUuid());
         if (player != null && plugin().ranks() != null)
