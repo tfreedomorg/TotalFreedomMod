@@ -407,6 +407,11 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
                 {
                     final PunishmentHistoryRepository repo = getPunishmentHistoryRepository();
                     final PunishmentHistoryEntry resolved = withKnownTarget(entry);
+                    if (isStaffTarget(resolved))
+                    {
+                        return;
+                    }
+
                     repo.recordPunishment(resolved);
                     PunishmentPoints.checkThreshold(plugin, repo, resolved);
                 }
@@ -487,5 +492,13 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
         return getPlayerRepository().findByUsername(entry.targetName())
                                     .map(data -> entry.withTargetUuid(data.getUuid().toString()))
                                     .orElse(entry);
+    }
+
+    private boolean isStaffTarget(PunishmentHistoryEntry entry)
+    {
+        return plugin.players().getStaff().stream()
+                     .anyMatch(staff -> entry.targetUuid() != null
+                             ? staff.getUuid().toString().equalsIgnoreCase(entry.targetUuid())
+                             : entry.targetName() != null && staff.getUsername().equalsIgnoreCase(entry.targetName()));
     }
 }
