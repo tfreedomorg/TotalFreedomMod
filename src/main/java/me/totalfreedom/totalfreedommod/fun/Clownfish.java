@@ -33,7 +33,7 @@ public class Clownfish extends FreedomService
     {
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler
     public void whee(PlayerInteractEvent event)
     {
         if (event.getAction().isLeftClick())

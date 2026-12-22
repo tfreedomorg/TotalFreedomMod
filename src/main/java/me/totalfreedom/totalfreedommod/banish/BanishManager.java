@@ -343,7 +343,7 @@ public class BanishManager extends FreedomService
                 () -> attemptPacketEventsRegistration(attempt + 1), PACKET_EVENTS_RETRY_TICKS);
     }
 
-    private boolean isRestricted(Player player)
+    public boolean isRestricted(Player player)
     {
         return restrictedPlayers.contains(player.getUniqueId());
     }

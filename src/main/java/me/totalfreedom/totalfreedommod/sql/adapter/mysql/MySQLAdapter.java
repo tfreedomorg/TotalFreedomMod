@@ -197,6 +197,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `banned_by_uuid` VARCHAR(36),
                 `reason` TEXT,
                 `expire_at` DATETIME,
+                `pending_duration_ms` BIGINT,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW(),
                 INDEX `idx_bans_uuid` (`uuid`),
                 INDEX `idx_bans_username` (`username`),
@@ -204,6 +205,7 @@ public class MySQLAdapter extends DatabaseAdapter
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
         statementHandler.executeUpdate(sql);
+        addColumnIfMissing("bans", "pending_duration_ms", "BIGINT");
         addColumnIfMissing("bans", "updated_at", "DATETIME NOT NULL DEFAULT NOW()");
     }
 

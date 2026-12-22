@@ -139,7 +139,9 @@ public class Command_baninfo extends TFCommand
           .append(formatIps(sender, ban.getIps()))
           .append("\n<gray> - Expires: <white>");
 
-        if (ban.hasExpiry())
+        if (ban.isPendingActivation())
+            sb.append("<yellow>Starts on next login");
+        else if (ban.hasExpiry())
             sb.append(Ban.DATE_FORMAT.format(ban.getExpiryDate()));
         else
             sb.append("<yellow>Unknown (legacy ban)");

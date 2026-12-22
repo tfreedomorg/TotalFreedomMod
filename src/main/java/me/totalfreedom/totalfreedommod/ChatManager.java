@@ -288,12 +288,12 @@ public class ChatManager extends FreedomService
                 .color(NamedTextColor.RED)
                 .append(Component.text(reporter.getName() + " has reported " + reported.getName() + " for ", NamedTextColor.GOLD))
                 .append(FUtil.colorizeWithLinks(report, NamedTextColor.GOLD))
-                .append(Component.text(" (", NamedTextColor.GOLD))
-                .append(Component.text("click to teleport", NamedTextColor.GOLD)
+                .append(Component.text(" (", NamedTextColor.YELLOW))
+                .append(Component.text("click to teleport", NamedTextColor.YELLOW)
                         .clickEvent(ClickEvent.runCommand(String.format("%s %s",
                                 plugin.bridges().require(EssentialsBridge.class).isEssentialsEnabled() ? "tpo" : "tp",
                                 reported.getName()))))
-                .append(Component.text(")", NamedTextColor.GOLD));
+                .append(Component.text(")", NamedTextColor.YELLOW));
 
         for (Player player : plugin.players().getOnlineStaff())
         {

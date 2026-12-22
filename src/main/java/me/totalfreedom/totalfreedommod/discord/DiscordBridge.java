@@ -16,6 +16,9 @@ import java.util.concurrent.TimeUnit;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -381,32 +384,53 @@ public class DiscordBridge extends FreedomService
                                                                                           .replace("{reason}", configured(reason).orElse("No reason provided."))));
     }
     
-    public void sendBanMessage(String senderName, String playerName, String reason)
+    public void sendBanMessage(String senderName, String playerName, String reason, boolean deferred)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_BAN_MESSAGE).ifPresent(template -> 
                 sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
-                                          .replace("{time}", "24 hours")));
+                                          .replace("{time}", deferred ? "24 hours, starting when they next log in" : "24 hours")));
     }
     
-    public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry)
+    public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry, boolean deferred)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_TBAN_MESSAGE).ifPresent(template -> 
                 sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
-                                          .replace("{time}", formatTimeForDiscord(expiry))
-                                          .replace("{until}", formatUntilForDiscord(expiry))));
+                                          .replace("{time}", deferred
+                                                  ? formatTimeForDiscord(expiry) + ", starting when they next log in"
+                                                  : formatTimeForDiscord(expiry))
+                                          .replace("{until}", deferred ? "after their next login" : formatUntilForDiscord(expiry))));
     }
 
-    public void sendReportMessage(String reporter, String reportedPlayer, String reason)
+    public void sendReportMessage(String reporter, OfflinePlayer target, String reason)
     {
         if (currentReportsChannel().isEmpty())
             return;
 
+        final String name = target.getName();
+        if (name == null)
+            return;
+
         reportRelay.ifPresent(relay ->
-                relay.sendReport(reporter, reportedPlayer, reason));
+                relay.sendReport(reporter, name, reason, reportLocation(target)));
+    }
+
+    private static String reportLocation(OfflinePlayer target)
+    {
+        final Location location = target.getLocation();
+        final World world = location == null || !location.isWorldLoaded() ? null : location.getWorld();
+
+        if (world == null)
+            return "Unavailable";
+
+        final String prefix = target.isOnline() ? "" : "Last known: ";
+
+        return prefix + world.getName() + " (X: " + location.getBlockX()
+                + ", Y: " + location.getBlockY()
+                + ", Z: " + location.getBlockZ() + ")";
     }
 
     private static String formatTimeForDiscord(Date expiry)
@@ -486,6 +510,11 @@ public class DiscordBridge extends FreedomService
     public Optional<DiscordSession> getSession()
     {
         return session;
+    }
+
+    public Optional<DiscordReportRelay> getReportRelay()
+    {
+        return reportRelay;
     }
 
     /**
