@@ -759,6 +759,7 @@ chatreaction:
   math_bar_message: "<gold>Solve <question> = ? (<difficulty>)"
   win_message: "<player><gold> won the chat reaction in <time>s and earned <reward> coins!"
   no_win_message: "<gold>Nobody won the chat reaction."
+  blacklist: []
 
 # Famous players - cannot be banned by username
 famous_players:

@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -55,6 +57,7 @@ public class ChatReaction extends FreedomService
     private final Map<UUID, PlayerSettings> playerSettings = new HashMap<>();
     private final EnumMap<MathDifficulty, RewardRange> mathRewardRanges = new EnumMap<>(MathDifficulty.class);
     private final AtomicReference<ActiveReaction> activeReaction = new AtomicReference<>(null);
+    private volatile Set<String> blacklistedUsernames = Set.of();
 
     private boolean enabled;
     private long intervalTicks;
@@ -79,6 +82,12 @@ public class ChatReaction extends FreedomService
     @Override
     public void onStart()
     {
+        blacklistedUsernames = ConfigEntry.CHATREACTION_BLACKLIST.getStringList()
+                .stream()
+                .map(String::trim)
+                .filter(ChatReaction::isValidUsername)
+                .map(username -> username.toLowerCase(Locale.ROOT))
+                .collect(Collectors.toUnmodifiableSet());
         enabled = ConfigEntry.CHATREACTION_ENABLED.getBoolean();
         final int intervalSeconds = ConfigEntry.CHATREACTION_INTERVAL.getInteger();
         final int answerSeconds = ConfigEntry.CHATREACTION_DURATION.getInteger();
@@ -160,6 +169,39 @@ public class ChatReaction extends FreedomService
         }
 
         return settings.titleBarEnabled;
+    }
+
+    public synchronized boolean addBlacklistedUsername(String username)
+    {
+        final String normalized = normalizeUsername(username);
+        if (blacklistedUsernames.contains(normalized))
+            return false;
+
+        final Set<String> updated = new HashSet<>(blacklistedUsernames);
+        updated.add(normalized);
+        saveBlacklist(updated);
+        blacklistedUsernames = Set.copyOf(updated);
+        return true;
+    }
+
+    public synchronized boolean removeBlacklistedUsername(String username)
+    {
+        final String normalized = normalizeUsername(username);
+        if (!blacklistedUsernames.contains(normalized))
+            return false;
+
+        final Set<String> updated = new HashSet<>(blacklistedUsernames);
+        updated.remove(normalized);
+        saveBlacklist(updated);
+        blacklistedUsernames = Set.copyOf(updated);
+        return true;
+    }
+
+    public List<String> getBlacklistedUsernames()
+    {
+        return blacklistedUsernames.stream()
+                .sorted()
+                .toList();
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -292,6 +334,9 @@ public class ChatReaction extends FreedomService
         if (reaction == null)
             return;
 
+        if (blacklistedUsernames.contains(event.getPlayer().getName().toLowerCase(Locale.ROOT)))
+            return;
+
         final String message = PlainTextComponentSerializer.plainText()
                 .serialize(event.message())
                 .trim()
@@ -384,6 +429,25 @@ public class ChatReaction extends FreedomService
         mathRewardRanges.put(MathDifficulty.EASY, easy);
         mathRewardRanges.put(MathDifficulty.MEDIUM, medium);
         mathRewardRanges.put(MathDifficulty.HARD, hard);
+    }
+
+    private void saveBlacklist(Set<String> usernames)
+    {
+        ConfigEntry.CHATREACTION_BLACKLIST.setList(usernames.stream().sorted().toList());
+        plugin.config().save();
+    }
+
+    private static String normalizeUsername(String username)
+    {
+        final String normalized = username == null ? "" : username.trim();
+        if (!isValidUsername(normalized))
+            throw new IllegalArgumentException("Invalid Minecraft username.");
+        return normalized.toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isValidUsername(String username)
+    {
+        return username.matches("[A-Za-z0-9_]{1,16}");
     }
 
     private ChatReactionType nextReactionType()
