@@ -168,9 +168,9 @@ public class Command_report extends TFCommand
     @Callback
     @Subcommand("list")
     @Permission(source = SourceType.ONLY_IN_GAME, permission = "tfm.admin.report.list")
-    public void listPlayerReportsPage(Player sender, String playerName, int page)
+    public void listPlayerReportsPage(Player sender, String playerOrPage, int page)
     {
-        listReports(sender, playerName, page);
+        listReports(sender, playerOrPage, page);
     }
 
     @Callback

@@ -223,6 +223,7 @@ public final class DiscordReportRelay
                     .filter(channel -> channel.getGuildId().equals(session.guildId()))
                     .switchIfEmpty(Mono.error(new IllegalStateException("Reports channel unavailable")))
                     .flatMapMany(channel -> channel.getMessagesBefore(Snowflake.of(Instant.now().plusSeconds(1))))
+                    .take(500)
                     .filter(message -> isPendingReport(gateway, message, target))
                     .map(OpenReport::from)
                     .collectList();
@@ -264,6 +265,7 @@ public final class DiscordReportRelay
                     .ofType(GuildMessageChannel.class)
                     .filter(channel -> channel.getGuildId().equals(session.guildId()))
                     .flatMap(channel -> channel.getMessagesBefore(Snowflake.of(Instant.now().plusSeconds(1)))
+                            .take(500)
                             .filter(message -> isPendingReport(gateway, message, target))
                             .next()
                             .flatMap(message -> relay.claim(gateway, channelId, message.getId(), target,
