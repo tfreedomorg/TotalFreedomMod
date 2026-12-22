@@ -12,6 +12,7 @@ import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.annotation.Subcommand;
+import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
 import me.totalfreedom.totalfreedommod.fun.ChatReaction;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
@@ -57,12 +58,26 @@ public class Command_reaction extends TFCommand
         modifyBlacklist(sender, username, true);
     }
 
+    @Completer(value = "blacklist add", position = 0)
+    public List<String> completeBlacklistAdd(CommandSender sender, String partial)
+    {
+        return NameCandidates.online(server(), partial);
+    }
+
     @Callback
     @Subcommand("blacklist remove")
     @Permission(permission = "tfm.admin.chatreaction")
     public void blacklistRemove(CommandSender sender, String username)
     {
         modifyBlacklist(sender, username, false);
+    }
+
+    @Completer(value = "blacklist remove", position = 0)
+    public List<String> completeBlacklistRemove(CommandSender sender, String partial)
+    {
+        return FuzzyMatch.filter(
+                plugin().services().require(ChatReaction.class).getBlacklistedUsernames(),
+                partial);
     }
 
     @Callback
