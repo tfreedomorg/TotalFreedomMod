@@ -679,7 +679,7 @@ public class BanManager extends FreedomService implements IBanManager
                 ban.getUsername(),
                 actorUuid,
                 ban.getBy(),
-                ban.hasExpiry() && !ban.isGtfo() ? "TEMPBAN" : "BAN",
+                !ban.isGtfo() && (ban.hasExpiry() || ban.isPendingActivation()) ? "TEMPBAN" : "BAN",
                 ban.getReason(),
                 System.currentTimeMillis(),
                 ban.hasExpiry() ? ban.getExpiryDate().getTime() : null,
@@ -768,10 +768,34 @@ public class BanManager extends FreedomService implements IBanManager
             ban = getByIp(ip);
         }
 
-        if (ban != null && !ban.isExpired())
+        if (ban != null && activatePendingBan(ban))
         {
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, ban.bakeKickMessage());
         }
+    }
+
+    private boolean activatePendingBan(Ban ban)
+    {
+        final boolean activated;
+        final boolean sql;
+        synchronized (lock)
+        {
+            if (!bans.contains(ban) || ban.isExpired())
+                return false;
+
+            activated = ban.activatePendingExpiry(System.currentTimeMillis());
+            sql = usingSql;
+        }
+
+        if (activated)
+        {
+            if (sql)
+                saveBanToSqlAsync(ban);
+            else
+                saveAllAsync();
+        }
+
+        return !ban.isExpired();
     }
 
     @EventHandler(priority = EventPriority.LOW)

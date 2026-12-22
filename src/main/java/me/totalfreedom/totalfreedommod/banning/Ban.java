@@ -49,6 +49,7 @@ public class Ban implements IBan, ConfigLoadable, Validatable
     private String by = null;
     private String reason = null; // Unformatted, &[0-9,a-f] instead of ChatColor
     private long expiryUnix = -1;
+    private Long pendingDurationMillis;
 
     /**
      * Where the ban came from, recorded in the punishment history. Bans staff issue by hand set a
@@ -149,6 +150,44 @@ public class Ban implements IBan, ConfigLoadable, Validatable
     public void setExpiryUnix(long expiryUnix)
     {
         this.expiryUnix = expiryUnix;
+    }
+
+    public Long getPendingDurationMillis()
+    {
+        return pendingDurationMillis;
+    }
+
+    public void setPendingDurationMillis(Long pendingDurationMillis)
+    {
+        this.pendingDurationMillis = pendingDurationMillis != null && pendingDurationMillis > 0
+                ? pendingDurationMillis
+                : null;
+        if (isPendingActivation())
+            expiryUnix = -1;
+    }
+
+    public boolean isPendingActivation()
+    {
+        return pendingDurationMillis != null && pendingDurationMillis > 0;
+    }
+
+    public void deferExpiry(long durationMillis)
+    {
+        if (durationMillis <= 0)
+            throw new IllegalArgumentException("The deferred ban duration must be greater than zero.");
+
+        expiryUnix = -1;
+        pendingDurationMillis = durationMillis;
+    }
+
+    public boolean activatePendingExpiry(long activatedAtMillis)
+    {
+        if (!isPendingActivation())
+            return false;
+
+        expiryUnix = FUtil.getUnixTime(new Date(activatedAtMillis + pendingDurationMillis));
+        pendingDurationMillis = null;
+        return true;
     }
 
     // SQL repository alias accessors
@@ -293,7 +332,7 @@ public class Ban implements IBan, ConfigLoadable, Validatable
 
     public boolean hasExpiry()
     {
-        return expiryUnix > 0;
+        return !isPendingActivation() && expiryUnix > 0;
     }
 
     public Date getExpiryDate()
@@ -390,6 +429,7 @@ public class Ban implements IBan, ConfigLoadable, Validatable
         this.by = cs.getString("by", null);
         this.reason = cs.getString("reason", null);
         this.expiryUnix = cs.getLong("expiry_unix", 0);
+        setPendingDurationMillis(cs.getLong("pending_duration_ms", 0L));
         dedupeIps();
     }
 

@@ -221,10 +221,12 @@ public class SQLiteAdapter extends DatabaseAdapter
                 banned_by_uuid TEXT,
                 reason TEXT,
                 expire_at TEXT,
+                pending_duration_ms INTEGER,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
+        addColumnIfMissing("bans", "pending_duration_ms", "INTEGER");
         addTimestampColumnIfMissing("bans", "updated_at");
 
         statementHandler.executeUpdate("CREATE INDEX IF NOT EXISTS idx_bans_uuid ON bans(uuid)");

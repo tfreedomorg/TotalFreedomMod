@@ -30,6 +30,7 @@ public class GenericBanRepository implements BanRepository
     private final String colBannedByUuid;
     private final String colReason;
     private final String colExpireAt;
+    private final String colPendingDurationMillis;
     private final String colBanId;
     private final String colIp;
     private final String colUpdatedAt;
@@ -49,19 +50,21 @@ public class GenericBanRepository implements BanRepository
         this.colBannedByUuid = adapter.quoteIdentifier("banned_by_uuid");
         this.colReason = adapter.quoteIdentifier("reason");
         this.colExpireAt = adapter.quoteIdentifier("expire_at");
+        this.colPendingDurationMillis = adapter.quoteIdentifier("pending_duration_ms");
         this.colBanId = adapter.quoteIdentifier("ban_id");
         this.colIp = adapter.quoteIdentifier("ip");
         this.colUpdatedAt = adapter.quoteIdentifier("updated_at");
-        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s",
-                colId, colUuid, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt);
+        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s",
+                colId, colUuid, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt,
+                colPendingDurationMillis);
     }
 
     @Override
     public int insert(Ban ban) throws SQLException
     {
-        String sql = String.format("INSERT INTO %s (%s, %s, %s, %s, %s, %s, %s) VALUES (?, ?, ?, ?, ?, %s, %s)",
-                tblBans, colUuid, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt, colUpdatedAt,
-                adapter.timestampParamPlaceholder(), adapter.currentTimestamp());
+        String sql = String.format("INSERT INTO %s (%s, %s, %s, %s, %s, %s, %s, %s) VALUES (?, ?, ?, ?, ?, %s, ?, %s)",
+                tblBans, colUuid, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt,
+                colPendingDurationMillis, colUpdatedAt, adapter.timestampParamPlaceholder(), adapter.currentTimestamp());
 
         long banId = statementHandler.executeUpdateReturnKey(sql,
                 ban.getUuid() != null ? ban.getUuid().toString() : null,
@@ -69,7 +72,8 @@ public class GenericBanRepository implements BanRepository
                 ban.getBannedBy(),
                 ban.getBannedByUuid() != null ? ban.getBannedByUuid().toString() : null,
                 ban.getReason(),
-                ban.getExpireAt() != null ? FUtil.dateToString(ban.getExpireAt()) : null);
+                ban.getExpireAt() != null ? FUtil.dateToString(ban.getExpireAt()) : null,
+                ban.getPendingDurationMillis());
 
         if (banId < 0)
         {
@@ -209,8 +213,9 @@ public class GenericBanRepository implements BanRepository
     public Ban findByIp(String ip) throws SQLException
     {
         String sql = String.format(
-                "SELECT b.%s, b.%s, b.%s, b.%s, b.%s, b.%s, b.%s FROM %s b INNER JOIN %s bi ON b.%s = bi.%s WHERE bi.%s = ?",
+                "SELECT b.%s, b.%s, b.%s, b.%s, b.%s, b.%s, b.%s, b.%s FROM %s b INNER JOIN %s bi ON b.%s = bi.%s WHERE bi.%s = ?",
                 colId, colUuid, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt,
+                colPendingDurationMillis,
                 tblBans, tblBanIps, colId, colBanId, colIp);
         return findOne(sql, ip);
     }
@@ -310,9 +315,10 @@ public class GenericBanRepository implements BanRepository
     @Override
     public boolean update(Ban ban) throws SQLException
     {
-        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = %s, %s = %s WHERE %s = ?",
+        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = %s, %s = ?, %s = %s WHERE %s = ?",
                 tblBans, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt,
-                adapter.timestampParamPlaceholder(), colUpdatedAt, adapter.currentTimestamp(), colUuid);
+                adapter.timestampParamPlaceholder(), colPendingDurationMillis, colUpdatedAt,
+                adapter.currentTimestamp(), colUuid);
 
         int rows = statementHandler.executeUpdate(sql,
                 ban.getUsername(),
@@ -320,6 +326,7 @@ public class GenericBanRepository implements BanRepository
                 ban.getBannedByUuid() != null ? ban.getBannedByUuid().toString() : null,
                 ban.getReason(),
                 ban.getExpireAt() != null ? FUtil.dateToString(ban.getExpireAt()) : null,
+                ban.getPendingDurationMillis(),
                 ban.getUuid().toString());
 
         return rows > 0;
@@ -501,9 +508,10 @@ public class GenericBanRepository implements BanRepository
 
      private boolean updateById(final int banId, final Ban ban) throws SQLException
      {
-        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = %s, %s = %s WHERE %s = ?",
+        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = %s, %s = ?, %s = %s WHERE %s = ?",
                                    tblBans, colUsername, colBannedBy, colBannedByUuid, colReason, colExpireAt,
-                                   adapter.timestampParamPlaceholder(), colUpdatedAt, adapter.currentTimestamp(), colId);
+                                   adapter.timestampParamPlaceholder(), colPendingDurationMillis, colUpdatedAt,
+                                   adapter.currentTimestamp(), colId);
 
         return statementHandler.executeUpdate(sql,
                 ban.getUsername(),
@@ -511,6 +519,7 @@ public class GenericBanRepository implements BanRepository
                 ban.getBannedByUuid() != null ? ban.getBannedByUuid().toString() : null,
                 ban.getReason(),
                 ban.getExpireAt() != null ? FUtil.dateToString(ban.getExpireAt()) : null,
+                ban.getPendingDurationMillis(),
                 banId) > 0;
      }
 
@@ -540,6 +549,8 @@ public class GenericBanRepository implements BanRepository
         String bannedByUuidStr = rs.getString("banned_by_uuid");
         String reason = rs.getString("reason");
         String expireAtStr = rs.getString("expire_at");
+        long pendingDurationMillis = rs.getLong("pending_duration_ms");
+        boolean hasPendingDuration = !rs.wasNull();
 
         Ban ban = new Ban();
         ban.setUuid(uuidStr != null ? UUID.fromString(uuidStr) : null);
@@ -548,6 +559,7 @@ public class GenericBanRepository implements BanRepository
         ban.setBannedByUuid(bannedByUuidStr != null ? UUID.fromString(bannedByUuidStr) : null);
         ban.setReason(reason);
         ban.setExpireAt(expireAtStr != null ? FUtil.stringToDate(expireAtStr) : null);
+        ban.setPendingDurationMillis(hasPendingDuration ? pendingDurationMillis : null);
 
         return ban;
     }

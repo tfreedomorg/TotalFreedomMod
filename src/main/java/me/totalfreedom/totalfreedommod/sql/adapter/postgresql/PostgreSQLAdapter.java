@@ -197,10 +197,12 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "banned_by_uuid" VARCHAR(36),
                 "reason" TEXT,
                 "expire_at" TIMESTAMP,
+                "pending_duration_ms" BIGINT,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
+        statementHandler.executeUpdate("ALTER TABLE \"bans\" ADD COLUMN IF NOT EXISTS \"pending_duration_ms\" BIGINT");
         statementHandler.executeUpdate("ALTER TABLE \"bans\" ADD COLUMN IF NOT EXISTS \"updated_at\" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
 
         statementHandler.executeUpdate("CREATE INDEX IF NOT EXISTS idx_bans_uuid ON \"bans\"(\"uuid\")");

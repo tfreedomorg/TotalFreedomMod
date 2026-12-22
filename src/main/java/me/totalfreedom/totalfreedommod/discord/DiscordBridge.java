@@ -381,23 +381,25 @@ public class DiscordBridge extends FreedomService
                                                                                           .replace("{reason}", configured(reason).orElse("No reason provided."))));
     }
     
-    public void sendBanMessage(String senderName, String playerName, String reason)
+    public void sendBanMessage(String senderName, String playerName, String reason, boolean deferred)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_BAN_MESSAGE).ifPresent(template -> 
                 sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
-                                          .replace("{time}", "24 hours")));
+                                          .replace("{time}", deferred ? "24 hours, starting when they next log in" : "24 hours")));
     }
     
-    public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry)
+    public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry, boolean deferred)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_TBAN_MESSAGE).ifPresent(template -> 
                 sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
-                                          .replace("{time}", formatTimeForDiscord(expiry))
-                                          .replace("{until}", formatUntilForDiscord(expiry))));
+                                          .replace("{time}", deferred
+                                                  ? formatTimeForDiscord(expiry) + ", starting when they next log in"
+                                                  : formatTimeForDiscord(expiry))
+                                          .replace("{until}", deferred ? "after their next login" : formatUntilForDiscord(expiry))));
     }
 
     public void sendReportMessage(String reporter, String reportedPlayer, String reason)
