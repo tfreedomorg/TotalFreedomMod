@@ -84,6 +84,7 @@ public class SQLitePunishmentHistoryRepository implements PunishmentHistoryRepos
             FROM punishment_history h
             WHERE (LOWER(COALESCE(h.target_name, '')) = LOWER(?)
                 OR (h.target_uuid IS NOT NULL AND LOWER(h.target_uuid) = LOWER(?)))
+              AND h.revoked_at IS NULL
             ORDER BY h.applied_at DESC, h.id DESC
             LIMIT ? OFFSET ?
             """;
@@ -107,6 +108,7 @@ public class SQLitePunishmentHistoryRepository implements PunishmentHistoryRepos
             FROM punishment_history h
             INNER JOIN punishment_history_ips i ON i.history_id = h.id
             WHERE i.ip = ?
+              AND h.revoked_at IS NULL
             ORDER BY h.applied_at DESC, h.id DESC
             LIMIT ? OFFSET ?
             """;
@@ -126,8 +128,9 @@ public class SQLitePunishmentHistoryRepository implements PunishmentHistoryRepos
         String sql = """
             SELECT COUNT(*)
             FROM punishment_history
-            WHERE LOWER(COALESCE(target_name, '')) = LOWER(?)
-               OR (target_uuid IS NOT NULL AND LOWER(target_uuid) = LOWER(?))
+            WHERE (LOWER(COALESCE(target_name, '')) = LOWER(?)
+               OR (target_uuid IS NOT NULL AND LOWER(target_uuid) = LOWER(?)))
+              AND revoked_at IS NULL
             """;
 
         try (PreparedStatement statement = statementHandler.prepareStatement(sql, query, query);
@@ -150,7 +153,13 @@ public class SQLitePunishmentHistoryRepository implements PunishmentHistoryRepos
             return 0;
         }
 
-        String sql = "SELECT COUNT(*) FROM punishment_history_ips WHERE ip = ?";
+        String sql = """
+            SELECT COUNT(*)
+            FROM punishment_history_ips i
+            INNER JOIN punishment_history h ON h.id = i.history_id
+            WHERE i.ip = ?
+              AND h.revoked_at IS NULL
+            """;
         try (PreparedStatement statement = statementHandler.prepareStatement(sql, normalized);
              ResultSet rs = statement.executeQuery())
         {
