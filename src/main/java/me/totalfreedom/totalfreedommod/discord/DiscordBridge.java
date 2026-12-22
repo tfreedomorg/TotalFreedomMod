@@ -16,6 +16,9 @@ import java.util.concurrent.TimeUnit;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -402,13 +405,32 @@ public class DiscordBridge extends FreedomService
                                           .replace("{until}", deferred ? "after their next login" : formatUntilForDiscord(expiry))));
     }
 
-    public void sendReportMessage(String reporter, String reportedPlayer, String reason)
+    public void sendReportMessage(String reporter, OfflinePlayer target, String reason)
     {
         if (currentReportsChannel().isEmpty())
             return;
 
+        final String name = target.getName();
+        if (name == null)
+            return;
+
         reportRelay.ifPresent(relay ->
-                relay.sendReport(reporter, reportedPlayer, reason));
+                relay.sendReport(reporter, name, reason, reportLocation(target)));
+    }
+
+    private static String reportLocation(OfflinePlayer target)
+    {
+        final Location location = target.getLocation();
+        final World world = location == null || !location.isWorldLoaded() ? null : location.getWorld();
+
+        if (world == null)
+            return "Unavailable";
+
+        final String prefix = target.isOnline() ? "" : "Last known: ";
+
+        return prefix + world.getName() + " (X: " + location.getBlockX()
+                + ", Y: " + location.getBlockY()
+                + ", Z: " + location.getBlockZ() + ")";
     }
 
     private static String formatTimeForDiscord(Date expiry)
@@ -481,6 +503,11 @@ public class DiscordBridge extends FreedomService
     public Optional<DiscordSession> getSession()
     {
         return session;
+    }
+
+    public Optional<DiscordReportRelay> getReportRelay()
+    {
+        return reportRelay;
     }
 
     /**
