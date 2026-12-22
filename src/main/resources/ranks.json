@@ -87,6 +87,7 @@
       "tfm.admin.bookspy",
       "tfm.admin.cage",
       "tfm.admin.cleanchat",
+      "tfm.admin.chatreaction",
       "tfm.admin.cmdspy",
       "tfm.admin.consolesay",
       "tfm.admin.deop",
