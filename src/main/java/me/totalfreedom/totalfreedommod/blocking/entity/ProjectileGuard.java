@@ -165,6 +165,10 @@ public class ProjectileGuard extends FreedomService
 
     private boolean isBlockedProjectile(Entity entity)
     {
+        if (entity instanceof SmallFireball fireball && isOwnedShopFireball(fireball))
+        {
+            return false;
+        }
         if (entity instanceof AbstractWindCharge)
         {
             return true;
@@ -174,6 +178,24 @@ public class ProjectileGuard extends FreedomService
             return true;
         }
         return isHyperspeedProjectile(entity);
+    }
+
+    private boolean isOwnedShopFireball(SmallFireball fireball)
+    {
+        if (!(fireball.getShooter() instanceof Player player))
+        {
+            return false;
+        }
+
+        try
+        {
+            return plugin.shop().hasPurchased(player.getName(), "fireball");
+        }
+        catch (IllegalStateException ex)
+        {
+            FLog.warn("Could not verify Fire Ball ownership for {}; blocking projectile", player.getName(), ex);
+            return false;
+        }
     }
 
     private boolean isHyperspeedProjectile(Entity entity)

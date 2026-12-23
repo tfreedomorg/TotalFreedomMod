@@ -18,6 +18,7 @@ public final class EcoPlayer implements IEcoPlayer
     private final UUID uuid;
     private final Wallet wallet;
     private final BankAccount<IEcoPlayer> bankAccount;
+    private volatile EcoPlayerData persistedSnapshot;
 
     public EcoPlayer(final String name, final UUID uuid)
     {
@@ -30,6 +31,7 @@ public final class EcoPlayer implements IEcoPlayer
         this.uuid = uuid;
         this.wallet = new Wallet(this, walletBalance);
         this.bankAccount = new BankAccount<>(this, checkingBalance, savingsBalance);
+        this.persistedSnapshot = new EcoPlayerData(name, uuid, walletBalance, checkingBalance, savingsBalance);
     }
 
     /**
@@ -41,6 +43,20 @@ public final class EcoPlayer implements IEcoPlayer
         wallet.setBalance(data.walletBalance());
         bankAccount.updateChecking(data.checkingBalance());
         bankAccount.updateSavings(data.savingsBalance());
+        persistedSnapshot = data;
+    }
+
+    boolean hasBalanceChanges(final EcoPlayerData snapshot)
+    {
+        final EcoPlayerData persisted = persistedSnapshot;
+        return snapshot.walletBalance() != persisted.walletBalance()
+                || snapshot.checkingBalance() != persisted.checkingBalance()
+                || snapshot.savingsBalance() != persisted.savingsBalance();
+    }
+
+    void markPersisted(final EcoPlayerData snapshot)
+    {
+        persistedSnapshot = snapshot;
     }
 
     @Override
