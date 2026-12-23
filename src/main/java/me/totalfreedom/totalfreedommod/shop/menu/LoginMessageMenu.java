@@ -75,7 +75,21 @@ public final class LoginMessageMenu implements ShopMenuHolder
     public void refresh(Player player)
     {
         presetsBySlot.forEach((slot, preset) -> inventory.setItem(slot, createPresetItem(player, preset)));
+        inventory.setItem(4, createStaffNoticeItem());
         inventory.setItem(CLEAR_SLOT, createClearItem());
+    }
+
+    private static ItemStack createStaffNoticeItem()
+    {
+        final ItemStack itemStack = new ItemStack(Material.BOOK);
+        final ItemMeta meta = itemStack.getItemMeta();
+        meta.displayName(Component.text("Staff Login Note", NamedTextColor.GOLD)
+                .decoration(TextDecoration.ITALIC, false));
+        meta.lore(List.of(
+                Component.text("If you are staff, your custom staff login overrides this preset.",
+                        NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+        itemStack.setItemMeta(meta);
+        return itemStack;
     }
 
     private ItemStack createPresetItem(Player player, LoginMessagePreset preset)

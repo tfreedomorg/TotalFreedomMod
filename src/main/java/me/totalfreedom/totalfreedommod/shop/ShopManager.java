@@ -2,13 +2,14 @@ package me.totalfreedom.totalfreedommod.shop;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,6 +18,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.SmallFireball;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Event;
@@ -92,7 +94,6 @@ public class ShopManager extends FreedomService
             .collect(Collectors.toUnmodifiableMap(item -> item.id().toLowerCase(Locale.ROOT), Function.identity()));
     private final ShopPurchaseStore purchaseStore;
     private final NamespacedKey abilityItemKey;
-    private final NamespacedKey fireballLaunchKey;
     private final NamespacedKey chickenKey;
     private final NamespacedKey discoArmourKey;
     private final PaintBomb paintBomb;
@@ -100,6 +101,8 @@ public class ShopManager extends FreedomService
     private final PortalStick portalStick;
     private final ArchitectsRuler architectsRuler;
     private final Map<UUID, Map<String, Long>> abilityCooldowns = new HashMap<>();
+    private final Set<UUID> pendingFireballLaunches = new HashSet<>();
+    private final Set<UUID> shopFireballs = new HashSet<>();
     private BukkitTask maintenanceTask;
     private int discoColorIndex;
     private int discoCycleCounter;
@@ -112,7 +115,6 @@ public class ShopManager extends FreedomService
         super(plugin);
         this.purchaseStore = new ShopPurchaseStore(new File(plugin.getDataFolder(), "shop-purchases.json").toPath());
         this.abilityItemKey = new NamespacedKey(plugin, "shop_item");
-        this.fireballLaunchKey = new NamespacedKey(plugin, "shop_fireball_launch");
         this.chickenKey = new NamespacedKey(plugin, "shop_chicken");
         this.discoArmourKey = DiscoArmour.key(plugin);
         this.paintBomb = new PaintBomb(plugin);
@@ -165,6 +167,8 @@ public class ShopManager extends FreedomService
         portalStick.clearAll();
         architectsRuler.clearAll();
         abilityCooldowns.clear();
+        pendingFireballLaunches.clear();
+        shopFireballs.clear();
     }
 
     public void openMenu(Player player)
@@ -279,6 +283,21 @@ public class ShopManager extends FreedomService
                 .anyMatch(preset -> purchaseStore.hasPurchased(username, preset.purchaseId()));
     }
 
+    public boolean isShopFireball(SmallFireball fireball)
+    {
+        if (shopFireballs.contains(fireball.getUniqueId()))
+            return true;
+
+        if (fireball.getShooter() instanceof Player player
+                && pendingFireballLaunches.contains(player.getUniqueId()))
+        {
+            shopFireballs.add(fireball.getUniqueId());
+            return true;
+        }
+
+        return false;
+    }
+
     public boolean isLoginMessageSelected(Player player, LoginMessagePreset preset)
     {
         return plugin.players().getData(player).getLoginMessage()
@@ -355,7 +374,19 @@ public class ShopManager extends FreedomService
 
             if (item.id().equals(FireBall.ITEM.id()))
             {
-                if (FireBall.use(player, abilityItemKey, fireballLaunchKey))
+                pendingFireballLaunches.add(player.getUniqueId());
+                final boolean launched;
+                try
+                {
+                    final Optional<SmallFireball> fireball = FireBall.use(player);
+                    fireball.ifPresent(projectile -> shopFireballs.add(projectile.getUniqueId()));
+                    launched = fireball.isPresent();
+                }
+                finally
+                {
+                    pendingFireballLaunches.remove(player.getUniqueId());
+                }
+                if (launched)
                     startCooldown(player, item.id());
                 return;
             }
@@ -544,6 +575,7 @@ public class ShopManager extends FreedomService
         if (++maintenanceCycles >= 1500)
         {
             pruneCooldowns();
+            shopFireballs.removeIf(uuid -> Bukkit.getEntity(uuid) == null);
             maintenanceCycles = 0;
         }
     }

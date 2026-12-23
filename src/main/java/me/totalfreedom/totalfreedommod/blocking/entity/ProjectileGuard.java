@@ -11,8 +11,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.NamespacedKey;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,7 +23,6 @@ import me.totalfreedom.totalfreedommod.util.DetectionReporter;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
-import me.totalfreedom.totalfreedommod.shop.items.FireBall;
 
 /**
  * Removes projectiles that load chunks or otherwise threaten server stability
@@ -45,8 +42,6 @@ public class ProjectileGuard extends FreedomService
             EntityType.WITHER_SKULL
     );
 
-    private final NamespacedKey abilityItemKey;
-    private final NamespacedKey fireballLaunchKey;
     private final EntityVisitor projectileVisitor = new EntityVisitor()
     {
         @Override
@@ -77,8 +72,6 @@ public class ProjectileGuard extends FreedomService
     public ProjectileGuard(FreedomPlugin plugin)
     {
         super(plugin);
-        this.abilityItemKey = new NamespacedKey(plugin, "shop_item");
-        this.fireballLaunchKey = new NamespacedKey(plugin, "shop_fireball_launch");
     }
 
     @Override
@@ -187,12 +180,7 @@ public class ProjectileGuard extends FreedomService
 
     private boolean isShopFireball(SmallFireball fireball)
     {
-        if (FireBall.ITEM.id().equals(fireball.getPersistentDataContainer()
-                .get(abilityItemKey, PersistentDataType.STRING)))
-            return true;
-
-        return fireball.getShooter() instanceof Player player
-                && player.getPersistentDataContainer().has(fireballLaunchKey, PersistentDataType.BYTE);
+        return plugin.shop().isShopFireball(fireball);
     }
 
     private boolean isHyperspeedProjectile(Entity entity)

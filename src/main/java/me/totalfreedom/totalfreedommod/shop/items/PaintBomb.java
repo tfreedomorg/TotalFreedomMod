@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod.shop.items;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -129,7 +128,7 @@ public final class PaintBomb
         }
 
         paintedBlocks.putAll(loaded);
-        restoreAll();
+        restore(List.copyOf(paintedBlocks.keySet()));
     }
 
     public boolean launch(Player player)
@@ -208,34 +207,12 @@ public final class PaintBomb
         });
 
         plugin.getServer().getScheduler().runTaskLater(plugin, FTask.guard(
-                "Shop/PaintBomb/restore", () -> newPaints.keySet().forEach(this::restore)), RESTORE_TICKS);
+                "Shop/PaintBomb/restore", () -> restore(List.copyOf(newPaints.keySet()))), RESTORE_TICKS);
     }
 
     public void restoreAll()
     {
-        final List<BlockKey> restored = new ArrayList<>();
-        paintedBlocks.forEach((key, painted) ->
-        {
-            final World world = Bukkit.getWorld(key.worldId());
-            if (world == null)
-                return;
-
-            restoreBlock(world.getBlockAt(key.x(), key.y(), key.z()), painted);
-            restored.add(key);
-        });
-
-        restored.forEach(paintedBlocks::remove);
-        if (!restored.isEmpty())
-        {
-            try
-            {
-                savePaintedBlocks();
-            }
-            catch (IOException ex)
-            {
-                plugin.getLogger().severe("Could not save restored Paint Bomb block data: " + ex.getMessage());
-            }
-        }
+        restore(List.copyOf(paintedBlocks.keySet()));
     }
 
     public boolean isProtected(Block block)
@@ -243,18 +220,27 @@ public final class PaintBomb
         return paintedBlocks.containsKey(key(block));
     }
 
-    private void restore(BlockKey key)
+    private void restore(List<BlockKey> keys)
     {
-        final PaintedBlock painted = paintedBlocks.get(key);
-        if (painted == null)
+        boolean restored = false;
+        for (BlockKey key : keys)
+        {
+            final PaintedBlock painted = paintedBlocks.get(key);
+            if (painted == null)
+                continue;
+
+            final World world = Bukkit.getWorld(key.worldId());
+            if (world == null)
+                continue;
+
+            restoreBlock(world.getBlockAt(key.x(), key.y(), key.z()), painted);
+            paintedBlocks.remove(key);
+            restored = true;
+        }
+
+        if (!restored)
             return;
 
-        final World world = Bukkit.getWorld(key.worldId());
-        if (world == null)
-            return;
-
-        restoreBlock(world.getBlockAt(key.x(), key.y(), key.z()), painted);
-        paintedBlocks.remove(key);
         try
         {
             savePaintedBlocks();
