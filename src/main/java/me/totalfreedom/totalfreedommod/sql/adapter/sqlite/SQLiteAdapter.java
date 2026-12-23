@@ -429,6 +429,7 @@ public class SQLiteAdapter extends DatabaseAdapter
                 rank_id TEXT,
                 admin_active INTEGER NOT NULL DEFAULT 1,
                 login_message TEXT,
+                staff_login_message TEXT,
                 discord_id TEXT,
                 discord_identifier TEXT,
                 trusted_ips TEXT,
@@ -440,6 +441,7 @@ public class SQLiteAdapter extends DatabaseAdapter
         statementHandler.executeUpdate(sql);
         addColumnIfMissing("player_data", "trusted_ips", "TEXT");
         addColumnIfMissing("player_data", "displayed_title", "TEXT");
+        addColumnIfMissing("player_data", "staff_login_message", "TEXT");
     }
 
     /**

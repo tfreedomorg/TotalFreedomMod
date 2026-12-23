@@ -1329,7 +1329,8 @@ public class RankManager extends FreedomService implements IRankManager
         final boolean isAdmin = isAdmin(player);
         final boolean hasTitle = plugin.titles() != null && plugin.titles().getDisplayTitle(player) != null;
         final PlayerData playerData = plugin.players().getData(player);
-        if (isAdmin || hasTitle || playerData.getLoginMessage().isPresent())
+        final Optional<String> savedLoginMessage = applicableLoginMessage(player, playerData);
+        if (isAdmin || hasTitle || savedLoginMessage.isPresent())
         {
             final Component loginMsg = formatLoginMessage(player);
             FUtil.bcastMsg(loginMsg);
@@ -1360,10 +1361,7 @@ public class RankManager extends FreedomService implements IRankManager
                 .append(display.getColoredLoginMessage());
 
         final PlayerData playerData = plugin.players().getData(player);
-        final Optional<String> savedLoginMessage = playerData.isActiveStaff()
-                && plugin.players().getVerifiedStaff(player).isEmpty()
-                ? Optional.empty()
-                : playerData.getLoginMessage();
+        final Optional<String> savedLoginMessage = applicableLoginMessage(player, playerData);
         if (savedLoginMessage.isEmpty())
             return defaultLoginMessage;
 
@@ -1378,11 +1376,40 @@ public class RankManager extends FreedomService implements IRankManager
                     .replace("%rank%", "<rank>")
                     .replace("%coloredrank%", "<colored_rank>")
                     .replace("%art%", "<article>");
-            playerData.setLoginMessage(loginMessage);
+            if (playerData.getStaffLoginMessage().filter(savedLoginMessage.get()::equals).isPresent())
+                playerData.setStaffLoginMessage(loginMessage);
+            else
+                playerData.setLoginMessage(loginMessage);
             plugin.players().saveData(playerData);
         }
 
         return formatLoginMessage(player, loginMessage);
+    }
+
+    private Optional<String> applicableLoginMessage(Player player, PlayerData playerData)
+    {
+        if (playerData.isActiveStaff())
+        {
+            if (plugin.players().getVerifiedStaff(player).isEmpty())
+                return Optional.empty();
+
+            final Optional<String> staffMessage = playerData.getStaffLoginMessage();
+            if (staffMessage.isPresent())
+                return staffMessage;
+
+            final Optional<String> legacyStaffMessage = playerData.getLoginMessage()
+                    .filter(message -> !plugin.shop().ownsLoginMessage(player.getName(), message));
+            if (legacyStaffMessage.isPresent())
+            {
+                playerData.setStaffLoginMessage(legacyStaffMessage.get());
+                playerData.setLoginMessage(null);
+                plugin.players().saveData(playerData);
+                return legacyStaffMessage;
+            }
+        }
+
+        return playerData.getLoginMessage()
+                .filter(message -> plugin.shop().ownsLoginMessage(player.getName(), message));
     }
 
     public Component formatLoginMessage(Player player, String loginMessage)

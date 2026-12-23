@@ -36,7 +36,7 @@ public final class ChickenLauncher
         final Location spawnLocation = player.getEyeLocation().add(direction.clone().multiply(0.6));
         final Chicken chicken = player.getWorld().spawn(spawnLocation, Chicken.class, entity ->
         {
-            entity.setAI(false);
+            entity.setAware(false);
             entity.setInvulnerable(true);
             entity.setPersistent(false);
             entity.setSilent(true);

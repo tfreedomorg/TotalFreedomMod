@@ -2,6 +2,7 @@ package me.totalfreedom.totalfreedommod.shop;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -90,6 +92,7 @@ public class ShopManager extends FreedomService
             .collect(Collectors.toUnmodifiableMap(item -> item.id().toLowerCase(Locale.ROOT), Function.identity()));
     private final ShopPurchaseStore purchaseStore;
     private final NamespacedKey abilityItemKey;
+    private final NamespacedKey fireballLaunchKey;
     private final NamespacedKey chickenKey;
     private final NamespacedKey discoArmourKey;
     private final PaintBomb paintBomb;
@@ -109,6 +112,7 @@ public class ShopManager extends FreedomService
         super(plugin);
         this.purchaseStore = new ShopPurchaseStore(new File(plugin.getDataFolder(), "shop-purchases.json").toPath());
         this.abilityItemKey = new NamespacedKey(plugin, "shop_item");
+        this.fireballLaunchKey = new NamespacedKey(plugin, "shop_fireball_launch");
         this.chickenKey = new NamespacedKey(plugin, "shop_chicken");
         this.discoArmourKey = DiscoArmour.key(plugin);
         this.paintBomb = new PaintBomb(plugin);
@@ -121,6 +125,15 @@ public class ShopManager extends FreedomService
     public void onStart()
     {
         loaded = false;
+        try
+        {
+            paintBomb.loadAndRestore();
+        }
+        catch (IOException ex)
+        {
+            FLog.error("Could not recover temporary Paint Bomb blocks", ex);
+        }
+
         try
         {
             purchaseStore.load();
@@ -259,6 +272,13 @@ public class ShopManager extends FreedomService
         return purchaseStore.hasPurchased(username, preset.purchaseId());
     }
 
+    public boolean ownsLoginMessage(String username, String message)
+    {
+        return loaded && LoginMessagePresets.ALL.stream()
+                .filter(preset -> preset.message().equals(message))
+                .anyMatch(preset -> purchaseStore.hasPurchased(username, preset.purchaseId()));
+    }
+
     public boolean isLoginMessageSelected(Player player, LoginMessagePreset preset)
     {
         return plugin.players().getData(player).getLoginMessage()
@@ -279,6 +299,8 @@ public class ShopManager extends FreedomService
 
         final ShopItem item = findTaggedItem(event.getItem()).orElse(null);
         if (item == null)
+            return;
+        if (event.useItemInHand() == Event.Result.DENY)
             return;
 
         final Player player = event.getPlayer();
@@ -333,7 +355,7 @@ public class ShopManager extends FreedomService
 
             if (item.id().equals(FireBall.ITEM.id()))
             {
-                if (FireBall.use(player))
+                if (FireBall.use(player, abilityItemKey, fireballLaunchKey))
                     startCooldown(player, item.id());
                 return;
             }
@@ -446,8 +468,22 @@ public class ShopManager extends FreedomService
         if (!(event.getEntity() instanceof Egg egg) || !paintBomb.isPaintBomb(egg))
             return;
 
-        paintBomb.impact(egg);
+        try
+        {
+            paintBomb.impact(egg);
+        }
+        catch (IOException ex)
+        {
+            FLog.error("Could not persist temporary Paint Bomb blocks", ex);
+        }
         egg.remove();
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPaintedBlockBreak(BlockBreakEvent event)
+    {
+        if (paintBomb.isProtected(event.getBlock()))
+            event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

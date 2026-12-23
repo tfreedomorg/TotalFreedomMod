@@ -42,6 +42,9 @@ public class EcoManager extends FreedomService implements IEcoManager
     private final Bank bank;
     private final EcoJsonStore jsonStore;
     private volatile EcoBankData persistedBank = new EcoBankData(0, 0);
+    private volatile boolean bankLoaded;
+
+    private record EcoLoadResult(Optional<EcoPlayerData> data, boolean storageLoaded) {}
 
     public EcoManager(final FreedomPlugin plugin)
     {
@@ -99,19 +102,17 @@ public class EcoManager extends FreedomService implements IEcoManager
         if (cached != null)
             return cached;
 
-        final Optional<EcoPlayerData> data = loadData(player.getName(), player.getUniqueId());
-        final EcoPlayer ecoPlayer = data.map(d -> new EcoPlayer(player.getName(),
-                                                                player.getUniqueId(),
-                                                                d.walletBalance(), 
-                                                                d.checkingBalance(), 
-                                                                d.savingsBalance()))
-                                        .orElseGet(() -> new EcoPlayer(player.getName(), 
-                                                                       player.getUniqueId()));
+        final EcoLoadResult loaded = loadData(player.getName());
+        final EcoPlayerData data = loaded.data().orElseGet(() ->
+                new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0));
+        final EcoPlayer ecoPlayer = new EcoPlayer(player.getName(),
+                player.getUniqueId(),
+                data.walletBalance(),
+                data.checkingBalance(),
+                data.savingsBalance(),
+                loaded.storageLoaded());
 
         ecoPlayers.put(key, ecoPlayer);
-
-        if (jsonStore.hasPlayer(player.getUniqueId()))
-            saveOne(ecoPlayer);
 
         return ecoPlayer;
     }
@@ -141,19 +142,20 @@ public class EcoManager extends FreedomService implements IEcoManager
 
     private void saveOne(final EcoPlayer player)
     {
-        final EcoPlayerData snapshot = new EcoPlayerData(player.name(), 
-                                                         player.uuid(),
-                                                         player.getWallet().balance(), 
-                                                         player.getBankAccount().checkingBalance(), 
-                                                         player.getBankAccount().savingsBalance());
-
-        writes.enqueue(Mono.defer(() -> savePlayerSnapshot(player, snapshot)));
+        writes.enqueue(Mono.defer(() -> savePlayerSnapshot(player, new EcoPlayerData(player.name(),
+                player.uuid(),
+                player.getWallet().balance(),
+                player.getBankAccount().checkingBalance(),
+                player.getBankAccount().savingsBalance()))));
     }
 
     private Mono<Void> savePlayerSnapshot(final EcoPlayer player, final EcoPlayerData snapshot)
     {
+        if (!player.storageLoaded())
+            return Mono.empty();
+
         final boolean balanceChanged = player.hasBalanceChanges(snapshot);
-        final boolean hasFallback = jsonStore.hasPlayer(snapshot.uuid());
+        final boolean hasFallback = jsonStore.hasPlayer(snapshot.username());
 
         if (!balanceChanged && !hasFallback)
             return Mono.empty();
@@ -169,8 +171,8 @@ public class EcoManager extends FreedomService implements IEcoManager
                 .onErrorResume(ex -> balanceChanged
                         ? savePlayerFallback(player, snapshot).thenReturn(false)
                         : Mono.just(false))
-                .flatMap(savedToSql -> savedToSql && jsonStore.hasPlayer(snapshot.uuid())
-                        ? deletePlayerFallback(snapshot.uuid())
+                .flatMap(savedToSql -> savedToSql && jsonStore.hasPlayer(snapshot.username())
+                        ? deletePlayerFallback(snapshot.username())
                         : Mono.empty());
     }
 
@@ -187,43 +189,37 @@ public class EcoManager extends FreedomService implements IEcoManager
                 .then();
     }
 
-    private Mono<Void> deletePlayerFallback(final UUID uuid)
+    private Mono<Void> deletePlayerFallback(final String username)
     {
         return Mono.fromCallable(() ->
                 {
-                    jsonStore.deletePlayer(uuid);
+                    jsonStore.deletePlayer(username);
                     return true;
                 })
                 .subscribeOn(Schedulers.boundedElastic())
-                .doOnError(ex -> FLog.error("Could not remove the synced economy JSON fallback for {}", uuid, ex))
+                .doOnError(ex -> FLog.error("Could not remove the synced economy JSON fallback for {}", username, ex))
                 .then();
     }
 
-    private Optional<EcoPlayerData> loadData(final String username, final UUID uuid)
+    private EcoLoadResult loadData(final String username)
     {
         try
         {
-            final Optional<EcoPlayerData> jsonData = jsonStore.loadPlayer(uuid);
+            final Optional<EcoPlayerData> jsonData = jsonStore.loadPlayer(username);
             if (jsonData.isPresent())
-                return jsonData;
+                return new EcoLoadResult(jsonData, true);
         }
         catch (IOException ex)
         {
             FLog.error("Failed to load economy data for {} from the JSON fallback", username, ex);
         }
 
-        return loadSqlData(username);
-    }
-
-    private Optional<EcoPlayerData> loadSqlData(final String username)
-    {
         if (usingSql())
         {
             try
             {
                 final Optional<EcoPlayerData> sqlData = plugin.database().getEconomyRepository().findByUsername(username);
-                if (sqlData.isPresent())
-                    return sqlData;
+                return new EcoLoadResult(sqlData, true);
             }
             catch (Exception ex)
             {
@@ -231,7 +227,7 @@ public class EcoManager extends FreedomService implements IEcoManager
             }
         }
 
-        return Optional.empty();
+        return new EcoLoadResult(Optional.empty(), false);
     }
 
     private void reconcileLoadedPlayers()
@@ -242,36 +238,32 @@ public class EcoManager extends FreedomService implements IEcoManager
         List.copyOf(ecoPlayers.values())
             .forEach(ecoPlayer ->
             {
-                try
-                {
-                    if (jsonStore.loadPlayer(ecoPlayer.uuid()).isPresent())
-                    {
-                        saveOne(ecoPlayer);
-                        return;
-                    }
-                }
-                catch (IOException ex)
-                {
-                    FLog.error("Failed to reconcile economy data for {} from the JSON fallback", ecoPlayer.name(), ex);
-                }
+                final EcoLoadResult loaded = loadData(ecoPlayer.name());
+                if (!loaded.storageLoaded())
+                    return;
 
-                final Optional<EcoPlayerData> sqlData = loadSqlData(ecoPlayer.name());
-                if (sqlData.isPresent())
-                    ecoPlayer.applySnapshot(sqlData.get());
-                else
+                final EcoPlayerData snapshot = loaded.data().orElseGet(() ->
+                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), 0, 0, 0));
+                ecoPlayer.reconcileSnapshot(snapshot);
+
+                if (jsonStore.hasPlayer(ecoPlayer.name()) || ecoPlayer.hasBalanceChanges(
+                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), snapshot.walletBalance(),
+                                snapshot.checkingBalance(), snapshot.savingsBalance())))
                     saveOne(ecoPlayer);
             });
     }
 
     private void saveBank()
     {
-        final EcoBankData snapshot = new EcoBankData(bank.bankNative().checkingBalance(), bank.bankNative().savingsBalance());
-
-        writes.enqueue(Mono.defer(() -> saveBankSnapshot(snapshot)));
+        writes.enqueue(Mono.defer(() -> saveBankSnapshot(new EcoBankData(
+                bank.bankNative().checkingBalance(), bank.bankNative().savingsBalance()))));
     }
 
     private Mono<Void> saveBankSnapshot(final EcoBankData snapshot)
     {
+        if (!bankLoaded)
+            return Mono.empty();
+
         final boolean balanceChanged = !snapshot.equals(persistedBank);
         final boolean hasFallback = jsonStore.hasBank();
 
@@ -332,18 +324,27 @@ public class EcoManager extends FreedomService implements IEcoManager
         {
             final Optional<EcoBankData> jsonData = jsonStore.loadBank();
 
-            if (jsonData.isEmpty())
-                plugin.database().getEconomyRepository().loadBank().ifPresent(data ->
-                {
-                    bank.applySnapshot(data);
-                    persistedBank = data;
-                });
+            if (jsonData.isPresent())
+                bank.applySnapshot(jsonData.get());
+            else
+            {
+                final EcoBankData data = plugin.database().getEconomyRepository().loadBank()
+                        .orElse(new EcoBankData(0, 0));
+                bank.applySnapshot(data);
+            }
             saveBank();
         }
         catch (Exception ex)
         {
             FLog.warn("Failed to load bank data from SQL", ex);
         }
+    }
+
+    void reconcileBankSnapshot(final EcoBankData data)
+    {
+        bank.reconcileSnapshot(data, persistedBank);
+        persistedBank = data;
+        bankLoaded = true;
     }
 
     private boolean usingSql()

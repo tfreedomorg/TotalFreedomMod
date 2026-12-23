@@ -11,6 +11,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -23,6 +25,7 @@ import me.totalfreedom.totalfreedommod.util.DetectionReporter;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
+import me.totalfreedom.totalfreedommod.shop.items.FireBall;
 
 /**
  * Removes projectiles that load chunks or otherwise threaten server stability
@@ -42,6 +45,8 @@ public class ProjectileGuard extends FreedomService
             EntityType.WITHER_SKULL
     );
 
+    private final NamespacedKey abilityItemKey;
+    private final NamespacedKey fireballLaunchKey;
     private final EntityVisitor projectileVisitor = new EntityVisitor()
     {
         @Override
@@ -72,6 +77,8 @@ public class ProjectileGuard extends FreedomService
     public ProjectileGuard(FreedomPlugin plugin)
     {
         super(plugin);
+        this.abilityItemKey = new NamespacedKey(plugin, "shop_item");
+        this.fireballLaunchKey = new NamespacedKey(plugin, "shop_fireball_launch");
     }
 
     @Override
@@ -165,10 +172,8 @@ public class ProjectileGuard extends FreedomService
 
     private boolean isBlockedProjectile(Entity entity)
     {
-        if (entity instanceof SmallFireball fireball && isOwnedShopFireball(fireball))
-        {
-            return false;
-        }
+        if (entity instanceof SmallFireball fireball && isShopFireball(fireball))
+            return isHyperspeedProjectile(entity);
         if (entity instanceof AbstractWindCharge)
         {
             return true;
@@ -180,22 +185,14 @@ public class ProjectileGuard extends FreedomService
         return isHyperspeedProjectile(entity);
     }
 
-    private boolean isOwnedShopFireball(SmallFireball fireball)
+    private boolean isShopFireball(SmallFireball fireball)
     {
-        if (!(fireball.getShooter() instanceof Player player))
-        {
-            return false;
-        }
+        if (FireBall.ITEM.id().equals(fireball.getPersistentDataContainer()
+                .get(abilityItemKey, PersistentDataType.STRING)))
+            return true;
 
-        try
-        {
-            return plugin.shop().hasPurchased(player.getName(), "fireball");
-        }
-        catch (IllegalStateException ex)
-        {
-            FLog.warn("Could not verify Fire Ball ownership for {}; blocking projectile", player.getName(), ex);
-            return false;
-        }
+        return fireball.getShooter() instanceof Player player
+                && player.getPersistentDataContainer().has(fireballLaunchKey, PersistentDataType.BYTE);
     }
 
     private boolean isHyperspeedProjectile(Entity entity)

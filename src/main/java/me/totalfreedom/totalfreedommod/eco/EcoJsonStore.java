@@ -8,8 +8,8 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Optional;
-import java.util.UUID;
 
 import com.google.gson.JsonParseException;
 
@@ -26,9 +26,9 @@ final class EcoJsonStore
         this.bankFile = directory.resolve("bank.json");
     }
 
-    synchronized Optional<EcoPlayerData> loadPlayer(UUID uuid) throws IOException
+    synchronized Optional<EcoPlayerData> loadPlayer(String username) throws IOException
     {
-        final Path file = playerFile(uuid);
+        final Path file = playerFile(username);
         if (!Files.exists(file))
             return Optional.empty();
 
@@ -39,19 +39,19 @@ final class EcoJsonStore
         }
         catch (JsonParseException ex)
         {
-            throw new IOException("Could not parse economy data for " + uuid + ".", ex);
+            throw new IOException("Could not parse economy data for " + username + ".", ex);
         }
 
         if (data == null || data.username() == null || data.username().isBlank()
-                || data.uuid() == null || !uuid.equals(data.uuid()))
-            throw new IOException("Economy data for " + uuid + " is invalid.");
+                || !username.equalsIgnoreCase(data.username()))
+            throw new IOException("Economy data for " + username + " is invalid.");
 
         return Optional.of(data);
     }
 
-    synchronized boolean hasPlayer(UUID uuid)
+    synchronized boolean hasPlayer(String username)
     {
-        return Files.exists(playerFile(uuid));
+        return Files.exists(playerFile(username));
     }
 
     synchronized boolean hasBank()
@@ -82,7 +82,7 @@ final class EcoJsonStore
 
     synchronized void savePlayer(EcoPlayerData data) throws IOException
     {
-        write(playerFile(data.uuid()), data, EcoPlayerData.class);
+        write(playerFile(data.username()), data, EcoPlayerData.class);
     }
 
     synchronized void saveBank(EcoBankData data) throws IOException
@@ -90,9 +90,9 @@ final class EcoJsonStore
         write(bankFile, data, EcoBankData.class);
     }
 
-    synchronized void deletePlayer(UUID uuid) throws IOException
+    synchronized void deletePlayer(String username) throws IOException
     {
-        Files.deleteIfExists(playerFile(uuid));
+        Files.deleteIfExists(playerFile(username));
     }
 
     synchronized void deleteBank() throws IOException
@@ -100,9 +100,9 @@ final class EcoJsonStore
         Files.deleteIfExists(bankFile);
     }
 
-    private Path playerFile(UUID uuid)
+    private Path playerFile(String username)
     {
-        return playerDirectory.resolve(uuid + ".json");
+        return playerDirectory.resolve(username.toLowerCase(Locale.ROOT) + ".json");
     }
 
     private static <T> void write(Path file, T data, Class<T> dataType) throws IOException

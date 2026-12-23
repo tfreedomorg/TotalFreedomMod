@@ -55,6 +55,7 @@ public class GenericPlayerRepository implements PlayerRepository
     private final String colRankId;
     private final String colAdminActive;
     private final String colLoginMessage;
+    private final String colStaffLoginMessage;
     private final String colDiscordId;
     private final String colDiscordIdentifier;
     private final String colTrustedIps;
@@ -102,6 +103,7 @@ public class GenericPlayerRepository implements PlayerRepository
         this.colRankId = adapter.quoteIdentifier("rank_id");
         this.colAdminActive = adapter.quoteIdentifier("admin_active");
         this.colLoginMessage = adapter.quoteIdentifier("login_message");
+        this.colStaffLoginMessage = adapter.quoteIdentifier("staff_login_message");
         this.colDiscordId = adapter.quoteIdentifier("discord_id");
         this.colDiscordIdentifier = adapter.quoteIdentifier("discord_identifier");
         this.colTrustedIps = adapter.quoteIdentifier("trusted_ips");
@@ -112,7 +114,8 @@ public class GenericPlayerRepository implements PlayerRepository
                 colMuted, colFrozen, colCommandsBlocked, colJoinLeaveMessages, colStrikes, colSavedTag,
                 colTitles, colDisplayedTitle, colNickname);
         this.dataColumns = Stream.concat(legacyColumns.stream(),
-                                         Stream.of(colIp, colRankId, colAdminActive, colLoginMessage, colDiscordId, colDiscordIdentifier,
+                                         Stream.of(colIp, colRankId, colAdminActive, colLoginMessage, colStaffLoginMessage,
+                                         colDiscordId, colDiscordIdentifier,
                                          colTrustedIps))
                                  .toList();
         this.selectColumns = String.format("%s, %s", colUuid, String.join(", ", dataColumns));
@@ -446,6 +449,7 @@ public class GenericPlayerRepository implements PlayerRepository
                 data.getRankId().orElse(null),
                 data.isAdminActive(),
                 data.getLoginMessage().orElse(null),
+                data.getStaffLoginMessage().orElse(null),
                 data.getDiscordId().orElse(null),
                 data.getDiscordIdentifier().orElse(null),
                 serializeList(data.getTrustedIps()));
@@ -484,6 +488,7 @@ public class GenericPlayerRepository implements PlayerRepository
         data.setRankId(rs.getString("rank_id"));
         data.setAdminActive(rs.getBoolean("admin_active"));
         data.setLoginMessage(rs.getString("login_message"));
+        data.setStaffLoginMessage(rs.getString("staff_login_message"));
         data.setDiscordId(rs.getString("discord_id"));
         data.setDiscordIdentifier(rs.getString("discord_identifier"));
         data.setTrustedIps(parseList(rs.getString("trusted_ips")));
