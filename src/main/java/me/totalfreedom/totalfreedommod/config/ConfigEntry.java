@@ -318,6 +318,14 @@ public enum ConfigEntry
     GAMERULES_MAX_CHANGES_PER_SECOND(Integer.class, "gamerules.max_changes_per_second"),
     GAMERULES_KICK_FLOODERS(Boolean.class, "gamerules.kick_flooders"),
     //
+    SHOP_COOLDOWN_FIREBALL(Integer.class, "shop.cooldowns.fireball"),
+    SHOP_COOLDOWN_GRAPPLINGHOOK(Integer.class, "shop.cooldowns.grapplinghook"),
+    SHOP_COOLDOWN_RIDEABLEPEARL(Integer.class, "shop.cooldowns.rideablepearl"),
+    SHOP_COOLDOWN_CHICKENLAUNCHER(Integer.class, "shop.cooldowns.chickenlauncher"),
+    SHOP_COOLDOWN_PAINTBOMB(Integer.class, "shop.cooldowns.paintbomb"),
+    SHOP_COOLDOWN_TORRENTWHISTLE(Integer.class, "shop.cooldowns.torrentwhistle"),
+    SHOP_COOLDOWN_PORTALSTICK(Integer.class, "shop.cooldowns.portalstick"),
+    //
     GAMEMODE_FLOOD_ENABLED(Boolean.class, "gamemode_flood.enabled"),
     GAMEMODE_FLOOD_MAX_CHANGES_PER_SECOND(Integer.class, "gamemode_flood.max_changes_per_second"),
     GAMEMODE_FLOOD_KICK_FLOODERS(Boolean.class, "gamemode_flood.kick_flooders");

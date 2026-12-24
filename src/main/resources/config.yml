@@ -588,6 +588,17 @@ worldedit:
   # (//schem save). Rate-limits schematic spam. Set to 0 to disable.
   schem_save_cooldown_seconds: 900
 
+# Shop ability cooldowns in seconds. Set an entry to 0 to disable its cooldown.
+shop:
+  cooldowns:
+    fireball: 3
+    grapplinghook: 1
+    rideablepearl: 8
+    chickenlauncher: 5
+    paintbomb: 8
+    torrentwhistle: 30
+    portalstick: 15
+
 # Host senders — binds automated services or host-based consoles to an admin rank.
 #
 # Format: '<rank_id>:<sender_name>'. Sender names are case-insensitive.

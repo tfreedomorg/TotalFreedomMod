@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Egg;
+import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.SmallFireball;
 import org.bukkit.event.EventHandler;
@@ -38,6 +39,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.scheduler.BukkitTask;
 
 import net.kyori.adventure.text.Component;
@@ -50,6 +52,7 @@ import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.api.economy.TStatus;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
+import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.shop.items.FireBall;
 import me.totalfreedom.totalfreedommod.shop.items.GrapplingHook;
 import me.totalfreedom.totalfreedommod.shop.items.ChickenLauncher;
@@ -70,14 +73,14 @@ import me.totalfreedom.totalfreedommod.util.FTask;
 
 public class ShopManager extends FreedomService
 {
-    private static final Map<String, Integer> ABILITY_COOLDOWN_SECONDS = Map.of(
-            "fireball", 3,
-            "grapplinghook", 1,
-            "rideablepearl", 8,
-            "chickenlauncher", 5,
-            "paintbomb", 8,
-            "torrentwhistle", 30,
-            "portalstick", 15);
+    private static final Map<String, ConfigEntry> ABILITY_COOLDOWNS = Map.ofEntries(
+            Map.entry("fireball", ConfigEntry.SHOP_COOLDOWN_FIREBALL),
+            Map.entry("grapplinghook", ConfigEntry.SHOP_COOLDOWN_GRAPPLINGHOOK),
+            Map.entry("rideablepearl", ConfigEntry.SHOP_COOLDOWN_RIDEABLEPEARL),
+            Map.entry("chickenlauncher", ConfigEntry.SHOP_COOLDOWN_CHICKENLAUNCHER),
+            Map.entry("paintbomb", ConfigEntry.SHOP_COOLDOWN_PAINTBOMB),
+            Map.entry("torrentwhistle", ConfigEntry.SHOP_COOLDOWN_TORRENTWHISTLE),
+            Map.entry("portalstick", ConfigEntry.SHOP_COOLDOWN_PORTALSTICK));
 
     private final List<ShopItem> items = List.of(
             FireBall.ITEM,
@@ -202,7 +205,8 @@ public class ShopManager extends FreedomService
 
     public int cooldownSeconds(String itemId)
     {
-        return ABILITY_COOLDOWN_SECONDS.getOrDefault(itemId.toLowerCase(Locale.ROOT), 0);
+        final ConfigEntry configEntry = ABILITY_COOLDOWNS.get(itemId.toLowerCase(Locale.ROOT));
+        return configEntry == null ? 0 : Math.max(0, configEntry.getInteger(0));
     }
 
     public synchronized boolean givePurchasedItem(Player player, ShopItem item)
@@ -283,19 +287,20 @@ public class ShopManager extends FreedomService
                 .anyMatch(preset -> purchaseStore.hasPurchased(username, preset.purchaseId()));
     }
 
-    public boolean isShopFireball(SmallFireball fireball)
+    public boolean isShopFireball(Fireball fireball)
     {
         if (shopFireballs.contains(fireball.getUniqueId()))
             return true;
 
-        if (fireball.getShooter() instanceof Player player
-                && pendingFireballLaunches.contains(player.getUniqueId()))
-        {
-            shopFireballs.add(fireball.getUniqueId());
-            return true;
-        }
+        final ProjectileSource shooter = fireball.getShooter();
+        final boolean shopLaunchInProgress = shooter instanceof Player player
+                ? pendingFireballLaunches.contains(player.getUniqueId())
+                : shooter == null && pendingFireballLaunches.size() == 1;
+        if (!shopLaunchInProgress)
+            return false;
 
-        return false;
+        shopFireballs.add(fireball.getUniqueId());
+        return true;
     }
 
     public boolean isLoginMessageSelected(Player player, LoginMessagePreset preset)
@@ -608,7 +613,7 @@ public class ShopManager extends FreedomService
 
     private void startCooldown(Player player, String itemId)
     {
-        final int cooldownSeconds = ABILITY_COOLDOWN_SECONDS.getOrDefault(itemId, 0);
+        final int cooldownSeconds = cooldownSeconds(itemId);
         if (cooldownSeconds == 0)
             return;
 
