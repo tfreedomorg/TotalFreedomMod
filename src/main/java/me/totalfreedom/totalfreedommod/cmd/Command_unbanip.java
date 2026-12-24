@@ -4,12 +4,9 @@ import java.net.InetAddress;
 
 import org.bukkit.command.CommandSender;
 
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
-
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
-import me.totalfreedom.totalfreedommod.util.FUtil;
 
 @Command(name = "unbanip", description = "Unbans an IP address.", usage = "/unbanip <ip>")
 @Permission(permission = "tfm.admin.ban")

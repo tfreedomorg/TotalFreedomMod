@@ -414,14 +414,25 @@ public class DiscordBridge extends FreedomService
                                                                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                                                                           .replace("{reason}", configured(reason).orElse("No reason provided."))));
     }
-    
-    public void sendBanMessage(String senderName, String playerName, String reason, boolean deferred)
+
+    public void sendBanMessage(final String senderName, final String playerName, final String reason, final boolean deferred)
     {
-        getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_BAN_MESSAGE).ifPresent(template -> 
+        sendFormattedBanMessage(senderName, playerName, reason, deferred ? " for 24 hours, starting when they next log in" : " for 24 hours");
+    }
+
+    public void sendBanMessage(final String senderName, final String playerName, final String reason)
+    {
+        sendFormattedBanMessage(senderName, playerName, reason, "");
+    }
+
+    private void sendFormattedBanMessage(final String senderName, final String playerName,
+                                         final String reason, final String duration)
+    {
+        getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_BAN_MESSAGE).ifPresent(template ->
                 sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
-                                          .replace("{time}", deferred ? "24 hours, starting when they next log in" : "24 hours")));
+                                          .replace("{time}", duration)));
     }
     
     public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry, boolean deferred)

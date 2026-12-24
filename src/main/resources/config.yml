@@ -679,7 +679,7 @@ discord:
     reload: '***TotalFreedomMod has been reloaded.***'
     say: '{message}'
     ban: |-
-      ***{sender} - Banning {player} for {time}***
+      ***{sender} - Banning {player}{time}***
       Reason: {reason}
     banip: |-
       ***{sender} - Banning {message} for 24 hours***

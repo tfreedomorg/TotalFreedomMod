@@ -57,7 +57,7 @@ public class Command_banname extends TFCommand
 
         plugin().services()
                 .require(DiscordBridge.class)
-                .sendBanMessage(sender.getName(), name, "Your username is banned from this server.", false);
+                .sendBanMessage(sender.getName(), name, reason);
 
         final Player player = server().getPlayer(name);
         if (player != null)
