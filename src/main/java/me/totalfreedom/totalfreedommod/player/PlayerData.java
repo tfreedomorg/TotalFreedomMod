@@ -31,6 +31,7 @@ import me.totalfreedom.totalfreedommod.PluginProvider;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.caging.CageData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.freeze.FreezeData;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
@@ -344,6 +345,12 @@ public class PlayerData implements IPlayerData
                         FUtil.adminAction(Component.text("TotalFreedom"),
                                 MessageUtils.parse("<aqua>Unmuting <username>",
                                         Placeholder.unparsed("username", username)));
+                        plugin.services().require(DiscordBridge.class).sendActionMessage(
+                                "TotalFreedom",
+                                username,
+                                "",
+                                ConfigEntry.DISCORD_PLAYER_UNMUTE_MESSAGE
+                        );
                         setMuted(false);
                     }), AUTO_PURGE_TICKS);
         }
@@ -356,7 +363,7 @@ public class PlayerData implements IPlayerData
     {
         return shushed;
     }
-    
+
     public void setShushed(final boolean shushed)
     {
         FUtil.cancel(unshushTask);
@@ -373,7 +380,14 @@ public class PlayerData implements IPlayerData
             unshushTask = plugin.getServer().getScheduler().runTaskLater(plugin,
                     FTask.guard("PlayerData/autoUnshush", () ->
                     {
-                        setShushed(false);
+                        final PlayerData current = Optional.ofNullable(Bukkit.getPlayer(uuid))
+                                .map(plugin.players()::getData)
+                                .orElse(this);
+
+                        if (!current.isShushed())
+                            return;
+
+                        current.setShushed(false);
                         FLog.info("Automatically unshushed {}.", username);
                     }), AUTO_PURGE_TICKS);
         }

@@ -87,6 +87,10 @@ public enum ConfigEntry
     DISCORD_IP_PERMBAN_MESSAGE(String.class, "discord.messages.permban_ip"),
     DISCORD_PLAYER_PERMBAN_REMOVE_MESSAGE(String.class, "discord.messages.permban_remove"),
     DISCORD_IP_PERMBAN_REMOVE_MESSAGE(String.class, "discord.messages.permban_ip_remove"),
+    DISCORD_PLAYER_MUTE_MESSAGE(String.class, "discord.messages.mute"),
+    DISCORD_PLAYER_UNMUTE_MESSAGE(String.class, "discord.messages.unmute"),
+    DISCORD_PLAYER_MUTE_ALL_MESSAGE(String.class, "discord.messages.mute_all"),
+    DISCORD_PLAYER_UNMUTE_ALL_MESSAGE(String.class, "discord.messages.unmute_all"),
     DISCORD_SAY_MESSAGE(String.class, "discord.messages.say"),
     //
     SERVER_COLORFUL_MOTD(Boolean.class, "server.colorful_motd"),

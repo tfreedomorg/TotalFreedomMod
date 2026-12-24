@@ -117,20 +117,6 @@ public class ChatManager extends FreedomService
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onShushedPlayerChat(final AsyncChatEvent event)
-    {
-        final Player sender = event.getPlayer();
-        final PlayerData data = plugin.players().getData(sender);
-
-        if (!data.isShushed())
-            return;
-
-        event.viewers().removeIf(viewer -> viewer instanceof Player player
-                && !player.getUniqueId().equals(sender.getUniqueId())
-                && !plugin.ranks().isAdmin(player));
-    }
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChatMentionPing(AsyncChatEvent event)
     {
@@ -237,7 +223,12 @@ public class ChatManager extends FreedomService
 
             if (showShushed)
                 return Component.empty()
-                        .append(Component.text("[SHUSHED] ", NamedTextColor.GRAY))
+                        .append(Component.text("[SHUSHED]", NamedTextColor.GRAY)
+                                .hoverEvent(HoverEvent.showText(Component.text(
+                                        "This player is currently shushed. Click to unshush them",
+                                        NamedTextColor.GRAY)))
+                                .clickEvent(ClickEvent.runCommand(String.format("/shush %s", source.getName()))))
+                        .append(Component.space())
                         .append(rendered);
 
             return rendered;
