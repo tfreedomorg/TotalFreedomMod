@@ -598,6 +598,9 @@ shop:
     paintbomb: 8
     torrentwhistle: 30
     portalstick: 15
+  coinflip:
+    # Set to 0 to disable coin flips. Values above 1073741823 are limited for safe payouts.
+    max_bet: 50
 
 # Host senders — binds automated services or host-based consoles to an admin rank.
 #

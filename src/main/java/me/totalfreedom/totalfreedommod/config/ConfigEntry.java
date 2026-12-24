@@ -325,6 +325,8 @@ public enum ConfigEntry
     SHOP_COOLDOWN_TORRENTWHISTLE(Integer.class, "shop.cooldowns.torrentwhistle"),
     SHOP_COOLDOWN_PORTALSTICK(Integer.class, "shop.cooldowns.portalstick"),
     //
+    COINFLIP_MAX_BET(Integer.class, "shop.coinflip.max_bet"),
+    //
     GAMEMODE_FLOOD_ENABLED(Boolean.class, "gamemode_flood.enabled"),
     GAMEMODE_FLOOD_MAX_CHANGES_PER_SECOND(Integer.class, "gamemode_flood.max_changes_per_second"),
     GAMEMODE_FLOOD_KICK_FLOODERS(Boolean.class, "gamemode_flood.kick_flooders");
