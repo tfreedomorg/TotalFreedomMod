@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-
 import java.util.List;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -54,6 +53,44 @@ public class Muter extends FreedomService
         {
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onShushedPlayerChat(final AsyncChatEvent event)
+    {
+        final Player sender = event.getPlayer();
+        final PlayerData data = plugin.players().getData(sender);
+
+        if (!data.isShushed() || plugin.ranks().isAdmin(sender))
+            return;
+
+        event.viewers().removeIf(viewer -> viewer instanceof Player player
+                && !canSeeShushedMessage(sender, player));
+    }
+
+    @SuppressWarnings("deprecation")
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLegacyShushedPlayerChat(final AsyncPlayerChatEvent event)
+    {
+        final Player sender = event.getPlayer();
+        final PlayerData data = plugin.players().getData(sender);
+
+        if (!data.isShushed() || plugin.ranks().isAdmin(sender))
+            return;
+
+        try
+        {
+            event.getRecipients().removeIf(player -> !canSeeShushedMessage(sender, player));
+        }
+        catch (UnsupportedOperationException ex)
+        {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean canSeeShushedMessage(final Player sender, final Player viewer)
+    {
+        return sender.getUniqueId().equals(viewer.getUniqueId()) || plugin.ranks().isAdmin(viewer);
     }
 
     private boolean shouldCancelChat(Player player)

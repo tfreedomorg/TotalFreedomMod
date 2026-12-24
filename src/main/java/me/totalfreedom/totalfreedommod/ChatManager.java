@@ -117,10 +117,29 @@ public class ChatManager extends FreedomService
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onShushedPlayerChat(final AsyncChatEvent event)
+    {
+        final Player sender = event.getPlayer();
+        final PlayerData data = plugin.players().getData(sender);
+
+        if (!data.isShushed())
+            return;
+
+        event.viewers().removeIf(viewer -> viewer instanceof Player player
+                && !player.getUniqueId().equals(sender.getUniqueId())
+                && !plugin.ranks().isAdmin(player));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerChatMentionPing(AsyncChatEvent event)
     {
-        ChatMentionUtil.pingMentions(plugin, event.message(), plugin.ranks().isAdmin(event.getPlayer()));
+        final Player player = event.getPlayer();
+
+        if (plugin.players().getData(player).isShushed() && !plugin.ranks().isAdmin(player))
+            return;
+
+        ChatMentionUtil.pingMentions(plugin, event.message(), plugin.ranks().isAdmin(player));
     }
 
     private void handleChatEvent(AsyncChatEvent event)
@@ -207,13 +226,21 @@ public class ChatManager extends FreedomService
                                     .append(Component.text("Click to copy username", NamedTextColor.GRAY))))
                             .clickEvent(ClickEvent.copyToClipboard(source.getName())) :
                     sourceDisplayName;
-            final boolean showStrikes = viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender);
 
-            return MessageUtils.formatWithPlaceholders(template,
+            final boolean showStrikes = viewer instanceof final CommandSender sender && plugin.ranks().isAdmin(sender);
+            final boolean showShushed = playerData.isShushed() && !plugin.ranks().isAdmin(source) && showStrikes && !source.equals(viewer);
+            final Component rendered = MessageUtils.formatWithPlaceholders(template,
                     shared,
                     MessageUtils.component("displayname", displayName),
                     MessageUtils.unparsed("strikes", showStrikes ? strikes : ""),
                     MessageUtils.component("message", msg));
+
+            if (showShushed)
+                return Component.empty()
+                        .append(Component.text("[SHUSHED] ", NamedTextColor.GRAY))
+                        .append(rendered);
+
+            return rendered;
         });
     }
 

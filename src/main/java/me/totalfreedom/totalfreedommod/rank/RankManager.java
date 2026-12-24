@@ -603,6 +603,14 @@ public class RankManager extends FreedomService implements IRankManager
 
         final boolean admin = rank != null && registry.hasMarker(rank, RankRegistry.ADMIN_TAG);
 
+        if (isAdmin(player))
+        {
+            final PlayerData data = plugin.players().getData(player);
+
+            if (data.isShushed())
+                data.setShushed(false);
+        }
+
         // names take the colour of the rank; a displayed title goes in the team prefix
         final String rankTeamName;
         final NamedTextColor color;

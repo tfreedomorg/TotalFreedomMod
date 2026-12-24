@@ -118,6 +118,7 @@
       "tfm.admin.ro",
       "tfm.admin.saconfig",
       "tfm.admin.say",
+      "tfm.admin.shush",
       "tfm.admin.signspy",
       "tfm.admin.sqlstatus",
       "tfm.admin.strike",

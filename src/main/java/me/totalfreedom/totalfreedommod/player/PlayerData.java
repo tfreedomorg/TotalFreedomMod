@@ -32,6 +32,7 @@ import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.caging.CageData;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.freeze.FreezeData;
+import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -84,6 +85,7 @@ public class PlayerData implements IPlayerData
     private String commandSpyAlertSound = DEFAULT_ALERT_SOUND;
     private String commandSpyAlertRegex;
     private boolean muted;
+    private volatile boolean shushed;
     private boolean frozen;
     private boolean commandsBlocked;
     private boolean joinLeaveMessagesEnabled = true;
@@ -144,6 +146,7 @@ public class PlayerData implements IPlayerData
     private transient Player player;
     private transient Pattern commandSpyAlertPattern;
     private transient BukkitTask unmuteTask;
+    private transient BukkitTask unshushTask;
     private final transient FreezeData freezeData = new FreezeData(this);
     private final transient CageData cageData = new CageData(this);
     private final transient ChatSpamData chatSpamData = new ChatSpamData();
@@ -349,6 +352,36 @@ public class PlayerData implements IPlayerData
             plugin.players().saveData(this);
     }
 
+    public boolean isShushed()
+    {
+        return shushed;
+    }
+    
+    public void setShushed(final boolean shushed)
+    {
+        FUtil.cancel(unshushTask);
+        unshushTask = null;
+
+        final boolean changed = this.shushed != shushed;
+        this.shushed = shushed;
+
+        if (plugin == null)
+            return;
+
+        if (shushed && getPlayer() != null)
+        {
+            unshushTask = plugin.getServer().getScheduler().runTaskLater(plugin,
+                    FTask.guard("PlayerData/autoUnshush", () ->
+                    {
+                        setShushed(false);
+                        FLog.info("Automatically unshushed {}.", username);
+                    }), AUTO_PURGE_TICKS);
+        }
+
+        if (changed)
+            plugin.players().saveData(this);
+    }
+
     @Override
     public boolean isFrozen()
     {
@@ -416,6 +449,7 @@ public class PlayerData implements IPlayerData
         this.commandSpyAlertRegex = cs.getString("command_spy_alert_regex");
         compileCommandSpyAlertRegex();
         this.muted = cs.getBoolean("muted", false);
+        this.shushed = cs.getBoolean("shushed", false);
         this.frozen = cs.getBoolean("frozen", false);
         this.commandsBlocked = cs.getBoolean("commands_blocked", false);
         this.joinLeaveMessagesEnabled = cs.getBoolean("join_leave_messages", true);

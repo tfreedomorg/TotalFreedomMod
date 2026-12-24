@@ -382,6 +382,9 @@ public class DiscordBridge extends FreedomService
         if (currentPublicChannel().isEmpty())
             return;
 
+        if (plugin.players().getData(event.getPlayer()).isShushed() && !plugin.ranks().isAdmin(event.getPlayer()))
+            return;
+
         chatRelay.ifPresent(relay ->
         {
             final Player player = event.getPlayer();
