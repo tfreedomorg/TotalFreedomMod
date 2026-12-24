@@ -1,7 +1,5 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
-import me.totalfreedom.totalfreedommod.banning.PermbanList;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -22,6 +20,9 @@ import me.totalfreedom.totalfreedommod.banning.PermBan;
 import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.totalfreedommod.banning.PermbanList;
+import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.dispatch.RemoteDispatchContext;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.sql.PunishmentHistoryEntry;
@@ -166,6 +167,15 @@ public class Command_permban extends TFCommand
             Placeholder.unparsed("ipnote", addedIps > 0 ? " (" + addedIps + " IP record(s))" : "")
         );
 
+        plugin().services().require(DiscordBridge.class).sendActionMessage(
+                sender.getName(),
+                isValidIpOrRange(canonicalName) ? "an IP" : canonicalName,
+                null,
+                existed
+                        ? ConfigEntry.DISCORD_PLAYER_PERMBAN_UPDATE_MESSAGE
+                        : ConfigEntry.DISCORD_PLAYER_PERMBAN_MESSAGE
+        );
+
         if (existed)
         {
             msg(
@@ -225,6 +235,12 @@ public class Command_permban extends TFCommand
         recordHistory(sender, null, null, permban.getReason(), permban.getIps());
 
         adminAction(sender, "<red>Permbanning an IP address");
+        plugin().services().require(DiscordBridge.class).sendActionMessage(
+                sender.getName(),
+                null,
+                null,
+                ConfigEntry.DISCORD_IP_PERMBAN_MESSAGE
+        );
         msg(sender, "<gray>Permbanned <ip>.", Placeholder.unparsed("ip", ip));
 
         server().getOnlinePlayers()
@@ -280,6 +296,14 @@ public class Command_permban extends TFCommand
                     "<red>Removing <count> permban(s) by IP",
                     Formatter.number("count", removed.size())
                 );
+
+                plugin().services().require(DiscordBridge.class).sendActionMessage(
+                        sender.getName(),
+                        null,
+                        null,
+                        ConfigEntry.DISCORD_IP_PERMBAN_REMOVE_MESSAGE
+                );
+
                 msg(
                     sender,
                     "<gray>Removed <count> permban(s) matching <target>: <names>.",
@@ -294,6 +318,14 @@ public class Command_permban extends TFCommand
         if (plugin().services().require(PermbanList.class).removePermban(target))
         {
             adminAction(sender, "<red>Removing the permban for <target>", Placeholder.unparsed("target", target));
+
+            plugin().services().require(DiscordBridge.class).sendActionMessage(
+                    sender.getName(),
+                    target,
+                    null,
+                    ConfigEntry.DISCORD_PLAYER_PERMBAN_REMOVE_MESSAGE
+            );
+
             msg(sender, "<gray>Removed the permban for <target>.", Placeholder.unparsed("target", target));
         }
         else

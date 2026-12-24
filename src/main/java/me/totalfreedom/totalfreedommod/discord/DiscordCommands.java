@@ -20,7 +20,7 @@ import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.PlayerListUtil;
 
 /**
- * Slash command handlers for {@code /list}, {@code /link}, {@code /unlink}, {@code /verify}.
+ * Slash command handlers for {@code /report list}, {@code /list}, {@code /link}, {@code /unlink}, {@code /verify}.
  * <p>
  * Two threading rules run through all of this. Repository work is JDBC and blocks, so it goes onto
  * {@code boundedElastic} rather than running where the interaction arrived; and anything reading
@@ -32,11 +32,13 @@ public class DiscordCommands
 
     private final FreedomPlugin plugin;
     private final DiscordBridge bridge;
+    private final DiscordReportCommand reports;
 
     public DiscordCommands(FreedomPlugin plugin, DiscordBridge bridge)
     {
         this.plugin = plugin;
         this.bridge = bridge;
+        this.reports = new DiscordReportCommand(plugin, bridge);
     }
 
     /**
@@ -46,15 +48,16 @@ public class DiscordCommands
      */
     public Mono<Void> bind(final GatewayDiscordClient gateway)
     {
-        return gateway.on(ChatInputInteractionEvent.class)
-                      .flatMap(event -> handle(event).onErrorResume(thrown ->
-                                                  {
-                                                      FLog.warn("[Discord] /{} failed: {}",
-                                                              event.getCommandName(),
-                                                              DiscordConnection.describeFailure(thrown));
-                                                      return Mono.empty();
-                                                  }))
-                      .then();
+        final Mono<Void> commands = gateway.on(ChatInputInteractionEvent.class)
+                .flatMap(event -> handle(event).onErrorResume(thrown ->
+                {
+                    FLog.warn("[Discord] /{} failed: {}",
+                            event.getCommandName(),
+                            DiscordConnection.describeFailure(thrown));
+                    return Mono.empty();
+                }))
+                .then();
+        return Mono.when(commands, reports.bind(gateway));
     }
 
     private Mono<Void> handle(final ChatInputInteractionEvent event)
@@ -62,6 +65,7 @@ public class DiscordCommands
         return switch (event.getCommandName())
         {
             case "list" -> handleList(event);
+            case "report" -> reports.handle(event);
             case "verify" -> handleVerify(event);
             case "link" -> handleLink(event);
             case "unlink" -> handleUnlink(event);

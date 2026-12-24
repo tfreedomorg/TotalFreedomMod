@@ -1,7 +1,5 @@
 package me.totalfreedom.totalfreedommod.discord;
 
-import me.totalfreedom.totalfreedommod.FreedomPlugin;
-
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Date;
@@ -14,8 +12,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
-import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
+import io.papermc.paper.text.PaperComponents;
+
 import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
@@ -23,6 +23,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
@@ -30,7 +32,7 @@ import org.bukkit.scheduler.BukkitTask;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
 import discord4j.common.util.Snowflake;
 import discord4j.core.GatewayDiscordClient;
@@ -43,9 +45,11 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
-import me.totalfreedom.totalfreedommod.FreedomService;
-import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.FreedomService;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 
@@ -114,9 +118,36 @@ public class DiscordBridge extends FreedomService
                             .build())
                     .build(),
             ApplicationCommandRequest.builder()
+                    .name("report")
+                    .description("View player reports.")
+                    .addOption(ApplicationCommandOptionData.builder()
+                            .name("list")
+                            .description("Show open reports for linked staff.")
+                            .type(1)
+                            .addOption(ApplicationCommandOptionData.builder()
+                                    .name("player")
+                                    .description("Filter by the reported Minecraft player.")
+                                    .type(3)
+                                    .required(false)
+                                    .autocomplete(true)
+                                    .build())
+                            .addOption(ApplicationCommandOptionData.builder()
+                                    .name("page")
+                                    .description("Page number, starting at 1.")
+                                    .type(4)
+                                    .required(false)
+                                    .build())
+                            .build())
+                    .build(),
+            ApplicationCommandRequest.builder()
                     .name("unlink")
                     .description("Unlink your Minecraft account from your current Discord account.")
                     .build());
+
+    private static final PlainTextComponentSerializer GAME_MESSAGE_SERIALIZER =
+            PlainTextComponentSerializer.builder()
+                    .flattener(PaperComponents.flattener())
+                    .build();
 
     private final Map<String, PendingLink> pendingLinks = new ConcurrentHashMap<>();
     private final Map<String, PendingVerification> pendingVerifications = new ConcurrentHashMap<>();
@@ -500,6 +531,44 @@ public class DiscordBridge extends FreedomService
     public void onPlayerQuit(PlayerQuitEvent event)
     {
         sendPlayerStatusMessage(event.getPlayer().getName(), ConfigEntry.DISCORD_PLAYER_LEAVE_MESSAGE);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlayerDeath(final PlayerDeathEvent event)
+    {
+        if (!event.getShowDeathMessages())
+            return;
+
+        Optional.ofNullable(event.deathMessage())
+                .ifPresent(message -> sendGameMessage(
+                        event.getEntity().getName(),
+                        message,
+                        ConfigEntry.DISCORD_PLAYER_DEATH_MESSAGE
+                ));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerAdvancement(final PlayerAdvancementDoneEvent event)
+    {
+        if (!event.getPlayer().getWorld().getGameRuleValue(GameRules.SHOW_ADVANCEMENT_MESSAGES))
+            return;
+
+        Optional.ofNullable(event.message())
+                .ifPresent(message -> sendGameMessage(
+                        event.getPlayer().getName(),
+                        message,
+                        ConfigEntry.DISCORD_PLAYER_ADVANCEMENT_MESSAGE
+                ));
+    }
+
+    private void sendGameMessage(final String playerName, final Component message, final ConfigEntry configEntry)
+    {
+        final String rendered = GAME_MESSAGE_SERIALIZER.serialize(message);
+
+        if (rendered.isBlank())
+            return;
+
+        sendBroadcastMessage(playerName, rendered, configEntry);
     }
 
     public void relayLoginMessage(Component message)
