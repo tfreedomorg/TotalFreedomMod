@@ -25,4 +25,10 @@ public interface IEcoManager
      * Queue a write of every loaded player's balances, plus the bank's own.
      */
     void save();
+
+    /**
+     * Queue a write of {@code player}'s balances and the bank's balances.
+     * Use this when a transaction only changes one player's account.
+     */
+    void save(IEcoPlayer player);
 }

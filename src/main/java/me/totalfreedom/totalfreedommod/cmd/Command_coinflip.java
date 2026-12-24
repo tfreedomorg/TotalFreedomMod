@@ -10,6 +10,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
+import me.totalfreedom.api.cmd.annotation.Cooldown;
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.api.economy.TStatus;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -19,6 +20,7 @@ import me.totalfreedom.totalfreedommod.util.FLog;
 public class Command_coinflip extends TFCommand
 {
     @Callback
+    @Cooldown(value = 2, message = "Please wait {remaining}s before flipping again.")
     public void coinflip(Player player, String guess, int amount)
     {
         final String normalizedGuess = guess.toLowerCase(Locale.ROOT);
@@ -82,17 +84,17 @@ public class Command_coinflip extends TFCommand
                 {
                     FLog.error("Could not refund {} coins to {} after a failed coinflip payout",
                             amount, player.getName());
-                    plugin().economy().save();
+                    plugin().economy().save(ecoPlayer);
                     msg(player, "<red>The payout failed and your wager could not be refunded. Please contact staff.");
                     return;
                 }
 
                 msg(player, "<red>The house could not complete your payout. Your wager was refunded.");
-                plugin().economy().save();
+                plugin().economy().save(ecoPlayer);
                 return;
             }
 
-            plugin().economy().save();
+            plugin().economy().save(ecoPlayer);
             msg(player, "<green>You guessed <guess> and the coin landed on <result>! You won <winnings> coins, including your wager. Your wallet now has <balance> coins.",
                     Placeholder.unparsed("guess", normalizedGuess),
                     Placeholder.unparsed("result", result),
@@ -101,7 +103,7 @@ public class Command_coinflip extends TFCommand
             return;
         }
 
-        plugin().economy().save();
+        plugin().economy().save(ecoPlayer);
         msg(player, "<red>You guessed <guess>, but the coin landed on <result>. You lost <amount> coins. Your wallet now has <balance> coins.",
                 Placeholder.unparsed("guess", normalizedGuess),
                 Placeholder.unparsed("result", result),

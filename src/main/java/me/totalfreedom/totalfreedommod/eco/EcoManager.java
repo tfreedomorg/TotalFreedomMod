@@ -140,6 +140,16 @@ public class EcoManager extends FreedomService implements IEcoManager
         saveBank();
     }
 
+    @Override
+    public void save(final IEcoPlayer player)
+    {
+        if (!(player instanceof EcoPlayer ecoPlayer))
+            throw new IllegalArgumentException("Cannot save economy data from an unmanaged player account.");
+
+        saveOne(ecoPlayer);
+        saveBank();
+    }
+
     private void saveOne(final EcoPlayer player)
     {
         writes.enqueue(Mono.defer(() -> savePlayerSnapshot(player, new EcoPlayerData(player.name(),
