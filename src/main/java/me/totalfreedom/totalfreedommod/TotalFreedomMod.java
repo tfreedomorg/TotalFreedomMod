@@ -28,6 +28,7 @@ import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
+import me.totalfreedom.totalfreedommod.shop.ShopManager;
 import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FUtil;
@@ -149,6 +150,12 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     public FreedomDatabase database()
     {
         return aggregate.database();
+    }
+
+    @Override
+    public ShopManager shop()
+    {
+        return aggregate.shop();
     }
 
     @Override

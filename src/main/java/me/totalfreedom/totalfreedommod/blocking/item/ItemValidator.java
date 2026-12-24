@@ -45,6 +45,7 @@ import me.totalfreedom.api.blocking.sweep.EntityVisitor;
 import me.totalfreedom.api.blocking.sweep.SweepContext;
 import me.totalfreedom.api.blocking.sweep.TileEntityVisitor;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.shop.menu.ShopMenuHolder;
 import me.totalfreedom.totalfreedommod.util.DetectionReporter;
 import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
@@ -903,6 +904,14 @@ public class ItemValidator extends FreedomService
         return isContainerBlock(loc.getBlock()) || resolveEntityHolder(inv).isPresent();
     }
 
+    private static boolean isShopMenu(Inventory inv)
+    {
+        return inv != null
+                && inv.getType() == InventoryType.CHEST
+                && inv.getLocation() == null
+                && inv.getHolder() instanceof ShopMenuHolder;
+    }
+
     private static String describeHolder(InventoryHolder holder)
     {
         if (holder instanceof BlockState state)
@@ -1087,6 +1096,10 @@ public class ItemValidator extends FreedomService
             return;
         }
         Inventory top = event.getInventory();
+        if (isShopMenu(top))
+        {
+            return;
+        }
         if (isWorldContainerView(top))
         {
             String context = event.getPlayer().getName() + " opened " + describeLocation(top);
@@ -1175,6 +1188,10 @@ public class ItemValidator extends FreedomService
         }
         String actor = event.getWhoClicked().getName();
         Inventory top = event.getView().getTopInventory();
+        if (isShopMenu(top))
+        {
+            return;
+        }
         if (probeOpenContainer(top, "click by " + actor))
         {
             event.setCancelled(true);
@@ -1251,6 +1268,10 @@ public class ItemValidator extends FreedomService
         }
         String actor = event.getWhoClicked().getName();
         Inventory top = event.getView().getTopInventory();
+        if (isShopMenu(top))
+        {
+            return;
+        }
         if (probeOpenContainer(top, "drag by " + actor))
         {
             event.setCancelled(true);

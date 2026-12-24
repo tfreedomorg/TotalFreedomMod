@@ -1326,67 +1326,109 @@ public class RankManager extends FreedomService implements IRankManager
             return;
         }
 
-        // Announce admins, and anyone holding a title worth announcing. The hardcoded developer
-        // list used to stand in for the latter; a title says the same thing as data instead.
         final boolean isAdmin = isAdmin(player);
-        if (isAdmin || (plugin.titles() != null && plugin.titles().getDisplayTitle(player) != null))
+        final boolean hasTitle = plugin.titles() != null && plugin.titles().getDisplayTitle(player) != null;
+        final PlayerData playerData = plugin.players().getData(player);
+        final Optional<String> savedLoginMessage = applicableLoginMessage(player, playerData);
+        if (isAdmin || hasTitle || savedLoginMessage.isPresent())
         {
-            final Displayable display = getDisplay(player);
-            Component loginMsg = formatLoginMessage(player);
+            final Component loginMsg = formatLoginMessage(player);
             FUtil.bcastMsg(loginMsg);
             if (plugin.services().require(DiscordBridge.class) != null)
             {
                 plugin.services().require(DiscordBridge.class).relayLoginMessage(loginMsg);
             }
+        }
 
+        if (isAdmin || hasTitle)
+        {
+            final Displayable display = getDisplay(player);
             // Skip rank tag when the player has a saved custom tag.
-            final String savedTag = plugin.players().getData(player).getSavedTag();
+            final String savedTag = playerData.getSavedTag();
             if (savedTag == null)
             {
                 String tagLegacy = MessageUtils.componentToLegacySection(display.getColoredTag());
-                plugin.players().getData(player).setTag(tagLegacy);
+                playerData.setTag(tagLegacy);
             }
-
         }
     }
 
     public Component formatLoginMessage(Player player)
     {
         final Displayable display = getDisplay(player);
-        Component loginMsg = Component.text(player.getName() + " is ")
+        final Component defaultLoginMessage = Component.text(player.getName() + " is ")
                 .color(NamedTextColor.AQUA)
                 .append(display.getColoredLoginMessage());
 
-        final Optional<PlayerData> staff = plugin.players().getVerifiedStaff(player);
-        if (staff.isPresent())
+        final PlayerData playerData = plugin.players().getData(player);
+        final Optional<String> savedLoginMessage = applicableLoginMessage(player, playerData);
+        if (savedLoginMessage.isEmpty())
+            return defaultLoginMessage;
+
+        String loginMessage = savedLoginMessage.get();
+        if (loginMessage.contains("%name%")
+                || loginMessage.contains("%rank%")
+                || loginMessage.contains("%coloredrank%")
+                || loginMessage.contains("%art%"))
         {
-            final PlayerData admin = staff.get();
-            if (admin.getLoginMessage().isPresent())
+            loginMessage = loginMessage
+                    .replace("%name%", "<name>")
+                    .replace("%rank%", "<rank>")
+                    .replace("%coloredrank%", "<colored_rank>")
+                    .replace("%art%", "<article>");
+            if (playerData.getStaffLoginMessage().filter(savedLoginMessage.get()::equals).isPresent())
+                playerData.setStaffLoginMessage(loginMessage);
+            else
+                playerData.setLoginMessage(loginMessage);
+            plugin.players().saveData(playerData);
+        }
+
+        return formatLoginMessage(player, loginMessage);
+    }
+
+    private Optional<String> applicableLoginMessage(Player player, PlayerData playerData)
+    {
+        if (playerData.isActiveStaff())
+        {
+            if (plugin.players().getVerifiedStaff(player).isEmpty())
+                return Optional.empty();
+
+            final Optional<String> staffMessage = playerData.getStaffLoginMessage();
+            if (staffMessage.isPresent())
+                return staffMessage;
+
+            final Optional<String> legacyStaffMessage = playerData.getLoginMessage()
+                    .filter(message -> !plugin.shop().ownsLoginMessage(player.getName(), message));
+            if (legacyStaffMessage.isPresent())
             {
-                // Temporary measure to convert old tags to the preferred MiniMessage system and update database
-                String loginMessage = admin.getLoginMessage().get();
-                if (loginMessage.contains("%name%") || loginMessage.contains("%rank%") || loginMessage.contains("%coloredrank%"))
-                {
-                    loginMessage = loginMessage
-                            .replace("%name%", "<name>")
-                            .replace("%rank%", "<rank>")
-                            .replace("%coloredrank%", "<colored_rank>");
-
-                    admin.setLoginMessage(loginMessage);
-                    plugin.players().saveData(admin);
-                }
-
-                loginMsg = MessageUtils.addLinks(
-                        MessageUtils.formatWithPlaceholders(
-                                loginMessage,
-                                Placeholder.unparsed("name", player.getName()),
-                                Placeholder.unparsed("rank", display.getName()),
-                                Placeholder.component("colored_rank", display.getColoredName())
-                        ));
+                playerData.setStaffLoginMessage(legacyStaffMessage.get());
+                playerData.setLoginMessage(null);
+                plugin.players().saveData(playerData);
+                return legacyStaffMessage;
             }
         }
 
-        return loginMsg;
+        return playerData.getLoginMessage()
+                .filter(message -> plugin.shop().ownsLoginMessage(player.getName(), message));
+    }
+
+    public Component formatLoginMessage(Player player, String loginMessage)
+    {
+        final Displayable display = getDisplay(player);
+        final String[] displayWords = PlainTextComponentSerializer.plainText()
+                .serialize(display.getColoredLoginMessage())
+                .trim()
+                .split("\\s+", 2);
+        final String displayArticle = displayWords.length == 0 || displayWords[0].isEmpty()
+                ? "a"
+                : displayWords[0];
+        return MessageUtils.addLinks(
+                MessageUtils.formatWithPlaceholders(
+                        loginMessage,
+                        Placeholder.unparsed("name", player.getName()),
+                        Placeholder.unparsed("rank", display.getName()),
+                        Placeholder.component("colored_rank", display.getColoredName()),
+                        Placeholder.unparsed("article", displayArticle)));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

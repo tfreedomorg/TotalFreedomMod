@@ -400,6 +400,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `rank_id` VARCHAR(64),
                 `admin_active` TINYINT(1) NOT NULL DEFAULT 1,
                 `login_message` TEXT,
+                `staff_login_message` TEXT,
                 `discord_id` VARCHAR(32),
                 `discord_identifier` VARCHAR(8),
                 `trusted_ips` TEXT,
@@ -411,6 +412,7 @@ public class MySQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate(sql);
         addColumnIfMissing("player_data", "trusted_ips", "TEXT");
         addColumnIfMissing("player_data", "displayed_title", "TEXT");
+        addColumnIfMissing("player_data", "staff_login_message", "TEXT");
     }
 
     /**

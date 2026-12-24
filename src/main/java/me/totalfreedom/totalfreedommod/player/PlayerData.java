@@ -116,6 +116,7 @@ public class PlayerData implements IPlayerData
      */
     private boolean adminActive = true;
     private String loginMessage;
+    private String staffLoginMessage;
     private String discordId;
 
     /**
@@ -700,6 +701,16 @@ public class PlayerData implements IPlayerData
     public void setLoginMessage(String loginMessage)
     {
         this.loginMessage = loginMessage;
+    }
+
+    public Optional<String> getStaffLoginMessage()
+    {
+        return Optional.ofNullable(staffLoginMessage).filter(message -> !message.isEmpty());
+    }
+
+    public void setStaffLoginMessage(String staffLoginMessage)
+    {
+        this.staffLoginMessage = staffLoginMessage;
     }
 
     @Override
