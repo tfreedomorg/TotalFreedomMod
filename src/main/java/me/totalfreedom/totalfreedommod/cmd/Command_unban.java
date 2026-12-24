@@ -1,6 +1,6 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
-import me.totalfreedom.totalfreedommod.bridge.CoreProtectBridge;
+import com.google.common.net.InetAddresses;
 
 import java.util.List;
 import java.util.Set;
@@ -10,10 +10,13 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
+import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.api.cmd.CommandFailException;
 import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.totalfreedommod.banish.BanishManager;
-import me.totalfreedom.api.cmd.CommandFailException;
-import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.totalfreedommod.bridge.CoreProtectBridge;
+import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 @Command(name = "unban", description = "Unbans an online or offline player and linked IP addresses.", usage = "/unban [-s] [-r] <player>")
@@ -67,7 +70,16 @@ public class Command_unban extends TFCommand
 
         if (!silent)
         {
-            adminAction(sender, "<red>Unbanning <player>", Placeholder.unparsed("player", name));
+            final String displayName = InetAddresses.isInetAddress(name) ? "an IP address" : name;
+
+            adminAction(sender, "<red>Unbanning <player>", Placeholder.unparsed("player", displayName));
+
+            plugin().services().require(DiscordBridge.class).sendActionMessage(
+                    sender.getName(),
+                    displayName,
+                    "",
+                    ConfigEntry.DISCORD_PLAYER_UNBAN_MESSAGE
+            );
         }
 
         if (restore)

@@ -685,11 +685,15 @@ discord:
     server_shutdown: '***Server is shutting down.***'
     player_join: '*{player} has joined the game.*'
     player_leave: '*{player} has left the game.*'
+    player_death: '*{message}*'
+    player_advancement: '*{message}*'
     reload: '***TotalFreedomMod has been reloaded.***'
     say: '{message}'
     ban: |-
-      ***{sender} - Banning {player} for {time}***
+      ***{sender} - Banning {player}{time}***
       Reason: {reason}
+    banip: |-
+      ***{sender} - Banning {message} for 24 hours***
     kick: |-
       ***{sender} - Kicking {player}***
       Reason: {reason}
@@ -702,6 +706,20 @@ discord:
     smite: |-
       ***{sender} - Smiting {player}***
       Reason: {reason}
+    unban: |-
+      ***{sender} - Unbanning {player}***
+    unbanip: |-
+      ***{sender} - Unbanning an IP address***
+    permban: |-
+      ***{sender} - Permbanning {player}***
+    permban_update: |-
+      ***{sender} - Updating permban for {player}***
+    permban_ip: |-
+      ***{sender} - Permbanning an IP address***
+    permban_remove: |-
+      ***{sender} - Removing the permban for {player}***
+    permban_ip_remove: |-
+      ***{sender} - Removing permban(s) by IP***
 
 # Announcer
 announcer:
