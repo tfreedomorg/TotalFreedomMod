@@ -25,6 +25,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPistonExtendEvent;
+import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -519,6 +521,20 @@ public class ShopManager extends FreedomService
     public void onPaintedBlockBreak(BlockBreakEvent event)
     {
         if (paintBomb.isProtected(event.getBlock()))
+            event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPaintedBlockPistonExtend(BlockPistonExtendEvent event)
+    {
+        if (event.getBlocks().stream().anyMatch(paintBomb::isProtected))
+            event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPaintedBlockPistonRetract(BlockPistonRetractEvent event)
+    {
+        if (event.getBlocks().stream().anyMatch(paintBomb::isProtected))
             event.setCancelled(true);
     }
 
