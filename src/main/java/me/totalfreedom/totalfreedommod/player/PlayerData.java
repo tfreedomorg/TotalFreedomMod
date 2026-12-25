@@ -380,14 +380,12 @@ public class PlayerData implements IPlayerData
             unshushTask = plugin.getServer().getScheduler().runTaskLater(plugin,
                     FTask.guard("PlayerData/autoUnshush", () ->
                     {
-                        final PlayerData current = Optional.ofNullable(Bukkit.getPlayer(uuid))
-                                .map(plugin.players()::getData)
-                                .orElse(this);
+                        final Optional<Player> online = Optional.ofNullable(Bukkit.getPlayer(uuid));
 
-                        if (!current.isShushed())
+                        if (online.isEmpty() || plugin.players().getData(online.get()) != this)
                             return;
 
-                        current.setShushed(false);
+                        setShushed(false);
                         FLog.info("Automatically unshushed {}.", username);
                     }), AUTO_PURGE_TICKS);
         }

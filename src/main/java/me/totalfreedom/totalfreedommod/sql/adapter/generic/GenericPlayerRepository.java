@@ -43,6 +43,7 @@ public class GenericPlayerRepository implements PlayerRepository
     private final String colSignSpyMode;
     private final String colBookSpyMode;
     private final String colMuted;
+    private final String colShushed;
     private final String colFrozen;
     private final String colCommandsBlocked;
     private final String colJoinLeaveMessages;
@@ -91,6 +92,7 @@ public class GenericPlayerRepository implements PlayerRepository
         this.colSignSpyMode = adapter.quoteIdentifier("sign_spy_mode");
         this.colBookSpyMode = adapter.quoteIdentifier("book_spy_mode");
         this.colMuted = adapter.quoteIdentifier("muted");
+        this.colShushed = adapter.quoteIdentifier("shushed");
         this.colFrozen = adapter.quoteIdentifier("frozen");
         this.colCommandsBlocked = adapter.quoteIdentifier("commands_blocked");
         this.colJoinLeaveMessages = adapter.quoteIdentifier("join_leave_messages");
@@ -116,7 +118,7 @@ public class GenericPlayerRepository implements PlayerRepository
         this.dataColumns = Stream.concat(legacyColumns.stream(),
                                          Stream.of(colIp, colRankId, colAdminActive, colLoginMessage, colStaffLoginMessage,
                                          colDiscordId, colDiscordIdentifier,
-                                         colTrustedIps))
+                                         colTrustedIps, colShushed))
                                  .toList();
         this.selectColumns = String.format("%s, %s", colUuid, String.join(", ", dataColumns));
     }
@@ -452,7 +454,8 @@ public class GenericPlayerRepository implements PlayerRepository
                 data.getStaffLoginMessage().orElse(null),
                 data.getDiscordId().orElse(null),
                 data.getDiscordIdentifier().orElse(null),
-                serializeList(data.getTrustedIps()));
+                serializeList(data.getTrustedIps()),
+                data.isShushed());
     }
 
     private Optional<PlayerData> findOne(String sql, Object key) throws SQLException
@@ -492,6 +495,7 @@ public class GenericPlayerRepository implements PlayerRepository
         data.setDiscordId(rs.getString("discord_id"));
         data.setDiscordIdentifier(rs.getString("discord_identifier"));
         data.setTrustedIps(parseList(rs.getString("trusted_ips")));
+        data.setShushed(rs.getBoolean("shushed"));
         return data;
     }
 
