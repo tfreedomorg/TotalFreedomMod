@@ -5,11 +5,11 @@ import org.bukkit.entity.Player;
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
 
-@Command(name = "portalstick", description = "Get a Portal Stick.", usage = "/portalstick")
-public class Command_portalstick extends ShopAbilityCommand
+@Command(name = "portalgun", description = "Get a Portal Gun.", usage = "/portalgun")
+public class Command_portalgun extends ShopAbilityCommand
 {
     @Callback
-    public void portalStick(Player player)
+    public void portalGun(Player player)
     {
         giveShopItem(player, "portalstick");
     }
