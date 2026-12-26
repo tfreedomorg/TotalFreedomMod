@@ -359,6 +359,7 @@ public class PlayerData implements IPlayerData
             plugin.players().saveData(this);
     }
 
+    @Override
     public boolean isShushed()
     {
         return shushed;
