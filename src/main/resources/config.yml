@@ -597,7 +597,7 @@ shop:
     chickenlauncher: 5
     paintbomb: 8
     torrentwhistle: 30
-    portalstick: 15
+    portalstick: 1
   coinflip:
     # Set to 0 to disable coin flips. Values above 1073741823 are limited for safe payouts.
     max_bet: 50
