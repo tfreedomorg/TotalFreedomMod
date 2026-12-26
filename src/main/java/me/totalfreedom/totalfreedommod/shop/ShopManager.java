@@ -44,6 +44,7 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -763,7 +764,7 @@ public class ShopManager extends FreedomService
     @EventHandler(priority = EventPriority.MONITOR)
     public void onGravityGunQuit(PlayerQuitEvent event)
     {
-        gravityGun.clear(event.getPlayer());
+        gravityGun.onPlayerQuit(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -783,6 +784,12 @@ public class ShopManager extends FreedomService
     public void onGravityGunDeath(PlayerDeathEvent event)
     {
         gravityGun.clear(event.getEntity());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onGravityGunRespawn(PlayerRespawnEvent event)
+    {
+        gravityGun.onPlayerRespawn(event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
