@@ -36,23 +36,46 @@ public final class PortalGun
             "portalstick",
             "Portal Gun",
             5000,
-            Material.WARPED_FUNGUS_ON_A_STICK,
+            Material.DIAMOND_HORSE_ARMOR,
             "/portalgun",
-            "Left-click orange, right-click blue.",
+            "Left-click: first portal\nRight-click: second portal\nQ: remove portals",
             ShopItem.Type.ABILITY);
 
     private static final int PARTICLE_INTERVAL_TICKS = 1;
     private static final int PARTICLES_PER_PORTAL = 40;
-    private static final double PORTAL_HALF_WIDTH = 0.7;
-    private static final double PORTAL_HALF_HEIGHT = 1.25;
+    private static final double PORTAL_HALF_WIDTH = 0.8;
+    private static final double PORTAL_HALF_HEIGHT = 1.35;
+    private static final int PORTAL_SNAP_RADIUS = 2;
+    private static final int PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK = 2;
     private static final double PLAYER_CENTER_HEIGHT = 0.9;
     private static final double PLAYER_HEIGHT = 1.8;
+    private static final double PLAYER_HALF_WIDTH = 0.3;
     private static final double PORTAL_TRIGGER_DISTANCE = 0.45;
+    private static final double EXIT_CLEARANCE_STEP = 0.25;
+    private static final int EXIT_CLEARANCE_ATTEMPTS = 8;
+    private static final double MIN_EXIT_SPEED = 0.2;
+    private static final double FLOOR_EXIT_FORWARD_MULTIPLIER = 2.0;
+    private static final double FLOOR_EXIT_UPWARD_BOOST = 0.3;
     private static final Vector UP = new Vector(0, 1, 0);
+    private static final Set<String> WHITE_SURFACE_MATERIALS = Set.of(
+            "BONE_BLOCK",
+            "CALCITE",
+            "CHISELED_QUARTZ_BLOCK",
+            "QUARTZ_BLOCK",
+            "QUARTZ_BRICKS",
+            "QUARTZ_PILLAR",
+            "QUARTZ_SLAB",
+            "QUARTZ_STAIRS",
+            "SMOOTH_QUARTZ",
+            "SMOOTH_QUARTZ_SLAB",
+            "SMOOTH_QUARTZ_STAIRS",
+            "SNOW",
+            "SNOW_BLOCK");
 
     private final FreedomPlugin plugin;
     private final Map<UUID, Portals> portals = new HashMap<>();
     private final Map<UUID, Shot> shots = new HashMap<>();
+    private final Map<UUID, PortalGunColorTheme> colorThemes = new HashMap<>();
     private final Set<UUID> teleporting = new HashSet<>();
     private int particleTicks;
 
@@ -61,26 +84,40 @@ public final class PortalGun
         this.plugin = plugin;
     }
 
-    public Optional<Snowball> shoot(Player player, PortalColor color)
+    public Optional<Snowball> shoot(Player player, PortalColor color, Mode mode)
     {
         final Snowball snowball = player.launchProjectile(Snowball.class);
         if (!snowball.isValid())
             return Optional.empty();
 
-        shots.put(snowball.getUniqueId(), new Shot(player.getUniqueId(), color));
+        shots.put(snowball.getUniqueId(), new Shot(
+                player.getUniqueId(),
+                color,
+                mode));
         return Optional.of(snowball);
     }
 
     public void showIndicators(Player owner)
     {
         final Portals pair = portals.get(owner.getUniqueId());
-        final boolean orangeActive = pair != null && pair.orange() != null;
         final boolean blueActive = pair != null && pair.blue() != null;
+        final boolean orangeActive = pair != null && pair.orange() != null;
+        final PortalGunColorTheme theme =
+                colorThemes.getOrDefault(owner.getUniqueId(), PortalGunColorTheme.DEFAULT);
         final TextColor inactive = NamedTextColor.WHITE;
-        final Component indicators = Component.text("■", orangeActive ? TextColor.color(255, 135, 25) : inactive)
+        final Component indicators = Component.text(
+                        "■",
+                        blueActive ? TextColor.color(theme.firstColorRgb()) : inactive)
                 .append(Component.space())
-                .append(Component.text("■", blueActive ? TextColor.color(40, 110, 255) : inactive));
+                .append(Component.text(
+                        "■",
+                        orangeActive ? TextColor.color(theme.secondColorRgb()) : inactive));
         owner.sendActionBar(indicators);
+    }
+
+    public void setColorTheme(Player owner, PortalGunColorTheme theme)
+    {
+        colorThemes.put(owner.getUniqueId(), theme);
     }
 
     public boolean impact(ProjectileHitEvent event)
@@ -102,12 +139,20 @@ public final class PortalGun
             return true;
         }
 
-        final Portal portal = createPortal(block, face, owner.getLocation().getDirection());
-        if (!hasRoomInFront(portal))
+        if (shot.mode() == Mode.RESTRICTIVE && !isWhiteSurface(block))
         {
-            plugin.messages().send(owner, "<yellow>There is not enough room in front of that surface for a portal.");
+            plugin.messages().send(owner, "<yellow>Restrictive mode only allows portals on white surfaces.");
             return true;
         }
+
+        final Optional<Portal> placement = findPortalPlacement(
+                block, face, owner.getLocation().getDirection(), shot.mode());
+        if (placement.isEmpty())
+        {
+            plugin.messages().send(owner, "<yellow>There is no nearby surface with enough room for a portal.");
+            return true;
+        }
+        final Portal portal = placement.get();
 
         final Portals current = portals.getOrDefault(shot.ownerId(), new Portals(null, null));
         portals.put(shot.ownerId(), switch (shot.color())
@@ -153,10 +198,12 @@ public final class PortalGun
             final World ownerWorld = owner.getWorld();
             final Portal blue = entry.getValue().blue();
             final Portal orange = entry.getValue().orange();
+            final PortalGunColorTheme theme =
+                    colorThemes.getOrDefault(entry.getKey(), PortalGunColorTheme.DEFAULT);
             if (blue != null && ownerWorld.equals(blue.center().getWorld()))
-                showPortal(owner, blue, Color.fromRGB(40, 110, 255));
+                showPortal(owner, blue, theme.firstColor());
             if (orange != null && ownerWorld.equals(orange.center().getWorld()))
-                showPortal(owner, orange, Color.fromRGB(255, 135, 25));
+                showPortal(owner, orange, theme.secondColor());
         }
     }
 
@@ -164,6 +211,7 @@ public final class PortalGun
     {
         final UUID playerId = player.getUniqueId();
         portals.remove(playerId);
+        colorThemes.remove(playerId);
         teleporting.remove(playerId);
         shots.entrySet().removeIf(entry ->
         {
@@ -175,9 +223,16 @@ public final class PortalGun
         });
     }
 
+    public boolean hasActivePortals(Player player)
+    {
+        final Portals pair = portals.get(player.getUniqueId());
+        return pair != null && (pair.blue() != null || pair.orange() != null);
+    }
+
     public void clearAll()
     {
         portals.clear();
+        colorThemes.clear();
         shots.keySet().forEach(PortalGun::removeProjectile);
         shots.clear();
         teleporting.clear();
@@ -187,6 +242,12 @@ public final class PortalGun
     {
         Optional.ofNullable(Bukkit.getEntity(projectileId))
                 .ifPresent(entity -> entity.remove());
+    }
+
+    private static boolean isWhiteSurface(Block block)
+    {
+        final String material = block.getType().name();
+        return material.startsWith("WHITE_") || WHITE_SURFACE_MATERIALS.contains(material);
     }
 
     private static Portal createPortal(Block block, BlockFace face, Vector facing)
@@ -210,6 +271,63 @@ public final class PortalGun
         return new Portal(center, normal, up);
     }
 
+    private static Optional<Portal> findPortalPlacement(
+            Block block, BlockFace face, Vector facing, Mode mode)
+    {
+        final Portal initial = createPortal(block, face, facing);
+        final Vector right = right(initial);
+        for (int distance = 0; distance <= PORTAL_SNAP_RADIUS * PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK; distance++)
+        {
+            for (int horizontalSteps = -PORTAL_SNAP_RADIUS * PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK;
+                    horizontalSteps <= PORTAL_SNAP_RADIUS * PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK;
+                    horizontalSteps++)
+            {
+                final double horizontalOffset =
+                        horizontalSteps / (double) PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK;
+                for (int verticalSteps = -PORTAL_SNAP_RADIUS; verticalSteps <= PORTAL_SNAP_RADIUS; verticalSteps++)
+                {
+                    if (Math.abs(horizontalSteps)
+                            + Math.abs(verticalSteps) * PORTAL_SNAP_HORIZONTAL_STEPS_PER_BLOCK != distance)
+                        continue;
+
+                    final Location center = initial.center().clone()
+                            .add(right.clone().multiply(horizontalOffset))
+                            .add(initial.up().clone().multiply(verticalSteps));
+                    final Portal candidate = new Portal(center, initial.normal(), initial.up());
+                    if (hasSupportingSurface(candidate, mode) && hasRoomInFront(candidate))
+                        return Optional.of(candidate);
+                }
+            }
+        }
+
+        return Optional.empty();
+    }
+
+    private static boolean hasSupportingSurface(Portal portal, Mode mode)
+    {
+        final World world = portal.center().getWorld();
+        if (world == null)
+            return false;
+
+        final Vector right = right(portal);
+        for (int side = -1; side <= 1; side++)
+        {
+            for (int height = -1; height <= 1; height++)
+            {
+                final Location sample = portal.center().clone()
+                        .add(right.clone().multiply(side * PORTAL_HALF_WIDTH * 0.85))
+                        .add(portal.up().clone().multiply(height * PORTAL_HALF_HEIGHT * 0.8))
+                        .subtract(portal.normal().clone().multiply(0.501));
+                final Block support = world.getBlockAt(sample);
+                if (!support.getType().isSolid()
+                        || mode == Mode.RESTRICTIVE && !isWhiteSurface(support))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
     private static boolean hasRoomInFront(Portal portal)
     {
         final World world = portal.center().getWorld();
@@ -223,8 +341,8 @@ public final class PortalGun
             for (int height = -1; height <= 1; height++)
             {
                 final Location sample = center.clone()
-                        .add(right.clone().multiply(side * 0.5))
-                        .add(portal.up().clone().multiply(height))
+                        .add(right.clone().multiply(side * PORTAL_HALF_WIDTH * 0.85))
+                        .add(portal.up().clone().multiply(height * PORTAL_HALF_HEIGHT * 0.8))
                         .add(portal.normal().clone().multiply(0.5));
                 if (!world.getBlockAt(sample).isPassable())
                     return false;
@@ -260,20 +378,32 @@ public final class PortalGun
                 + Math.pow(vertical / PORTAL_HALF_HEIGHT, 2) > 1)
             return false;
 
-        final Vector velocity = transform(player.getVelocity(), entry, exit);
+        final Vector incomingVelocity = estimateIncomingVelocity(player, from, to);
+        final Vector transformedVelocity = transform(incomingVelocity, entry, exit);
+        if (exit.normal().getY() > 0.5)
+        {
+            final double speedTowardEntry = Math.max(0, -incomingVelocity.dot(entry.normal()));
+            transformedVelocity.add(exit.normal().clone()
+                    .multiply(speedTowardEntry * (FLOOR_EXIT_FORWARD_MULTIPLIER - 1)));
+            transformedVelocity.setY(transformedVelocity.getY() + FLOOR_EXIT_UPWARD_BOOST);
+        }
+        final Vector velocity = ensureOutwardVelocity(transformedVelocity, exit.normal());
         final Vector direction = transform(player.getLocation().getDirection(), entry, exit);
         final Vector exitAnchor = exit.center().toVector()
                 .add(exit.normal().clone().multiply(0.8))
                 .add(right(exit).multiply(horizontal))
                 .add(exit.up().clone().multiply(vertical));
-        final Location destination = exitAnchor.toLocation(exit.center().getWorld())
+        final Location desiredDestination = exitAnchor.toLocation(exit.center().getWorld())
                 .subtract(0, anchorHeight(exit), 0);
-        destination.setDirection(direction);
+        desiredDestination.setDirection(direction);
+        final Optional<Location> safeDestination = findSafeExit(player, desiredDestination, exit.normal());
+        if (safeDestination.isEmpty())
+            return false;
 
         teleporting.add(player.getUniqueId());
         try
         {
-            if (!player.teleport(destination))
+            if (!player.teleport(safeDestination.get()))
                 return false;
 
             player.setVelocity(velocity);
@@ -285,6 +415,40 @@ public final class PortalGun
         {
             teleporting.remove(player.getUniqueId());
         }
+    }
+
+    private static Optional<Location> findSafeExit(Player player, Location desired, Vector outward)
+    {
+        for (int attempt = 0; attempt <= EXIT_CLEARANCE_ATTEMPTS; attempt++)
+        {
+            final Location candidate = desired.clone()
+                    .add(outward.clone().multiply(attempt * EXIT_CLEARANCE_STEP));
+            if (hasRoomForPlayer(candidate))
+                return Optional.of(candidate);
+        }
+
+        return Optional.empty();
+    }
+
+    private static boolean hasRoomForPlayer(Location location)
+    {
+        final World world = location.getWorld();
+        if (world == null)
+            return false;
+
+        for (double x : new double[] {-PLAYER_HALF_WIDTH, 0, PLAYER_HALF_WIDTH})
+        {
+            for (double z : new double[] {-PLAYER_HALF_WIDTH, 0, PLAYER_HALF_WIDTH})
+            {
+                for (double y = 0.1; y < PLAYER_HEIGHT; y += 0.3)
+                {
+                    if (!world.getBlockAt(location.clone().add(x, y, z)).isPassable())
+                        return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private void showPortal(Player owner, Portal portal, Color color)
@@ -320,6 +484,38 @@ public final class PortalGun
                 .subtract(exit.normal().clone().multiply(forward));
     }
 
+    private static Vector estimateIncomingVelocity(Player player, Location from, Location to)
+    {
+        final Vector movement = to.toVector().subtract(from.toVector());
+        final Vector velocity = player.getVelocity();
+        if (movement.lengthSquared() < 1.0E-6)
+            return velocity;
+
+        return new Vector(
+                selectIncomingComponent(movement.getX(), velocity.getX()),
+                selectIncomingComponent(movement.getY(), velocity.getY()),
+                selectIncomingComponent(movement.getZ(), velocity.getZ()));
+    }
+
+    private static double selectIncomingComponent(double movement, double velocity)
+    {
+        if (Math.abs(movement) < 0.01)
+            return velocity;
+        if (Math.signum(movement) != Math.signum(velocity))
+            return movement;
+
+        return Math.abs(movement) >= Math.abs(velocity) ? movement : velocity;
+    }
+
+    private static Vector ensureOutwardVelocity(Vector velocity, Vector exitNormal)
+    {
+        final double outwardSpeed = velocity.dot(exitNormal);
+        if (outwardSpeed < MIN_EXIT_SPEED)
+            velocity.add(exitNormal.clone().multiply(MIN_EXIT_SPEED - outwardSpeed));
+
+        return velocity;
+    }
+
     private static double anchorHeight(Portal portal)
     {
         if (portal.normal().getY() > 0.5)
@@ -335,9 +531,15 @@ public final class PortalGun
         ORANGE
     }
 
+    public enum Mode
+    {
+        RESTRICTIVE,
+        ANY
+    }
+
     private record Portal(Location center, Vector normal, Vector up) {}
 
     private record Portals(Portal blue, Portal orange) {}
 
-    private record Shot(UUID ownerId, PortalColor color) {}
+    private record Shot(UUID ownerId, PortalColor color, Mode mode) {}
 }

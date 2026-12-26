@@ -44,6 +44,8 @@ import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -71,11 +73,13 @@ import me.totalfreedom.totalfreedommod.shop.items.GravityGun;
 import me.totalfreedom.totalfreedommod.shop.items.LoginMessages;
 import me.totalfreedom.totalfreedommod.shop.items.PaintBomb;
 import me.totalfreedom.totalfreedommod.shop.items.PortalGun;
+import me.totalfreedom.totalfreedommod.shop.items.PortalGunColorTheme;
 import me.totalfreedom.totalfreedommod.shop.items.RideablePearl;
 import me.totalfreedom.totalfreedommod.shop.items.TorrentWhistle;
 import me.totalfreedom.totalfreedommod.shop.loginmessages.LoginMessagePreset;
 import me.totalfreedom.totalfreedommod.shop.loginmessages.LoginMessagePresets;
 import me.totalfreedom.totalfreedommod.shop.menu.LoginMessageMenu;
+import me.totalfreedom.totalfreedommod.shop.menu.PortalGunMenu;
 import me.totalfreedom.totalfreedommod.shop.menu.ShopMenu;
 import me.totalfreedom.totalfreedommod.shop.menu.ShopMenuHolder;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -107,7 +111,10 @@ public class ShopManager extends FreedomService
     private final Map<String, ShopItem> itemsById = items.stream()
             .collect(Collectors.toUnmodifiableMap(item -> item.id().toLowerCase(Locale.ROOT), Function.identity()));
     private final ShopPurchaseStore purchaseStore;
+    private final GravityGunConsentStore gravityGunConsentStore;
+    private final PortalGunColorStore portalGunColorStore;
     private final NamespacedKey abilityItemKey;
+    private final NamespacedKey portalGunModeKey;
     private final NamespacedKey chickenKey;
     private final NamespacedKey discoArmourKey;
     private final PaintBomb paintBomb;
@@ -118,19 +125,28 @@ public class ShopManager extends FreedomService
     private final Map<UUID, Map<String, Long>> abilityCooldowns = new HashMap<>();
     private final Set<UUID> pendingFireballLaunches = new HashSet<>();
     private final Set<UUID> shopFireballs = new HashSet<>();
+    private final Set<UUID> portalGunDropSuppression = new HashSet<>();
     private BukkitTask maintenanceTask;
     private BukkitTask gravityGunTask;
     private int discoColorIndex;
     private int discoCycleCounter;
     private int maintenanceCycles;
     private boolean loaded;
+    private boolean gravityGunConsentLoaded;
+    private boolean portalGunColorStoreLoaded;
     private IOException loadFailure;
+    private IOException portalGunColorLoadFailure;
 
     public ShopManager(FreedomPlugin plugin)
     {
         super(plugin);
         this.purchaseStore = new ShopPurchaseStore(new File(plugin.getDataFolder(), "shop-purchases.json").toPath());
+        this.gravityGunConsentStore =
+                new GravityGunConsentStore(new File(plugin.getDataFolder(), "gravity-gun-consent.json").toPath());
+        this.portalGunColorStore =
+                new PortalGunColorStore(new File(plugin.getDataFolder(), "portal-gun-colors.json").toPath());
         this.abilityItemKey = new NamespacedKey(plugin, "shop_item");
+        this.portalGunModeKey = new NamespacedKey(plugin, "portal_gun_mode");
         this.chickenKey = new NamespacedKey(plugin, "shop_chicken");
         this.discoArmourKey = DiscoArmour.key(plugin);
         this.paintBomb = new PaintBomb(plugin);
@@ -165,10 +181,36 @@ public class ShopManager extends FreedomService
             FLog.error("Could not load shop purchases. The shop is unavailable", ex);
         }
 
+        gravityGunConsentLoaded = false;
+        try
+        {
+            gravityGunConsentStore.load();
+            gravityGunConsentLoaded = true;
+        }
+        catch (IOException ex)
+        {
+            FLog.error("Could not load Gravity Gun consent. Player targets are disabled", ex);
+        }
+
+        portalGunColorStoreLoaded = false;
+        try
+        {
+            portalGunColorStore.load();
+            portalGunColorLoadFailure = null;
+            portalGunColorStoreLoaded = true;
+        }
+        catch (IOException ex)
+        {
+            portalGunColorLoadFailure = ex;
+            FLog.error("Could not load Portal Gun colors. Custom colors are unavailable", ex);
+        }
+
         maintenanceTask = plugin.getServer().getScheduler().runTaskTimer(plugin,
                 FTask.guard("ShopManager/maintenance", this::tickShopEffects), 1L, 4L);
         gravityGunTask = plugin.getServer().getScheduler().runTaskTimer(plugin,
-                FTask.guard("ShopManager/gravityGun", () -> gravityGun.tick(this::isGravityGunInMainHand)), 1L, 1L);
+                FTask.guard("ShopManager/gravityGun",
+                        () -> gravityGun.tick(this::isGravityGunInMainHand, this::isGravityGunPlayerOptedIn)),
+                1L, 1L);
     }
 
     @Override
@@ -194,6 +236,7 @@ public class ShopManager extends FreedomService
         abilityCooldowns.clear();
         pendingFireballLaunches.clear();
         shopFireballs.clear();
+        portalGunDropSuppression.clear();
     }
 
     public void openMenu(Player player)
@@ -211,6 +254,15 @@ public class ShopManager extends FreedomService
             return;
 
         final LoginMessageMenu menu = new LoginMessageMenu(this);
+        menu.refresh(player);
+        player.openInventory(menu.getInventory());
+    }
+
+    public void openPortalGunMenu(Player player)
+    {
+        requireLoaded();
+        portalGun.setColorTheme(player, getSelectedPortalGunColor(player.getName()));
+        final PortalGunMenu menu = new PortalGunMenu(this);
         menu.refresh(player);
         player.openInventory(menu.getInventory());
     }
@@ -248,6 +300,61 @@ public class ShopManager extends FreedomService
     {
         requireLoaded();
         return purchaseStore.hasPurchased(username, itemId);
+    }
+
+    public PortalGunColorTheme getSelectedPortalGunColor(String username)
+    {
+        if (!portalGunColorStoreLoaded)
+            return PortalGunColorTheme.DEFAULT;
+
+        return portalGunColorStore.getSelected(username).orElse(PortalGunColorTheme.DEFAULT);
+    }
+
+    public synchronized boolean setPortalGunMode(Player player, PortalGun.Mode mode)
+    {
+        requireLoaded();
+
+        final ItemStack gun = player.getInventory().getItemInMainHand();
+        if (findTaggedItem(gun).filter(item -> item.id().equals(PortalGun.ITEM.id())).isEmpty())
+            throw new IllegalArgumentException("A Portal Gun must be held in the main hand.");
+
+        final ItemMeta meta = gun.getItemMeta();
+        final String previousMode = meta.getPersistentDataContainer()
+                .get(portalGunModeKey, PersistentDataType.STRING);
+        final boolean changed = !mode.name().equalsIgnoreCase(previousMode);
+        meta.getPersistentDataContainer().set(portalGunModeKey, PersistentDataType.STRING, mode.name());
+        gun.setItemMeta(meta);
+        return changed;
+    }
+
+    public synchronized boolean selectPortalGunColor(Player player, PortalGunColorTheme theme) throws IOException
+    {
+        requireLoaded();
+        if (!portalGunColorStoreLoaded)
+            throw new IllegalStateException("Portal Gun color data is not available.", portalGunColorLoadFailure);
+        if (!purchaseStore.hasPurchased(player.getName(), PortalGun.ITEM.id())
+                || (theme.isPurchasable() && !purchaseStore.hasPurchased(player.getName(), theme.purchaseId())))
+            return false;
+
+        portalGunColorStore.setSelected(player.getName(), theme);
+        portalGun.setColorTheme(player, theme);
+        return true;
+    }
+
+    public boolean isGravityGunPlayerOptedIn(Player player)
+    {
+        return gravityGunConsentLoaded && gravityGunConsentStore.isOptedIn(player.getName());
+    }
+
+    public boolean setGravityGunPlayerOptIn(Player player, boolean optedIn) throws IOException
+    {
+        if (!gravityGunConsentLoaded)
+            throw new IllegalStateException("Gravity Gun consent data is unavailable.");
+
+        final boolean changed = gravityGunConsentStore.setOptedIn(player.getName(), optedIn);
+        if (!optedIn)
+            gravityGun.releaseTarget(player);
+        return changed;
     }
 
     public boolean applyDiscoArmour(Player player)
@@ -365,6 +472,13 @@ public class ShopManager extends FreedomService
             return;
         }
 
+        if (item.id().equals(PortalGun.ITEM.id())
+                && portalGunDropSuppression.contains(player.getUniqueId()))
+        {
+            event.setCancelled(true);
+            return;
+        }
+
         try
         {
             if (!hasPurchased(player.getName(), item.id()))
@@ -396,10 +510,11 @@ public class ShopManager extends FreedomService
 
             if (item.id().equals(PortalGun.ITEM.id()))
             {
+                portalGun.setColorTheme(player, getSelectedPortalGunColor(player.getName()));
                 final PortalGun.PortalColor color = leftClick
-                        ? PortalGun.PortalColor.ORANGE
-                        : PortalGun.PortalColor.BLUE;
-                if (portalGun.shoot(player, color).isPresent())
+                        ? PortalGun.PortalColor.BLUE
+                        : PortalGun.PortalColor.ORANGE;
+                if (portalGun.shoot(player, color, getPortalGunMode(event.getItem())).isPresent())
                     startCooldown(player, item.id());
                 return;
             }
@@ -411,7 +526,7 @@ public class ShopManager extends FreedomService
                     if (gravityGun.launch(player))
                         return;
 
-                    plugin.messages().send(player, "<yellow>Left-click a mob to pick it up first.");
+                    plugin.messages().send(player, "<yellow>Left-click an entity to pick it up first.");
                 }
                 return;
             }
@@ -604,20 +719,33 @@ public class ShopManager extends FreedomService
         if (!isGravityGunInMainHand(player) || !ownsGravityGun(player))
             return;
 
-        gravityGun.acquire(player);
+        gravityGun.acquire(player, this::isGravityGunPlayerOptedIn);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onGravityGunAttack(EntityDamageByEntityEvent event)
     {
         if (!(event.getDamager() instanceof Player player)
-                || !(event.getEntity() instanceof Mob mob)
-                || !isGravityGunInMainHand(player)
-                || !ownsGravityGun(player))
+                || !isGravityGunInMainHand(player))
             return;
 
-        if (gravityGun.acquire(player, mob))
-            event.setCancelled(true);
+        event.setCancelled(true);
+        if (!ownsGravityGun(player))
+            return;
+
+        if (event.getEntity() instanceof Player target)
+        {
+            if (!isGravityGunPlayerOptedIn(target))
+            {
+                plugin.messages().send(player, "<yellow>That player has not opted in to Gravity Gun effects.");
+                return;
+            }
+
+            gravityGun.acquire(player, target, this::isGravityGunPlayerOptedIn);
+            return;
+        }
+
+        gravityGun.acquire(player, event.getEntity(), this::isGravityGunPlayerOptedIn);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -639,6 +767,13 @@ public class ShopManager extends FreedomService
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGravityGunEscape(PlayerToggleSneakEvent event)
+    {
+        if (event.isSneaking())
+            gravityGun.releaseTarget(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPortalGunDeath(PlayerDeathEvent event)
     {
         portalGun.clear(event.getEntity());
@@ -650,18 +785,36 @@ public class ShopManager extends FreedomService
         gravityGun.clear(event.getEntity());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onShopItemDrop(PlayerDropItemEvent event)
     {
-        if (findTaggedItem(event.getItemDrop().getItemStack())
-                .filter(item -> item.id().equals(PortalGun.ITEM.id()))
-                .isPresent())
-            portalGun.clear(event.getPlayer());
+        final Optional<ShopItem> droppedItem = findTaggedItem(event.getItemDrop().getItemStack());
+        if (droppedItem.isEmpty())
+            return;
 
-        if (findTaggedItem(event.getItemDrop().getItemStack())
-                .filter(item -> item.id().equals(GravityGun.ITEM.id()))
-                .isPresent())
-            gravityGun.clear(event.getPlayer());
+        final Player player = event.getPlayer();
+        if (droppedItem.get().id().equals(PortalGun.ITEM.id()))
+        {
+            if (portalGun.hasActivePortals(player))
+            {
+                event.setCancelled(true);
+                final UUID playerId = player.getUniqueId();
+                portalGunDropSuppression.add(playerId);
+                plugin.getServer().getScheduler().runTask(plugin,
+                        () -> portalGunDropSuppression.remove(playerId));
+            }
+
+            portalGun.clear(player);
+            return;
+        }
+
+        if (droppedItem.get().id().equals(GravityGun.ITEM.id()))
+        {
+            if (gravityGun.release(player))
+                event.setCancelled(true);
+
+            gravityGun.clear(player);
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -675,6 +828,12 @@ public class ShopManager extends FreedomService
     public void onPortalGunMove(PlayerMoveEvent event)
     {
         portalGun.onPlayerMove(event);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGravityGunTeleport(PlayerTeleportEvent event)
+    {
+        gravityGun.onPlayerTeleport(event);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -788,6 +947,15 @@ public class ShopManager extends FreedomService
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryClick(InventoryClickEvent event)
     {
+        if (event.getView().getTopInventory().getHolder() instanceof PortalGunMenu menu)
+        {
+            event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player
+                    && event.getClickedInventory() == event.getView().getTopInventory())
+                handlePortalGunMenuClick(player, menu, event.getSlot());
+            return;
+        }
+
         if (event.getView().getTopInventory().getHolder() instanceof LoginMessageMenu menu)
         {
             event.setCancelled(true);
@@ -810,6 +978,12 @@ public class ShopManager extends FreedomService
         final ShopItem item = menu.itemAt(event.getSlot()).orElse(null);
         if (item == null)
             return;
+
+        if (item.id().equals(PortalGun.ITEM.id()))
+        {
+            openPortalGunMenu(player);
+            return;
+        }
 
         if (item.type() == ShopItem.Type.MENU)
         {
@@ -868,12 +1042,14 @@ public class ShopManager extends FreedomService
     {
         final ItemStack itemStack = new ItemStack(item.icon());
         final ItemMeta meta = itemStack.getItemMeta();
-        final List<Component> lore = new ArrayList<>(List.of(
-                Component.text(item.description(), NamedTextColor.GRAY)
-                        .decoration(TextDecoration.ITALIC, false),
-                Component.empty().decoration(TextDecoration.ITALIC, false),
-                Component.text("Right-click to use", NamedTextColor.YELLOW)
-                        .decoration(TextDecoration.ITALIC, false)));
+        final List<Component> lore = item.description().lines()
+                .map(line -> Component.text(line, NamedTextColor.GRAY)
+                        .decoration(TextDecoration.ITALIC, false))
+                .collect(Collectors.toCollection(ArrayList::new));
+        lore.add(Component.empty().decoration(TextDecoration.ITALIC, false));
+        if (!item.id().equals(GravityGun.ITEM.id()) && !item.id().equals(PortalGun.ITEM.id()))
+            lore.add(Component.text("Right-click to use", NamedTextColor.YELLOW)
+                    .decoration(TextDecoration.ITALIC, false));
         final int cooldownSeconds = cooldownSeconds(item.id());
         if (cooldownSeconds > 0)
         {
@@ -886,8 +1062,29 @@ public class ShopManager extends FreedomService
                 .decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(abilityItemKey, PersistentDataType.STRING, item.id());
+        if (item.id().equals(PortalGun.ITEM.id()))
+            meta.getPersistentDataContainer().set(portalGunModeKey, PersistentDataType.STRING, PortalGun.Mode.ANY.name());
         itemStack.setItemMeta(meta);
         return itemStack;
+    }
+
+    private PortalGun.Mode getPortalGunMode(ItemStack itemStack)
+    {
+        final String storedMode = itemStack.getItemMeta()
+                .getPersistentDataContainer()
+                .get(portalGunModeKey, PersistentDataType.STRING);
+        if (storedMode == null)
+            return PortalGun.Mode.ANY;
+
+        try
+        {
+            return PortalGun.Mode.valueOf(storedMode.toUpperCase(Locale.ROOT));
+        }
+        catch (IllegalArgumentException ex)
+        {
+            FLog.error("Portal Gun item contains an invalid placement mode: {}", storedMode, ex);
+            return PortalGun.Mode.RESTRICTIVE;
+        }
     }
 
     private Optional<ShopItem> findTaggedItem(ItemStack itemStack)
@@ -957,6 +1154,102 @@ public class ShopManager extends FreedomService
         catch (IOException | IllegalStateException ex)
         {
             FLog.error("Could not complete login message purchase for {}", player.getName(), ex);
+            plugin.messages().send(player,
+                    "<red>The shop could not complete your purchase. If your balance was charged, please contact staff.");
+        }
+    }
+
+    private void handlePortalGunMenuClick(Player player, PortalGunMenu menu, int slot)
+    {
+        try
+        {
+            if (menu.isPortalGunSlot(slot))
+            {
+                if (hasPurchased(player.getName(), PortalGun.ITEM.id()))
+                {
+                    givePurchasedItem(player, PortalGun.ITEM);
+                    player.closeInventory();
+                    return;
+                }
+
+                final PurchaseResult result = purchase(player, PortalGun.ITEM);
+                menu.refresh(player);
+                switch (result)
+                {
+                    case PURCHASED -> plugin.messages().send(player,
+                            "<green>Purchased <item> for <price> coins. Click it again to receive it.",
+                            Placeholder.unparsed("item", PortalGun.ITEM.name()),
+                            Formatter.number("price", PortalGun.ITEM.price()));
+                    case ALREADY_OWNED -> plugin.messages().send(player,
+                            "<yellow>You already own the Portal Gun. Click it again to receive it.");
+                    case INSUFFICIENT_FUNDS -> plugin.messages().send(player,
+                            "<red>You need <price> coins to buy the Portal Gun.",
+                            Formatter.number("price", PortalGun.ITEM.price()));
+                }
+                return;
+            }
+
+            final PortalGunColorTheme theme = menu.themeAt(slot).orElse(null);
+            if (theme == null)
+                return;
+            if (!hasPurchased(player.getName(), PortalGun.ITEM.id()))
+            {
+                plugin.messages().send(player, "<yellow>You must own the Portal Gun before selecting colors.");
+                return;
+            }
+            if (!portalGunColorStoreLoaded)
+            {
+                plugin.messages().send(player, "<red>Portal Gun color selection is unavailable right now.");
+                return;
+            }
+
+            final boolean alreadyOwned = !theme.isPurchasable()
+                    || hasPurchased(player.getName(), theme.purchaseId());
+            if (!alreadyOwned)
+            {
+                final PurchaseResult result = purchaseEntry(player, theme.purchaseId(), PortalGunColorTheme.PRICE);
+                if (result == PurchaseResult.INSUFFICIENT_FUNDS)
+                {
+                    plugin.messages().send(player, "<red>You need <price> coins to buy these colors.",
+                            Formatter.number("price", PortalGunColorTheme.PRICE));
+                    return;
+                }
+            }
+
+            try
+            {
+                if (!selectPortalGunColor(player, theme))
+                {
+                    plugin.messages().send(player, "<red>You need to own the Portal Gun and these colors first.");
+                    return;
+                }
+            }
+            catch (IOException ex)
+            {
+                FLog.error("Could not save Portal Gun colors for {}", player.getName(), ex);
+                plugin.messages().send(player, alreadyOwned
+                        ? "<red>Could not equip these colors. Please try again."
+                        : "<yellow>The colors were purchased, but could not be equipped. Click again to retry.");
+                menu.refresh(player);
+                return;
+            }
+
+            menu.refresh(player);
+            if (alreadyOwned)
+            {
+                plugin.messages().send(player, "<green>Selected <colors> for your Portal Gun.",
+                        Placeholder.unparsed("colors", String.join(" + ", theme.firstName(), theme.secondName())));
+            }
+            else
+            {
+                plugin.messages().send(player, "<green>Purchased and equipped <colors> for <price> coins.",
+                        Placeholder.unparsed("colors", String.join(" + ", theme.firstName(), theme.secondName())),
+                        Formatter.number("price", PortalGunColorTheme.PRICE));
+            }
+        }
+        catch (IOException | IllegalStateException ex)
+        {
+            FLog.error("Could not complete Portal Gun menu action for {}", player.getName(), ex);
             plugin.messages().send(player,
                     "<red>The shop could not complete your purchase. If your balance was charged, please contact staff.");
         }

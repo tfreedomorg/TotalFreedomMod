@@ -17,6 +17,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 
 import me.totalfreedom.totalfreedommod.shop.ShopItem;
 import me.totalfreedom.totalfreedommod.shop.ShopManager;
+import me.totalfreedom.totalfreedommod.shop.items.PortalGun;
 
 public final class ShopMenu implements ShopMenuHolder
 {
@@ -84,9 +85,8 @@ public final class ShopMenu implements ShopMenuHolder
                 .decoration(TextDecoration.ITALIC, false));
         if (item.type() == ShopItem.Type.MENU)
         {
-            meta.lore(List.of(
-                    Component.text(item.description(), NamedTextColor.GRAY)
-                            .decoration(TextDecoration.ITALIC, false),
+            final List<Component> lore = new ArrayList<>(descriptionLines(item));
+            lore.addAll(List.of(
                     Component.empty().decoration(TextDecoration.ITALIC, false),
                     Component.text("COMMAND  ", NamedTextColor.DARK_GRAY)
                             .append(Component.text(item.abilityCommand(), NamedTextColor.AQUA))
@@ -94,6 +94,21 @@ public final class ShopMenu implements ShopMenuHolder
                     Component.empty().decoration(TextDecoration.ITALIC, false),
                     Component.text("CLICK TO BROWSE", NamedTextColor.YELLOW)
                             .decoration(TextDecoration.ITALIC, false)));
+            meta.lore(lore);
+        }
+        else if (item.id().equals(PortalGun.ITEM.id()))
+        {
+            final List<Component> lore = new ArrayList<>(descriptionLines(item));
+            lore.addAll(List.of(
+                    Component.empty().decoration(TextDecoration.ITALIC, false),
+                    Component.text("BASE PRICE  ", NamedTextColor.DARK_GRAY)
+                            .append(Component.text(item.price(), NamedTextColor.GOLD))
+                            .append(Component.text(" coins", NamedTextColor.GRAY))
+                            .decoration(TextDecoration.ITALIC, false),
+                    Component.empty().decoration(TextDecoration.ITALIC, false),
+                    Component.text("CLICK TO BROWSE", NamedTextColor.YELLOW)
+                            .decoration(TextDecoration.ITALIC, false)));
+            meta.lore(lore);
         }
         else
         {
@@ -101,9 +116,8 @@ public final class ShopMenu implements ShopMenuHolder
             final String ownedAction = item.id().equals("discoarmour")
                     ? "UNLOCKED - CLICK TO APPLY"
                     : "UNLOCKED - CLICK TO GET ITEM";
-            final List<Component> lore = new ArrayList<>(List.of(
-                    Component.text(item.description(), NamedTextColor.GRAY)
-                            .decoration(TextDecoration.ITALIC, false),
+            final List<Component> lore = new ArrayList<>(descriptionLines(item));
+            lore.addAll(List.of(
                     Component.empty().decoration(TextDecoration.ITALIC, false),
                     Component.text("PRICE  ", NamedTextColor.DARK_GRAY)
                             .append(Component.text(item.price(), NamedTextColor.GOLD))
@@ -130,5 +144,18 @@ public final class ShopMenu implements ShopMenuHolder
 
         displayItem.setItemMeta(meta);
         return displayItem;
+    }
+
+    private static List<Component> descriptionLines(ShopItem item)
+    {
+        return item.description().lines()
+                .map(ShopMenu::descriptionLine)
+                .toList();
+    }
+
+    private static Component descriptionLine(String line)
+    {
+        return Component.text(line, NamedTextColor.GRAY)
+                .decoration(TextDecoration.ITALIC, false);
     }
 }
