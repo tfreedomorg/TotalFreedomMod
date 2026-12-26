@@ -358,6 +358,11 @@ public class ShopManager extends FreedomService
         return changed;
     }
 
+    public void forceReleaseGravityGunTarget(Player target)
+    {
+        gravityGun.forceRelease(target);
+    }
+
     public boolean applyDiscoArmour(Player player)
     {
         return DiscoArmour.apply(player, discoArmourKey, discoColorIndex);

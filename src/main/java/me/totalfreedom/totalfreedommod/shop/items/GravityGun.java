@@ -199,6 +199,11 @@ public final class GravityGun
         if (!player.isOnline())
             return;
 
+        forceRelease(player);
+    }
+
+    public void forceRelease(Player player)
+    {
         clear(player);
         player.setGravity(true);
         player.setVelocity(new Vector());
