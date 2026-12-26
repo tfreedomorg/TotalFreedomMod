@@ -39,8 +39,15 @@ public class Bank implements IBank
      */
     void applySnapshot(final EcoBankData data)
     {
-        bankNative.updateChecking(data.checkingBalance());
-        bankNative.updateSavings(data.savingsBalance());
+        ecoManager.reconcileBankSnapshot(data);
+    }
+
+    void reconcileSnapshot(final EcoBankData data, final EcoBankData previous)
+    {
+        final int checkingDelta = bankNative.checkingBalance() - previous.checkingBalance();
+        final int savingsDelta = bankNative.savingsBalance() - previous.savingsBalance();
+        bankNative.updateChecking(data.checkingBalance() + checkingDelta);
+        bankNative.updateSavings(data.savingsBalance() + savingsDelta);
     }
 
     @Override

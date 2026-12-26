@@ -1,6 +1,7 @@
 package me.totalfreedom.totalfreedommod.sql.adapter;
 
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -19,6 +20,8 @@ public interface EconomyRepository
     void insert(EcoPlayerData data) throws SQLException;
 
     Optional<EcoPlayerData> findByUsername(String username) throws SQLException;
+
+    List<EcoPlayerData> findWalletBalancePage(int limit, long offset) throws SQLException;
 
     boolean exists(String username) throws SQLException;
 

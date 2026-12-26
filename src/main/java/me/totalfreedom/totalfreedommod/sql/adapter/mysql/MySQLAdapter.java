@@ -390,6 +390,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `sign_spy_mode` VARCHAR(16) NOT NULL DEFAULT 'off',
                 `book_spy_mode` VARCHAR(16) NOT NULL DEFAULT 'off',
                 `muted` TINYINT(1) NOT NULL DEFAULT 0,
+                `shushed` TINYINT(1) NOT NULL DEFAULT 0,
                 `frozen` TINYINT(1) NOT NULL DEFAULT 0,
                 `commands_blocked` TINYINT(1) NOT NULL DEFAULT 0,
                 `join_leave_messages` TINYINT(1) NOT NULL DEFAULT 1,
@@ -400,6 +401,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `rank_id` VARCHAR(64),
                 `admin_active` TINYINT(1) NOT NULL DEFAULT 1,
                 `login_message` TEXT,
+                `staff_login_message` TEXT,
                 `discord_id` VARCHAR(32),
                 `discord_identifier` VARCHAR(8),
                 `trusted_ips` TEXT,
@@ -411,6 +413,8 @@ public class MySQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate(sql);
         addColumnIfMissing("player_data", "trusted_ips", "TEXT");
         addColumnIfMissing("player_data", "displayed_title", "TEXT");
+        addColumnIfMissing("player_data", "staff_login_message", "TEXT");
+        addColumnIfMissing("player_data", "shushed", "TINYINT(1) NOT NULL DEFAULT 0");
     }
 
     /**

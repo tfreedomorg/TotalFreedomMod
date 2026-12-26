@@ -165,6 +165,8 @@ public class ProjectileGuard extends FreedomService
 
     private boolean isBlockedProjectile(Entity entity)
     {
+        if (entity instanceof Fireball fireball && plugin.shop().isShopFireball(fireball))
+            return isHyperspeedProjectile(entity);
         if (entity instanceof AbstractWindCharge)
         {
             return true;

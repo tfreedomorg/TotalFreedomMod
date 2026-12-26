@@ -4,28 +4,19 @@ import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
-
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import net.coreprotect.CoreProtect;
 import net.coreprotect.CoreProtectAPI;
 
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.util.FLog;
-import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class CoreProtectBridge extends FreedomService
 {
@@ -53,54 +44,6 @@ public class CoreProtectBridge extends FreedomService
     public void onStop()
     {
         coreProtectAPI = null;
-    }
-
-    @EventHandler
-    public void emulateLogStick(PlayerInteractEvent event)
-    {
-        final Player player = event.getPlayer();
-
-        if (!event.hasItem()
-                || !isEnabled()
-                || event.getItem().getType() != Material.STICK
-                || !plugin.ranks().isAdmin(player))
-        {
-            return;
-        }
-
-        final CoreProtectAPI api = getCoreProtectAPI();
-        final Block block = player.getTargetBlock(null, 5);
-
-        // Cancel the event
-        event.setCancelled(true);
-
-        // Query the CoreProtect API asynchronously. Not sure how much of a big deal this is, but it couldn't hurt
-        server.getScheduler().runTaskAsynchronously(plugin, () ->
-        {
-            final Location location = block.getLocation();
-            final List<String[]> results = api.blockLookup(block, -1);
-
-            if (results.isEmpty())
-            {
-                FUtil.playerMsg(player, "No block edits at that location.");
-                return;
-            }
-
-            FUtil.playerMsg(player, Component.text("Block edits at (", NamedTextColor.BLUE)
-                    .append(Component.text("x" + location.getBlockX() + ", y" + location.getBlockY() + ", z" + location.getBlockZ(), NamedTextColor.WHITE))
-                    .append(Component.text("):", NamedTextColor.BLUE)));
-            results.stream().map(api::parseResult).filter(parsed -> parsed.getActionId() < 2).forEach(result ->
-                    {
-                        final String capitalized = result.getType().toString().charAt(0)
-                                + result.getType().toString().toLowerCase().substring(1);
-
-                        FUtil.playerMsg(player, String.format(" - %s %s %s",
-                                result.getPlayer(),
-                                result.getActionId() == 0 ? "broke" : "placed",
-                                capitalized),
-                                NamedTextColor.BLUE);
-                    });
-        });
     }
 
     public boolean isEnabled()

@@ -388,6 +388,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "sign_spy_mode" VARCHAR(16) NOT NULL DEFAULT 'off',
                 "book_spy_mode" VARCHAR(16) NOT NULL DEFAULT 'off',
                 "muted" BOOLEAN NOT NULL DEFAULT FALSE,
+                "shushed" BOOLEAN NOT NULL DEFAULT FALSE,
                 "frozen" BOOLEAN NOT NULL DEFAULT FALSE,
                 "commands_blocked" BOOLEAN NOT NULL DEFAULT FALSE,
                 "join_leave_messages" BOOLEAN NOT NULL DEFAULT TRUE,
@@ -398,6 +399,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "rank_id" VARCHAR(64),
                 "admin_active" BOOLEAN NOT NULL DEFAULT TRUE,
                 "login_message" TEXT,
+                "staff_login_message" TEXT,
                 "discord_id" VARCHAR(32),
                 "discord_identifier" VARCHAR(8),
                 "trusted_ips" TEXT,
@@ -409,6 +411,8 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate(sql);
         statementHandler.executeUpdate("ALTER TABLE \"player_data\" ADD COLUMN IF NOT EXISTS \"trusted_ips\" TEXT");
         statementHandler.executeUpdate("ALTER TABLE \"player_data\" ADD COLUMN IF NOT EXISTS \"displayed_title\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"player_data\" ADD COLUMN IF NOT EXISTS \"staff_login_message\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"player_data\" ADD COLUMN IF NOT EXISTS \"shushed\" BOOLEAN NOT NULL DEFAULT FALSE");
     }
 
     /**

@@ -3,7 +3,9 @@ package me.totalfreedom.totalfreedommod.sql.adapter.generic;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,6 +99,25 @@ public class GenericEconomyRepository implements EconomyRepository
         {
             return rs.next() ? Optional.of(loadFromRow(rs)) : Optional.empty();
         }
+    }
+
+    @Override
+    public List<EcoPlayerData> findWalletBalancePage(final int limit, final long offset) throws SQLException
+    {
+        if (limit <= 0 || offset < 0)
+            return List.of();
+
+        final String sql = String.format("SELECT %s FROM %s WHERE %s > 0 ORDER BY %s DESC, %s ASC LIMIT ? OFFSET ?",
+                selectColumns, tblEconomy, colWalletBalance, colWalletBalance, colUsername);
+        final List<EcoPlayerData> players = new ArrayList<>(limit);
+        try (PreparedStatement stmt = statementHandler.prepareStatement(sql, limit, offset);
+             ResultSet rs = stmt.executeQuery())
+        {
+            while (rs.next())
+                players.add(loadFromRow(rs));
+        }
+
+        return players;
     }
 
     @Override

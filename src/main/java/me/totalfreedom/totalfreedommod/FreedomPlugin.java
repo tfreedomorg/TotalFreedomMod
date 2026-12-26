@@ -8,6 +8,7 @@ import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
+import me.totalfreedom.totalfreedommod.shop.ShopManager;
 import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.world.GenerationService;
 import me.totalfreedom.totalfreedommod.world.WorldManager;
@@ -31,6 +32,8 @@ public interface FreedomPlugin extends FreedomAPI
 
     @Override
     FreedomDatabase database();
+
+    ShopManager shop();
 
     @Override
     PlayerList players();

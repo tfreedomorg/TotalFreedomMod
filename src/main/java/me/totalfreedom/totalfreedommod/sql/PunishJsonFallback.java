@@ -76,6 +76,7 @@ public final class PunishJsonFallback implements PunishmentHistoryRepository
         return page(load().stream()
                 .filter(entry -> equalsIgnoreCase(entry.targetName(), normalized)
                         || equalsIgnoreCase(entry.targetUuid(), normalized))
+                .filter(entry -> !entry.isRevoked())
                 .sorted(NEWEST_FIRST)
                 .toList(), page, pageSize);
     }
@@ -94,6 +95,7 @@ public final class PunishJsonFallback implements PunishmentHistoryRepository
 
         return page(load().stream()
                 .filter(entry -> entry.ips().contains(normalized))
+                .filter(entry -> !entry.isRevoked())
                 .sorted(NEWEST_FIRST)
                 .toList(), page, pageSize);
     }
@@ -113,6 +115,7 @@ public final class PunishJsonFallback implements PunishmentHistoryRepository
         return (int) load().stream()
                 .filter(entry -> equalsIgnoreCase(entry.targetName(), normalized)
                         || equalsIgnoreCase(entry.targetUuid(), normalized))
+                .filter(entry -> !entry.isRevoked())
                 .count();
     }
 
@@ -130,6 +133,7 @@ public final class PunishJsonFallback implements PunishmentHistoryRepository
 
         return (int) load().stream()
                 .filter(entry -> entry.ips().contains(normalized))
+                .filter(entry -> !entry.isRevoked())
                 .count();
     }
 

@@ -22,7 +22,7 @@ public class Command_myadmin extends TFCommand
         final PlayerData entry = getData(player);
         //removed conversion method. we want to enforce <tags> because tags are peak.
 
-        entry.setLoginMessage(message);
+        entry.setStaffLoginMessage(message);
         plugin().players().saveData(entry);
 
         msg(
@@ -58,7 +58,7 @@ public class Command_myadmin extends TFCommand
     {
         final PlayerData entry = getData(player);
 
-        entry.setLoginMessage(null);
+        entry.setStaffLoginMessage(null);
         plugin().players().saveData(entry);
         msg(player, "<gray>Your login message has been removed.");
     }

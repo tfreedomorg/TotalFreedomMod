@@ -588,6 +588,20 @@ worldedit:
   # (//schem save). Rate-limits schematic spam. Set to 0 to disable.
   schem_save_cooldown_seconds: 900
 
+# Shop ability cooldowns in seconds. Set an entry to 0 to disable its cooldown.
+shop:
+  cooldowns:
+    fireball: 3
+    grapplinghook: 1
+    rideablepearl: 8
+    chickenlauncher: 5
+    paintbomb: 8
+    torrentwhistle: 30
+    portalstick: 1
+  coinflip:
+    # Set to 0 to disable coin flips. Values above 1073741823 are limited for safe payouts.
+    max_bet: 50
+
 # Host senders — binds automated services or host-based consoles to an admin rank.
 #
 # Format: '<rank_id>:<sender_name>'. Sender names are case-insensitive.
@@ -674,11 +688,15 @@ discord:
     server_shutdown: '***Server is shutting down.***'
     player_join: '*{player} has joined the game.*'
     player_leave: '*{player} has left the game.*'
+    player_death: '*{message}*'
+    player_advancement: '*{message}*'
     reload: '***TotalFreedomMod has been reloaded.***'
     say: '{message}'
     ban: |-
-      ***{sender} - Banning {player} for {time}***
+      ***{sender} - Banning {player}{time}***
       Reason: {reason}
+    banip: |-
+      ***{sender} - Banning {message} for 24 hours***
     kick: |-
       ***{sender} - Kicking {player}***
       Reason: {reason}
@@ -691,6 +709,29 @@ discord:
     smite: |-
       ***{sender} - Smiting {player}***
       Reason: {reason}
+    unban: |-
+      ***{sender} - Unbanning {player}***
+    unbanip: |-
+      ***{sender} - Unbanning an IP address***
+    permban: |-
+      ***{sender} - Permbanning {player}***
+    permban_update: |-
+      ***{sender} - Updating permban for {player}***
+    permban_ip: |-
+      ***{sender} - Permbanning an IP address***
+    permban_remove: |-
+      ***{sender} - Removing the permban for {player}***
+    permban_ip_remove: |-
+      ***{sender} - Removing permban(s) by IP***
+    mute: |-
+      ***{sender} - Muting {player}***
+      Reason: {reason}
+    unmute: |-
+      ***{sender} - Unmuting {player}***
+    mute_all: |-
+      ***{sender} - Muting all non-admins***
+    unmute_all: |-
+      ***{sender} - Unmuting all players***
 
 # Announcer
 announcer:
@@ -759,6 +800,7 @@ chatreaction:
   math_bar_message: "<gold>Solve <question> = ? (<difficulty>)"
   win_message: "<player><gold> won the chat reaction in <time>s and earned <reward> coins!"
   no_win_message: "<gold>Nobody won the chat reaction."
+  blacklist: []
 
 # Famous players - cannot be banned by username
 famous_players:

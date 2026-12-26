@@ -7,8 +7,9 @@ import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
-import me.totalfreedom.totalfreedommod.banning.Ban;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.totalfreedommod.banning.Ban;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 
 @Command(name = "banname", description = "Bans the specified name.", usage = "/banname <name> [reason]")
 @Permission(permission = "tfm.admin.ban")
@@ -54,6 +55,9 @@ public class Command_banname extends TFCommand
         adminAction(sender, "<red>Banning the username <name>",
                 Placeholder.unparsed("name", name));
 
+        plugin().services()
+                .require(DiscordBridge.class)
+                .sendBanMessage(sender.getName(), name, reason);
 
         final Player player = server().getPlayer(name);
         if (player != null)

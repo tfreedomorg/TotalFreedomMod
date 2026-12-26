@@ -18,29 +18,65 @@ public final class EcoPlayer implements IEcoPlayer
     private final UUID uuid;
     private final Wallet wallet;
     private final BankAccount<IEcoPlayer> bankAccount;
+    private volatile EcoPlayerData persistedSnapshot;
+    private volatile boolean storageLoaded;
 
     public EcoPlayer(final String name, final UUID uuid)
     {
-        this(name, uuid, 0, 0, 0);
+        this(name, uuid, 0, 0, 0, false);
     }
 
     EcoPlayer(final String name, final UUID uuid, final int walletBalance, final int checkingBalance, final int savingsBalance)
+    {
+        this(name, uuid, walletBalance, checkingBalance, savingsBalance, true);
+    }
+
+    EcoPlayer(final String name, final UUID uuid, final int walletBalance, final int checkingBalance,
+              final int savingsBalance, final boolean storageLoaded)
     {
         this.name = name;
         this.uuid = uuid;
         this.wallet = new Wallet(this, walletBalance);
         this.bankAccount = new BankAccount<>(this, checkingBalance, savingsBalance);
+        this.persistedSnapshot = new EcoPlayerData(name, uuid, walletBalance, checkingBalance, savingsBalance);
+        this.storageLoaded = storageLoaded;
     }
 
     /**
-     * Overwrites this player's live balances from a freshly-loaded snapshot. Used to reconcile
-     * a player who joined before the database finished connecting.
+     * Reconciles a newly-loaded snapshot while retaining balance changes made before storage
+     * became available.
      */
-    void applySnapshot(final EcoPlayerData data)
+    void reconcileSnapshot(final EcoPlayerData data)
     {
-        wallet.setBalance(data.walletBalance());
-        bankAccount.updateChecking(data.checkingBalance());
-        bankAccount.updateSavings(data.savingsBalance());
+        final EcoPlayerData previous = persistedSnapshot;
+        final int walletDelta = wallet.balance() - previous.walletBalance();
+        final int checkingDelta = bankAccount.checkingBalance() - previous.checkingBalance();
+        final int savingsDelta = bankAccount.savingsBalance() - previous.savingsBalance();
+
+        wallet.setBalance(data.walletBalance() + walletDelta);
+        bankAccount.updateChecking(data.checkingBalance() + checkingDelta);
+        bankAccount.updateSavings(data.savingsBalance() + savingsDelta);
+        persistedSnapshot = data;
+        storageLoaded = true;
+    }
+
+    boolean storageLoaded()
+    {
+        return storageLoaded;
+    }
+
+    boolean hasBalanceChanges(final EcoPlayerData snapshot)
+    {
+        final EcoPlayerData persisted = persistedSnapshot;
+        return snapshot.walletBalance() != persisted.walletBalance()
+                || snapshot.checkingBalance() != persisted.checkingBalance()
+                || snapshot.savingsBalance() != persisted.savingsBalance();
+    }
+
+    void markPersisted(final EcoPlayerData snapshot)
+    {
+        persistedSnapshot = snapshot;
+        storageLoaded = true;
     }
 
     @Override

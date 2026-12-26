@@ -8,10 +8,11 @@ import org.bukkit.util.Vector;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
-import me.totalfreedom.totalfreedommod.player.PlayerData;
-import me.totalfreedom.totalfreedommod.banning.Ban;
-import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.api.cmd.SourceType;
+import me.totalfreedom.totalfreedommod.banning.Ban;
+import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
+import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 /**
  * Every other disciplinary or destructive command refuses an admin target through
@@ -39,6 +40,10 @@ public class Command_doom extends TFCommand
             data.setDiscordId(null);
             plugin().players().saveData(data);
             adminAction(sender, "<red>Removing <player> from the admin list", name);
+            plugin().services().require(DiscordBridge.class).sendAdminchatSystemMessage(
+                    String.format("**%s - Removing %s from the admin list**",
+                            sender.getName(),
+                            player.getName()));
         }
 
         // Remove from whitelist
@@ -78,6 +83,9 @@ public class Command_doom extends TFCommand
         sync(() ->
         {
             adminAction(sender, "<red>Banning <player>", name);
+            plugin().services()
+                    .require(DiscordBridge.class)
+                    .sendBanMessage(sender.getName(), player.getName(), "FUCKOFF", false);
             player.getWorld().createExplosion(player.getLocation(), 0F, false);
             kickPlayer(player, "<red>FUCKOFF, and get your shit together!");
         }, 3L * 20L);
