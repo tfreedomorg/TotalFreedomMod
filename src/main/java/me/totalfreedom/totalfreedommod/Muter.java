@@ -1,6 +1,5 @@
 package me.totalfreedom.totalfreedommod;
 
-
 import java.util.List;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
@@ -56,6 +55,44 @@ public class Muter extends FreedomService
         }
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onShushedPlayerChat(final AsyncChatEvent event)
+    {
+        final Player sender = event.getPlayer();
+        final PlayerData data = plugin.players().getData(sender);
+
+        if (!data.isShushed() || plugin.ranks().isAdmin(sender))
+            return;
+
+        event.viewers().removeIf(viewer -> viewer instanceof Player player
+                && !canSeeShushedMessage(sender, player));
+    }
+
+    @SuppressWarnings("deprecation")
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLegacyShushedPlayerChat(final AsyncPlayerChatEvent event)
+    {
+        final Player sender = event.getPlayer();
+        final PlayerData data = plugin.players().getData(sender);
+
+        if (!data.isShushed() || plugin.ranks().isAdmin(sender))
+            return;
+
+        try
+        {
+            event.getRecipients().removeIf(player -> !canSeeShushedMessage(sender, player));
+        }
+        catch (UnsupportedOperationException ex)
+        {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean canSeeShushedMessage(final Player sender, final Player viewer)
+    {
+        return sender.getUniqueId().equals(viewer.getUniqueId()) || plugin.ranks().isAdmin(viewer);
+    }
+
     private boolean shouldCancelChat(Player player)
     {
         PlayerData playerData = plugin.players().getData(player);
@@ -78,17 +115,14 @@ public class Muter extends FreedomService
     @EventHandler(priority = EventPriority.LOW)
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event)
     {
+        final Player player = event.getPlayer();
+        final PlayerData playerData = plugin.players().getData(player);
 
-        Player player = event.getPlayer();
-        PlayerData playerData = plugin.players().getData(event.getPlayer());
-
-        // Block commands if player is muted
-        if (!playerData.isMuted())
-        {
+        // Block commands if player is muted or shushed
+        if (!playerData.isMuted() && !playerData.isShushed())
             return;
-        }
 
-        String message = event.getMessage();
+        final String message = event.getMessage();
         if (plugin.ranks().isAdmin(player))
         {
             playerData.setMuted(false);
@@ -97,19 +131,17 @@ public class Muter extends FreedomService
 
         String cmdName = message.split(" ")[0].toLowerCase();
         if (cmdName.startsWith("/"))
-        {
             cmdName = cmdName.substring(1);
-        }
 
-        Command command = server.getCommandMap().getCommand(cmdName);
+        final Command command = server.getCommandMap().getCommand(cmdName);
         if (command != null)
-        {
             cmdName = command.getName().toLowerCase();
-        }
 
         if (MUTE_COMMANDS.contains(cmdName))
         {
-            player.sendMessage(Component.text("That command is blocked while you are muted.", NamedTextColor.RED));
+            if (playerData.isMuted())
+                player.sendMessage(Component.text("That command is blocked while you are muted.", NamedTextColor.RED));
+
             event.setCancelled(true);
         }
     }

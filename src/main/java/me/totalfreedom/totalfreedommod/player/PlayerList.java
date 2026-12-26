@@ -481,6 +481,9 @@ public class PlayerList extends FreedomService implements IPlayerList
             player.sendMessage(Component.text("You are still muted.", NamedTextColor.RED));
         }
 
+        if (data.isShushed())
+            data.setShushed(!plugin.ranks().isAdmin(player));
+
         if (data.isFrozen())
         {
             data.getFreezeData().setFrozen(true);

@@ -330,6 +330,9 @@ public class ChatReaction extends FreedomService
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onAsyncPlayerChat(AsyncChatEvent event)
     {
+        if (plugin.players().getData(event.getPlayer()).isShushed())
+            return;
+
         final ActiveReaction reaction = activeReaction.get();
         if (reaction == null)
             return;

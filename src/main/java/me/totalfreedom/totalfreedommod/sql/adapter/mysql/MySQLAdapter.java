@@ -390,6 +390,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `sign_spy_mode` VARCHAR(16) NOT NULL DEFAULT 'off',
                 `book_spy_mode` VARCHAR(16) NOT NULL DEFAULT 'off',
                 `muted` TINYINT(1) NOT NULL DEFAULT 0,
+                `shushed` TINYINT(1) NOT NULL DEFAULT 0,
                 `frozen` TINYINT(1) NOT NULL DEFAULT 0,
                 `commands_blocked` TINYINT(1) NOT NULL DEFAULT 0,
                 `join_leave_messages` TINYINT(1) NOT NULL DEFAULT 1,
@@ -413,6 +414,7 @@ public class MySQLAdapter extends DatabaseAdapter
         addColumnIfMissing("player_data", "trusted_ips", "TEXT");
         addColumnIfMissing("player_data", "displayed_title", "TEXT");
         addColumnIfMissing("player_data", "staff_login_message", "TEXT");
+        addColumnIfMissing("player_data", "shushed", "TINYINT(1) NOT NULL DEFAULT 0");
     }
 
     /**

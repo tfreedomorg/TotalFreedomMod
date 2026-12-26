@@ -61,6 +61,8 @@ public interface IPlayerData extends ConfigLoadable, Validatable
 
     boolean isMuted();
 
+    boolean isShushed();
+
     boolean isFrozen();
 
     boolean isCommandsBlocked();

@@ -723,6 +723,15 @@ discord:
       ***{sender} - Removing the permban for {player}***
     permban_ip_remove: |-
       ***{sender} - Removing permban(s) by IP***
+    mute: |-
+      ***{sender} - Muting {player}***
+      Reason: {reason}
+    unmute: |-
+      ***{sender} - Unmuting {player}***
+    mute_all: |-
+      ***{sender} - Muting all non-admins***
+    unmute_all: |-
+      ***{sender} - Unmuting all players***
 
 # Announcer
 announcer:
