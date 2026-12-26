@@ -16,6 +16,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
@@ -53,6 +54,7 @@ public final class GravityGun
     private final Map<UUID, HeldTarget> heldTargets = new HashMap<>();
     private final Map<UUID, UUID> targetOwners = new HashMap<>();
     private final Map<UUID, Vector> followVelocities = new HashMap<>();
+    private final Map<UUID, Boolean> pendingGravityRestores = new HashMap<>();
     private int particleTicks;
 
     public boolean acquire(Player owner, Predicate<Player> mayTargetPlayers)
@@ -194,6 +196,23 @@ public final class GravityGun
         releaseTarget(event.getPlayer());
     }
 
+    public void onPlayerRespawn(PlayerRespawnEvent event)
+    {
+        final Player player = event.getPlayer();
+        final Boolean hasGravity = pendingGravityRestores.remove(player.getUniqueId());
+        if (hasGravity == null)
+            return;
+
+        player.setGravity(hasGravity);
+        player.setVelocity(new Vector());
+        player.setFallDistance(0);
+    }
+
+    public void onPlayerQuit(Player player)
+    {
+        clear(player);
+    }
+
     public void releaseTarget(Player target)
     {
         final UUID ownerId = targetOwners.get(target.getUniqueId());
@@ -210,6 +229,7 @@ public final class GravityGun
     public void clearAll()
     {
         List.copyOf(heldTargets.keySet()).forEach(this::release);
+        pendingGravityRestores.clear();
     }
 
     private void moveHeldTarget(Player owner, Entity target)
@@ -334,10 +354,15 @@ public final class GravityGun
         restore(held);
     }
 
-    private static void restore(HeldTarget held)
+    private void restore(HeldTarget held)
     {
         final Entity entity = held.entity();
-        if (!entity.isValid() || entity.isDead())
+        if (entity instanceof Player player && entity.isDead())
+        {
+            pendingGravityRestores.put(player.getUniqueId(), held.hasGravity());
+            return;
+        }
+        if (!entity.isValid())
             return;
 
         if (entity instanceof Mob mob)
