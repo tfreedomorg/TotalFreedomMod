@@ -358,6 +358,11 @@ public class ShopManager extends FreedomService
         return changed;
     }
 
+    public void forceReleaseGravityGunTarget(Player target)
+    {
+        gravityGun.forceRelease(target);
+    }
+
     public boolean applyDiscoArmour(Player player)
     {
         return DiscoArmour.apply(player, discoArmourKey, discoColorIndex);
@@ -764,7 +769,7 @@ public class ShopManager extends FreedomService
     @EventHandler(priority = EventPriority.MONITOR)
     public void onGravityGunQuit(PlayerQuitEvent event)
     {
-        gravityGun.onPlayerQuit(event.getPlayer());
+        gravityGun.clear(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -789,7 +794,8 @@ public class ShopManager extends FreedomService
     @EventHandler(priority = EventPriority.MONITOR)
     public void onGravityGunRespawn(PlayerRespawnEvent event)
     {
-        gravityGun.onPlayerRespawn(event);
+        final Player player = event.getPlayer();
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> gravityGun.onPlayerRespawn(player), 1L);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
