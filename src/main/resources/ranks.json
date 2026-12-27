@@ -28,6 +28,7 @@
       "tfm.player.spawn",
       "tfm.player.list",
       "tfm.player.joinmessages",
+      "tfm.player.mail",
       "tfm.world.tp",
       "tfm.server.info"
     ]
@@ -81,6 +82,8 @@
       "tfm.admin.kit.others",
       "tfm.admin.createkit.others",
       "tfm.admin.delkit.others",
+      "tfm.admin.mail.sendall",
+      "tfm.admin.mail.unlimited",
       "tfm.admin.feed.others",
       "tfm.admin.fly.others",
       "tfm.admin.god.others",
