@@ -61,6 +61,7 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
         {
             final Component loginMessage = Component.textOfChildren(tag, plugin.ranks().formatLoginMessage(subject));
             viewers.forEach(viewer -> FUtil.playerMsg(viewer, loginMessage));
+            server.getConsoleSender().sendMessage(loginMessage);
         }
     }
 
@@ -97,9 +98,9 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
     }
 
     /**
-     * Sends a join/leave notice, starting with {@code tag}, to each of {@code viewers}. The
-     * subject always sees their own message; viewers who have disabled join/leave messages still
-     * receive it when the subject is an admin, so admin presence is never hideable.
+     * Sends a join/leave notice, starting with {@code tag}, to each of {@code viewers} and to the
+     * console. The subject always sees their own message; viewers who have disabled join/leave
+     * messages still receive it when the subject is an admin, so admin presence is never hideable.
      */
     private void broadcast(final Player subject, final String miniMessage, final Collection<? extends Player> viewers, final Component tag)
     {
@@ -112,5 +113,8 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
                        || subjectIsAdmin
                        || plugin.players().getData(viewer).isJoinLeaveMessagesEnabled())
                .forEach(viewer -> FUtil.playerMsg(viewer, message));
+
+        // The console gets every notice, so the log shows who joined and left, vanished or not
+        server.getConsoleSender().sendMessage(message);
     }
 }
