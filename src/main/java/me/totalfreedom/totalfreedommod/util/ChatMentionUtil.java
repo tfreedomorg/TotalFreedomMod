@@ -20,14 +20,14 @@ public final class ChatMentionUtil
     {
     }
 
-    public static Component highlight(Component message, boolean allowEveryone)
+    public static Component highlight(FreedomPlugin plugin, Component message, boolean allowEveryone)
     {
         if (message == null)
         {
             return Component.empty();
         }
 
-        MentionContext context = createContext();
+        MentionContext context = createContext(visibleToEveryone(plugin));
         if (context == null)
         {
             return message;
@@ -60,7 +60,7 @@ public final class ChatMentionUtil
             return;
         }
 
-        MentionContext context = createContext();
+        MentionContext context = createContext(List.copyOf(Bukkit.getOnlinePlayers()));
         if (context == null)
         {
             return;
@@ -99,14 +99,26 @@ public final class ChatMentionUtil
 
     public static Component highlightAndPing(FreedomPlugin plugin, Component message, boolean allowEveryone)
     {
-        Component highlighted = highlight(message, allowEveryone);
+        Component highlighted = highlight(plugin, message, allowEveryone);
         pingMentions(plugin, message, allowEveryone);
         return highlighted;
     }
 
-    private static MentionContext createContext()
+    /**
+     * Online players everyone may know about. A vanished admin's name isn't highlighted, since
+     * the same highlighted message goes to every viewer and would show they're online.
+     */
+    private static List<Player> visibleToEveryone(FreedomPlugin plugin)
     {
-        List<Player> onlinePlayers = new ArrayList<>(Bukkit.getOnlinePlayers());
+        return Bukkit.getOnlinePlayers()
+                     .stream()
+                     .filter(player -> !plugin.vanish().isVanished(player))
+                     .map(Player.class::cast)
+                     .toList();
+    }
+
+    private static MentionContext createContext(List<Player> onlinePlayers)
+    {
         if (onlinePlayers.isEmpty())
         {
             return null;

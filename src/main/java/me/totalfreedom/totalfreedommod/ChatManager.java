@@ -190,7 +190,7 @@ public class ChatManager extends FreedomService
 
         // Finally, set message
         Component messageComponent = MessageUtils.formatChat(message, allowColors, allowSpecial);
-        messageComponent = ChatMentionUtil.highlight(messageComponent, plugin.ranks().isAdmin(player));
+        messageComponent = ChatMentionUtil.highlight(plugin, messageComponent, plugin.ranks().isAdmin(player));
         event.message(messageComponent);
 
         // The prefix comes from the shared builder so chat, the tab list, and
