@@ -29,6 +29,7 @@
       "tfm.player.list",
       "tfm.player.joinmessages",
       "tfm.player.mail",
+      "tfm.player.afk",
       "tfm.world.tp",
       "tfm.server.info"
     ]
@@ -84,6 +85,7 @@
       "tfm.admin.delkit.others",
       "tfm.admin.mail.sendall",
       "tfm.admin.mail.unlimited",
+      "tfm.admin.afk.others",
       "tfm.admin.feed.others",
       "tfm.admin.fly.others",
       "tfm.admin.god.others",
