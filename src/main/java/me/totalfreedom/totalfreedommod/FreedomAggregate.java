@@ -14,6 +14,8 @@ import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
+import me.totalfreedom.api.afk.IAfkService;
+import me.totalfreedom.totalfreedommod.afk.NoAfkService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.banning.StrikeList;
@@ -68,6 +70,7 @@ public class FreedomAggregate
     private final ServiceManager services;
     private final ServiceManager bridges;
     private final IVanishService noVanish;
+    private final IAfkService noAfk;
 
     private BuildInfo buildInfo;
     private MainConfig config;
@@ -79,6 +82,7 @@ public class FreedomAggregate
         this.services = new ServiceManager(plugin);
         this.bridges = new ServiceManager(plugin);
         this.noVanish = new NoVanishService(plugin.getServer());
+        this.noAfk = new NoAfkService();
     }
 
     /**
@@ -294,6 +298,12 @@ public class FreedomAggregate
     {
         return Optional.ofNullable(plugin.getServer().getServicesManager().load(IVanishService.class))
                        .orElse(noVanish);
+    }
+
+    public IAfkService afk()
+    {
+        return Optional.ofNullable(plugin.getServer().getServicesManager().load(IAfkService.class))
+                       .orElse(noAfk);
     }
 
     public IJoinLeaveMessages joinLeaveMessages()

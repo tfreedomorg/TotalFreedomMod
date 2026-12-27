@@ -1039,7 +1039,7 @@ tablist:
   #   ${afk_tag}      - Replaced with the afk_tag value below when the player is AFK; empty otherwise
   player_component: "${afk_tag}${prefix}${display_name}"
 
-  # Text value for ${afk_tag} when the player is AFK (requires EssentialsX).
+  # Text value for ${afk_tag} when the player is AFK (requires an AFK plugin, such as Sundries).
   afk_tag: " &7[AFK]"
 
   # How often (in ticks) the header, footer, and player names are refreshed.

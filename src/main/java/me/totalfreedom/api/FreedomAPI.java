@@ -4,6 +4,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import me.totalfreedom.api.afk.IAfkService;
 import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
@@ -73,6 +74,8 @@ public interface FreedomAPI extends Plugin
     IGenerationService generation();
 
     IVanishService vanish();
+
+    IAfkService afk();
 
     IJoinLeaveMessages joinLeaveMessages();
 
