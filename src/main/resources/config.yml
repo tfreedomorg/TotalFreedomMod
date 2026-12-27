@@ -779,7 +779,7 @@ admininfo:
 chatreaction:
   enabled: false
   interval: 120
-  # random, alternating, typing, or math
+  # random, alternating, typing, math, unscramble, odd_one_out, or missing_letters
   mode: random
   duration: 10
   length: 8
@@ -794,12 +794,55 @@ chatreaction:
     medium_max_reward: 149
     hard_min_reward: 150
     hard_max_reward: 180
+  unscramble:
+    min_reward: 90
+    max_reward: 150
+    # scrambled automatically, add aliases after a pipe, e.g. "apple|pomme".
+    words:
+      - obsidian
+      - wool
+      - markbyron
+      - minecraft
+      - planet
+      - rocket
+      - totalfreedom
+      - garden
+      - castle
+  odd_one_out:
+    min_reward: 90
+    max_reward: 150
+    # format: "challenge|answer|optional aliases".
+    questions:
+      - "APPLE, PEAR, CARROT, BANANA|carrot"
+      - "DOG, CAT, HORSE, CAR|car"
+      - "RED, BLUE, GREEN, SQUARE|square"
+      - "SUN, MOON, STAR, CLOUD|cloud"
+      - "CHAIR, TABLE, SOFA, BICYCLE|bicycle"
+      - "TENNIS, SOCCER, BASKETBALL, GUITAR|guitar"
+  missing_letters:
+    min_reward: 90
+    max_reward: 150
+    # format: "challenge|missing letters|full-word aliases".
+    questions:
+      - "C_T|a|cat"
+      - "B__K|oo|book"
+      - "P_AN_T|le|planet"
+      - "R_CK_T|oe|rocket"
+      - "F_O_ER|lw|flower"
+      - "TR_A_URE|es|treasure"
+      - "M_R_BYR_N|ako|markbyron"
   message: "<gold>Chat Reaction!\nType <phrase> to win!"
   bar_message: "<gold>Type <phrase> to win!" # important to note that you shouldnt use /n here !!!
   math_message: "<gold>Math Reaction!\nSolve <question> = ? (<difficulty>)"
   math_bar_message: "<gold>Solve <question> = ? (<difficulty>)"
+  unscramble_message: "<gold>Unscramble Reaction!\nUnscramble <challenge>"
+  unscramble_bar_message: "<gold>Unscramble <challenge>"
+  odd_one_out_message: "<gold>Odd One Out!\nFind the odd one out: <challenge>"
+  odd_one_out_bar_message: "<gold>Find the odd one out: <challenge>"
+  missing_letters_message: "<gold>Missing Letters!\nGuess the missing letters: <challenge>"
+  missing_letters_bar_message: "<gold>Guess the missing letters: <challenge>"
   win_message: "<player><gold> won the chat reaction in <time>s and earned <reward> coins!"
-  no_win_message: "<gold>Nobody won the chat reaction."
+  no_win_message: "<gold>Nobody won the chat reaction. The answer was <answer>."
   blacklist: []
 
 # Famous players - cannot be banned by username

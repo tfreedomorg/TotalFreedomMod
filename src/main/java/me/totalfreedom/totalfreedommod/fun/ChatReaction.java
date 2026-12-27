@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -56,6 +57,8 @@ public class ChatReaction extends FreedomService
 
     private final Map<UUID, PlayerSettings> playerSettings = new HashMap<>();
     private final EnumMap<MathDifficulty, RewardRange> mathRewardRanges = new EnumMap<>(MathDifficulty.class);
+    private final EnumMap<ChatReactionType, RewardRange> modeRewardRanges =
+            new EnumMap<>(ChatReactionType.class);
     private final AtomicReference<ActiveReaction> activeReaction = new AtomicReference<>(null);
     private volatile Set<String> blacklistedUsernames = Set.of();
 
@@ -67,7 +70,10 @@ public class ChatReaction extends FreedomService
     private int maximumReward;
     private String reactionMode;
     private MathDifficulty configuredMathDifficulty;
-    private ChatReactionType lastReactionType = ChatReactionType.MATH;
+    private ChatReactionType lastReactionType = ChatReactionType.MISSING_LETTERS;
+    private List<ChallengeQuestion> unscrambleWords = List.of();
+    private List<ChallengeQuestion> oddOneOutQuestions = List.of();
+    private List<ChallengeQuestion> missingLettersQuestions = List.of();
 
     private BukkitTask reactionTask;
     private BukkitTask barTask;
@@ -98,6 +104,13 @@ public class ChatReaction extends FreedomService
         maximumReward = ConfigEntry.CHATREACTION_MAX_REWARD.getInteger(DEFAULT_MAXIMUM_REWARD);
         reactionMode = ConfigEntry.CHATREACTION_MODE.getString().trim().toLowerCase(Locale.ROOT);
         configuredMathDifficulty = parseMathDifficulty(ConfigEntry.CHATREACTION_MATH_DIFFICULTY.getString());
+        unscrambleWords = loadChallengeQuestions(ConfigEntry.CHATREACTION_UNSCRAMBLE_WORDS,
+                "unscramble words", true);
+        oddOneOutQuestions = loadChallengeQuestions(ConfigEntry.CHATREACTION_ODD_ONE_OUT_QUESTIONS,
+                "odd one out questions", false);
+        missingLettersQuestions = loadChallengeQuestions(
+                ConfigEntry.CHATREACTION_MISSING_LETTERS_QUESTIONS,
+                "missing letters questions", false);
 
         if (phraseLength < MINIMUM_PHRASE_LENGTH)
         {
@@ -114,13 +127,15 @@ public class ChatReaction extends FreedomService
             maximumReward = DEFAULT_MAXIMUM_REWARD;
         }
 
-        if (!List.of("random", "alternating", "typing", "math").contains(reactionMode))
+        if (!List.of("random", "alternating", "typing", "math", "unscramble",
+                "odd_one_out", "missing_letters").contains(reactionMode))
         {
             FLog.warn("Invalid chat reaction mode '{}'. Using random mode.", reactionMode);
             reactionMode = "random";
         }
 
         loadMathRewardRanges();
+        loadModeRewardRanges();
 
         if (!enabled)
             return;
@@ -220,10 +235,14 @@ public class ChatReaction extends FreedomService
         clearRoundVisuals();
 
         final ChatReactionType type = nextReactionType();
-        if (type == ChatReactionType.TYPING)
-            startTypingRound();
-        else
-            startMathRound();
+        switch (type)
+        {
+            case TYPING -> startTypingRound();
+            case MATH -> startMathRound();
+            case UNSCRAMBLE -> startUnscrambleRound();
+            case ODD_ONE_OUT -> startOddOneOutRound();
+            case MISSING_LETTERS -> startMissingLettersRound();
+        }
     }
 
     private void startTypingRound()
@@ -235,7 +254,8 @@ public class ChatReaction extends FreedomService
         final Component barTitle = MessageUtils.parse(ConfigEntry.CHATREACTION_BAR_MESSAGE.getString(),
                 MessageUtils.component("phrase", phraseComponent));
 
-        beginRound(new ActiveReaction(ChatReactionType.TYPING, phrase, null), announcement, barTitle);
+        beginRound(new ActiveReaction(ChatReactionType.TYPING, phrase, Set.of(phrase), null),
+                announcement, barTitle);
     }
 
     private void startMathRound()
@@ -251,8 +271,62 @@ public class ChatReaction extends FreedomService
                 MessageUtils.component("question", questionComponent),
                 MessageUtils.component("difficulty", difficultyComponent));
 
-        beginRound(new ActiveReaction(ChatReactionType.MATH, String.valueOf(question.answer()),
+        final String answer = String.valueOf(question.answer());
+        beginRound(new ActiveReaction(ChatReactionType.MATH, answer, Set.of(answer),
                 question.difficulty()), announcement, barTitle);
+    }
+
+    private void startUnscrambleRound()
+    {
+        if (unscrambleWords.isEmpty())
+        {
+            FLog.warn("Cannot start unscramble reaction: no valid words configured.");
+            return;
+        }
+        final ChallengeQuestion question = randomElement(unscrambleWords);
+        startChallengeRound(ChatReactionType.UNSCRAMBLE, question.answer(), question.answers(),
+                scramble(question.challenge()),
+                ConfigEntry.CHATREACTION_UNSCRAMBLE_MESSAGE,
+                ConfigEntry.CHATREACTION_UNSCRAMBLE_BAR_MESSAGE);
+    }
+
+    private void startOddOneOutRound()
+    {
+        if (oddOneOutQuestions.isEmpty())
+        {
+            FLog.warn("Cannot start odd one out reaction: no valid questions configured.");
+            return;
+        }
+        final ChallengeQuestion question = randomElement(oddOneOutQuestions);
+        startChallengeRound(ChatReactionType.ODD_ONE_OUT, question.answer(), question.answers(),
+                question.challenge(),
+                ConfigEntry.CHATREACTION_ODD_ONE_OUT_MESSAGE,
+                ConfigEntry.CHATREACTION_ODD_ONE_OUT_BAR_MESSAGE);
+    }
+
+    private void startMissingLettersRound()
+    {
+        if (missingLettersQuestions.isEmpty())
+        {
+            FLog.warn("Cannot start missing letters reaction: no valid questions configured.");
+            return;
+        }
+        final ChallengeQuestion question = randomElement(missingLettersQuestions);
+        startChallengeRound(ChatReactionType.MISSING_LETTERS, question.answer(), question.answers(),
+                question.challenge(),
+                ConfigEntry.CHATREACTION_MISSING_LETTERS_MESSAGE,
+                ConfigEntry.CHATREACTION_MISSING_LETTERS_BAR_MESSAGE);
+    }
+
+    private void startChallengeRound(ChatReactionType type, String answer, Set<String> answers,
+            String challenge, ConfigEntry messageEntry, ConfigEntry barEntry)
+    {
+        final Component challengeComponent = Component.text(challenge, NamedTextColor.AQUA);
+        final Component announcement = MessageUtils.parse(messageEntry.getString(),
+                MessageUtils.component("challenge", challengeComponent));
+        final Component barTitle = MessageUtils.parse(barEntry.getString(),
+                MessageUtils.component("challenge", challengeComponent));
+        beginRound(new ActiveReaction(type, answer, answers, null), announcement, barTitle);
     }
 
     private void beginRound(ActiveReaction reaction, Component announcement, Component barTitle)
@@ -292,10 +366,14 @@ public class ChatReaction extends FreedomService
 
         if (progress <= 0f)
         {
-            final boolean roundExpired = activeReaction.getAndSet(null) != null;
+            final ActiveReaction reaction = activeReaction.getAndSet(null);
             clearRoundVisuals();
-            if (roundExpired)
-                server.sendMessage(MessageUtils.parse(ConfigEntry.CHATREACTION_NO_WIN_MESSAGE.getString()));
+            if (reaction != null)
+            {
+                final Component answer = Component.text(reaction.answer(), NamedTextColor.AQUA);
+                server.sendMessage(MessageUtils.parse(ConfigEntry.CHATREACTION_NO_WIN_MESSAGE.getString(),
+                        MessageUtils.component("answer", answer)));
+            }
         }
     }
 
@@ -344,7 +422,7 @@ public class ChatReaction extends FreedomService
                 .serialize(event.message())
                 .trim()
                 .toLowerCase(Locale.ROOT);
-        if (!message.equals(reaction.answer()))
+        if (!reaction.answers().contains(message))
             return;
 
         final long elapsedNanos = System.nanoTime() - roundStartNanos;
@@ -388,9 +466,9 @@ public class ChatReaction extends FreedomService
 
     private int calculateReward(ActiveReaction reaction, long elapsedNanos)
     {
-        final RewardRange rewardRange = reaction.type() == ChatReactionType.TYPING
-                ? new RewardRange(minimumReward, maximumReward)
-                : mathRewardRanges.get(reaction.difficulty());
+        final RewardRange rewardRange = reaction.type() == ChatReactionType.MATH
+                ? mathRewardRanges.get(reaction.difficulty())
+                : modeRewardRanges.get(reaction.type());
         return calculateReward(elapsedNanos, rewardRange);
     }
 
@@ -434,6 +512,37 @@ public class ChatReaction extends FreedomService
         mathRewardRanges.put(MathDifficulty.HARD, hard);
     }
 
+    private void loadModeRewardRanges()
+    {
+        final RewardRange typing = new RewardRange(minimumReward, maximumReward);
+        modeRewardRanges.put(ChatReactionType.TYPING, typing);
+        modeRewardRanges.put(ChatReactionType.UNSCRAMBLE, loadModeRewardRange(
+                ConfigEntry.CHATREACTION_UNSCRAMBLE_MIN_REWARD,
+                ConfigEntry.CHATREACTION_UNSCRAMBLE_MAX_REWARD,
+                typing, "unscramble"));
+        modeRewardRanges.put(ChatReactionType.ODD_ONE_OUT, loadModeRewardRange(
+                ConfigEntry.CHATREACTION_ODD_ONE_OUT_MIN_REWARD,
+                ConfigEntry.CHATREACTION_ODD_ONE_OUT_MAX_REWARD,
+                typing, "odd one out"));
+        modeRewardRanges.put(ChatReactionType.MISSING_LETTERS, loadModeRewardRange(
+                ConfigEntry.CHATREACTION_MISSING_LETTERS_MIN_REWARD,
+                ConfigEntry.CHATREACTION_MISSING_LETTERS_MAX_REWARD,
+                typing, "missing letters"));
+    }
+
+    private RewardRange loadModeRewardRange(ConfigEntry minimumEntry, ConfigEntry maximumEntry,
+            RewardRange fallback, String label)
+    {
+        final RewardRange range = new RewardRange(
+                minimumEntry.getInteger(fallback.minimum()),
+                maximumEntry.getInteger(fallback.maximum()));
+        if (range.isValid())
+            return range;
+
+        FLog.warn("Invalid chat reaction {} reward range. Using the typing reward range.", label);
+        return fallback;
+    }
+
     private void saveBlacklist(Set<String> usernames)
     {
         ConfigEntry.CHATREACTION_BLACKLIST.setList(usernames.stream().sorted().toList());
@@ -459,10 +568,19 @@ public class ChatReaction extends FreedomService
         {
             case "typing" -> ChatReactionType.TYPING;
             case "math" -> ChatReactionType.MATH;
-            case "alternating" -> lastReactionType == ChatReactionType.TYPING
-                    ? ChatReactionType.MATH
-                    : ChatReactionType.TYPING;
-            default -> RANDOM.nextBoolean() ? ChatReactionType.TYPING : ChatReactionType.MATH;
+            case "unscramble" -> ChatReactionType.UNSCRAMBLE;
+            case "odd_one_out" -> ChatReactionType.ODD_ONE_OUT;
+            case "missing_letters" -> ChatReactionType.MISSING_LETTERS;
+            case "alternating" ->
+            {
+                final ChatReactionType[] types = ChatReactionType.values();
+                yield types[(lastReactionType.ordinal() + 1) % types.length];
+            }
+            default ->
+            {
+                final ChatReactionType[] types = ChatReactionType.values();
+                yield types[RANDOM.nextInt(types.length)];
+            }
         };
         lastReactionType = type;
         return type;
@@ -538,16 +656,86 @@ public class ChatReaction extends FreedomService
         return pool.charAt(RANDOM.nextInt(pool.length()));
     }
 
+    private static <T> T randomElement(List<T> values)
+    {
+        return values.get(RANDOM.nextInt(values.size()));
+    }
+
+    private static List<ChallengeQuestion> loadChallengeQuestions(ConfigEntry entry,
+            String label, boolean includeChallengeAnswer)
+    {
+        final List<String> entries = entry.getStringList();
+        final List<ChallengeQuestion> questions = entries.stream()
+                .map(value -> parseChallengeQuestion(value, includeChallengeAnswer))
+                .flatMap(Optional::stream)
+                .toList();
+        if (questions.size() == entries.size())
+            return questions;
+
+        FLog.warn("Ignoring invalid chat reaction {} entries.", label);
+        if (!questions.isEmpty())
+            return questions;
+
+        FLog.warn("No valid chat reaction {} entries found.", label);
+        return List.of();
+    }
+
+    private static Optional<ChallengeQuestion> parseChallengeQuestion(String value,
+            boolean includeChallengeAnswer)
+    {
+        final String[] parts = value.split("\\|");
+        final String challenge = parts[0].trim();
+        if (challenge.isEmpty() || parts.length == 1 && !includeChallengeAnswer)
+            return Optional.empty();
+
+        final String answer = includeChallengeAnswer
+                ? challenge.toLowerCase(Locale.ROOT)
+                : parts[1].trim().toLowerCase(Locale.ROOT);
+        final Set<String> answers = new HashSet<>();
+        answers.add(answer);
+        IntStream.range(includeChallengeAnswer ? 1 : 2, parts.length)
+                .mapToObj(index -> parts[index].trim().toLowerCase(Locale.ROOT))
+                .filter(alias -> !alias.isEmpty())
+                .forEach(answers::add);
+        if (answers.isEmpty())
+            return Optional.empty();
+
+        return Optional.of(new ChallengeQuestion(challenge, answer, Set.copyOf(answers)));
+    }
+
+    private static String scramble(String word)
+    {
+        final List<Character> characters = word.chars()
+                .mapToObj(character -> (char) character)
+                .collect(Collectors.toCollection(ArrayList::new));
+        do
+        {
+            Collections.shuffle(characters, RANDOM);
+        }
+        while (characters.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining())
+                .equals(word));
+        return characters.stream()
+                .map(String::valueOf)
+                .collect(Collectors.joining());
+    }
+
     private PlayerSettings getPlayerSettings(Player player)
     {
         return playerSettings.computeIfAbsent(player.getUniqueId(), ignored -> new PlayerSettings());
     }
 
-    private record ActiveReaction(ChatReactionType type, String answer, MathDifficulty difficulty)
+    private record ActiveReaction(ChatReactionType type, String answer, Set<String> answers,
+            MathDifficulty difficulty)
     {
     }
 
     private record MathQuestion(String expression, int answer, MathDifficulty difficulty)
+    {
+    }
+
+    private record ChallengeQuestion(String challenge, String answer, Set<String> answers)
     {
     }
 
