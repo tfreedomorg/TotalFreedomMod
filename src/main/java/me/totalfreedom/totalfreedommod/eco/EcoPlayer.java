@@ -18,6 +18,9 @@ public final class EcoPlayer implements IEcoPlayer
     private final Account wallet;
     private final Account checking;
     private final Account savings;
+    private volatile long savingsAccruedAt;
+    private volatile long interestEarned;
+    private volatile long shopSpent;
     private volatile EcoPlayerData persistedSnapshot;
     private volatile boolean storageLoaded;
 
@@ -25,14 +28,19 @@ public final class EcoPlayer implements IEcoPlayer
      * @param bank the bank this player's checking and savings are held at
      */
     EcoPlayer(final String name, final UUID uuid, final IBank bank, final long walletBalance, final long checkingBalance,
-              final long savingsBalance, final boolean storageLoaded)
+              final long savingsBalance, final long savingsAccruedAt, final long interestEarned, final long shopSpent,
+              final boolean storageLoaded)
     {
         this.name = name;
         this.uuid = uuid;
         this.wallet = new Account(this, AccountKind.WALLET, null, walletBalance);
         this.checking = new Account(this, AccountKind.CHECKING, bank, checkingBalance);
         this.savings = new Account(this, AccountKind.SAVINGS, bank, savingsBalance);
-        this.persistedSnapshot = new EcoPlayerData(name, uuid, walletBalance, checkingBalance, savingsBalance);
+        this.savingsAccruedAt = savingsAccruedAt;
+        this.interestEarned = interestEarned;
+        this.shopSpent = shopSpent;
+        this.persistedSnapshot = new EcoPlayerData(name, uuid, walletBalance, checkingBalance, savingsBalance, savingsAccruedAt,
+                interestEarned, shopSpent);
         this.storageLoaded = storageLoaded;
     }
 
@@ -50,6 +58,9 @@ public final class EcoPlayer implements IEcoPlayer
         wallet.setBalance(data.walletBalance() + walletDelta);
         checking.setBalance(data.checkingBalance() + checkingDelta);
         savings.setBalance(data.savingsBalance() + savingsDelta);
+        savingsAccruedAt = Math.max(savingsAccruedAt, data.savingsAccruedAt());
+        interestEarned = data.interestEarned() + (interestEarned - previous.interestEarned());
+        shopSpent = data.shopSpent() + (shopSpent - previous.shopSpent());
         persistedSnapshot = data;
         storageLoaded = true;
     }
@@ -59,12 +70,19 @@ public final class EcoPlayer implements IEcoPlayer
         return storageLoaded;
     }
 
+    /**
+     * Whether any balance differs from what is saved. The accrual stamp is left out on purpose: it
+     * moves for every saver on every interest pass, and it is saved along with the next balance
+     * change anyway, so counting it would rewrite every player's row each time.
+     */
     boolean hasBalanceChanges(final EcoPlayerData snapshot)
     {
         final EcoPlayerData persisted = persistedSnapshot;
         return snapshot.walletBalance() != persisted.walletBalance()
                 || snapshot.checkingBalance() != persisted.checkingBalance()
-                || snapshot.savingsBalance() != persisted.savingsBalance();
+                || snapshot.savingsBalance() != persisted.savingsBalance()
+                || snapshot.interestEarned() != persisted.interestEarned()
+                || snapshot.shopSpent() != persisted.shopSpent();
     }
 
     void markPersisted(final EcoPlayerData snapshot)
@@ -73,9 +91,32 @@ public final class EcoPlayer implements IEcoPlayer
         storageLoaded = true;
     }
 
+    long savingsAccruedAt()
+    {
+        return savingsAccruedAt;
+    }
+
+    void addInterestEarned(final long amount)
+    {
+        interestEarned += amount;
+    }
+
+    void addShopSpent(final long amount)
+    {
+        shopSpent = Math.max(0, shopSpent + amount);
+    }
+
+    void setSavingsAccruedAt(final long savingsAccruedAt)
+    {
+        this.savingsAccruedAt = savingsAccruedAt;
+        this.interestEarned = interestEarned;
+        this.shopSpent = shopSpent;
+    }
+
     EcoPlayerData snapshot()
     {
-        return new EcoPlayerData(name, uuid, wallet.balance(), checking.balance(), savings.balance());
+        return new EcoPlayerData(name, uuid, wallet.balance(), checking.balance(), savings.balance(), savingsAccruedAt,
+                interestEarned, shopSpent);
     }
 
     @Override
@@ -106,6 +147,18 @@ public final class EcoPlayer implements IEcoPlayer
     public IAccount savings()
     {
         return this.savings;
+    }
+
+    @Override
+    public long interestEarned()
+    {
+        return this.interestEarned;
+    }
+
+    @Override
+    public long shopSpent()
+    {
+        return this.shopSpent;
     }
 
     @Override

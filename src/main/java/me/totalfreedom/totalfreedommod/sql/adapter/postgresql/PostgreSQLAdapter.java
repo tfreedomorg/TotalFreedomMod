@@ -168,6 +168,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         migrateLegacyStaffTables();
         createEconomyPlayersTable();
         createEconomyBankTable();
+        createEconomyLoansTable();
         createPunishmentHistoryTable();
         createPunishmentHistoryIpsTable();
 
@@ -473,6 +474,9 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "wallet_balance" BIGINT NOT NULL DEFAULT 0,
                 "checking_balance" BIGINT NOT NULL DEFAULT 0,
                 "savings_balance" BIGINT NOT NULL DEFAULT 0,
+                "savings_accrued_at" BIGINT NOT NULL DEFAULT 0,
+                "interest_earned" BIGINT NOT NULL DEFAULT 0,
+                "shop_spent" BIGINT NOT NULL DEFAULT 0,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
@@ -481,6 +485,32 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"wallet_balance\" TYPE BIGINT");
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"checking_balance\" TYPE BIGINT");
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"savings_balance\" TYPE BIGINT");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"savings_accrued_at\" BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"interest_earned\" BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"shop_spent\" BIGINT NOT NULL DEFAULT 0");
+    }
+
+    private void createEconomyLoansTable() throws SQLException
+    {
+        String sql = """
+            CREATE TABLE IF NOT EXISTS "economy_loans" (
+                "id" VARCHAR(36) PRIMARY KEY,
+                "bank_id" VARCHAR(16) NOT NULL,
+                "borrower_uuid" VARCHAR(36) NOT NULL,
+                "borrower_name" VARCHAR(16) NOT NULL,
+                "principal" BIGINT NOT NULL,
+                "interest_rate" INTEGER NOT NULL,
+                "pay_interval" VARCHAR(16) NOT NULL,
+                "installments" INTEGER NOT NULL,
+                "issued_at" BIGINT NOT NULL,
+                "total_owed" BIGINT NOT NULL,
+                "paid" BIGINT NOT NULL DEFAULT 0,
+                "fees" BIGINT NOT NULL DEFAULT 0,
+                "penalized_installments" INTEGER NOT NULL DEFAULT 0,
+                "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """;
+        statementHandler.executeUpdate(sql);
     }
 
     private void createEconomyBankTable() throws SQLException

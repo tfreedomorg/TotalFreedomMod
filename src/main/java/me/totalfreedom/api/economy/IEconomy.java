@@ -50,6 +50,11 @@ public interface IEconomy
     Collection<IEcoPlayer> players();
 
     /**
+     * @return Every loan {@code borrower} has not yet fully repaid.
+     */
+    Collection<ILoan> loans(IEcoPlayer borrower);
+
+    /**
      * Moves {@code amount} coins from {@code from} to {@code to}. This is the only way coins
      * change hands, and it works between any two accounts: wallets, checking, savings, or the
      * reserves of two banks.
@@ -59,6 +64,9 @@ public interface IEconomy
      * transfer either happens or changes nothing, and on success every account involved is queued
      * for saving.
      * <p>
+     * A savings account only exchanges coins with its own owner's checking account; any other transfer
+     * to or from one changes nothing and returns {@link TStatus#NOT_PERMITTED}.
+     * <p>
      * The result's status is {@link TStatus#INVALID_AMOUNT} for an amount that is not positive or a
      * tax outside {@code 0..amount}, {@link TStatus#INSUFFICIENT_FUNDS} if {@code from} cannot cover
      * the amount, and {@link TStatus#BALANCE_LIMIT} if a credit would overflow a balance.
@@ -66,4 +74,12 @@ public interface IEconomy
      * @param tax the part of {@code amount} diverted to the server bank, or 0 for none
      */
     TransferResult transfer(IAccount from, IAccount to, long amount, long tax);
+
+    /**
+     * Adds {@code amount} to what {@code player} is shown as having spent in the shop, or takes it
+     * off for a negative amount such as a refund. This is bookkeeping only: it never moves coins, so
+     * the purchase itself must still be made with {@link #transfer(IAccount, IAccount, long, long)}.
+     * The total never goes below 0.
+     */
+    void recordShopSpending(IEcoPlayer player, long amount);
 }

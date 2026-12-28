@@ -405,6 +405,7 @@ public class ShopManager extends FreedomService
             throw ex;
         }
 
+        plugin.economy().recordShopSpending(ecoPlayer, price);
         return PurchaseResult.PURCHASED;
     }
 

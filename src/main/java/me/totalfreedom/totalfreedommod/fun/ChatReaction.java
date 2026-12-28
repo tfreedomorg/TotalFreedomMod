@@ -30,6 +30,7 @@ import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.api.economy.TStatus;
+import me.totalfreedom.api.economy.TransferResult;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
@@ -372,7 +373,8 @@ public class ChatReaction extends FreedomService
 
         final int reward = calculateReward(reaction, elapsedNanos);
         final IEcoPlayer ecoWinner = plugin.economy().player(winner);
-        final int paidReward = plugin.economy().transfer(plugin.bank().reserve(), ecoWinner.wallet(), reward, 0).status() == TStatus.SUCCESS ? reward : 0; // rewards come out of the bank, so an empty bank pays nothing
+        final TransferResult payout = plugin.economy().transfer(plugin.bank().reserve(), ecoWinner.wallet(), reward, 0);
+        final long paidReward = payout.succeeded() ? reward : 0;
 
         final String time = String.format(Locale.ROOT, "%.2f", elapsedNanos / 1_000_000_000.0);
         final Component difficulty = reaction.difficulty() == null
@@ -385,6 +387,10 @@ public class ChatReaction extends FreedomService
                 MessageUtils.component("type", Component.text(reaction.type().name().toLowerCase(Locale.ROOT), NamedTextColor.AQUA)),
                 MessageUtils.component("difficulty", difficulty));
         Bukkit.getServer().sendMessage(winMessage);
+
+        if (payout.status() == TStatus.INSUFFICIENT_FUNDS)
+            Bukkit.getServer().sendMessage(MessageUtils.parse("<yellow>The server bank does not have enough coins to pay the <reward> coin reward, so nothing was paid out. An admin can add coins with /economy mint.",
+                    MessageUtils.component("reward", Component.text(String.valueOf(reward), NamedTextColor.AQUA))));
     }
 
     private int calculateReward(ActiveReaction reaction, long elapsedNanos)

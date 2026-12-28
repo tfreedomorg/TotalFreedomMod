@@ -2,7 +2,9 @@ package me.totalfreedom.totalfreedommod.eco;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -13,20 +15,28 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.scheduler.BukkitTask;
 
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.api.economy.AccountKind;
 import me.totalfreedom.api.economy.IAccount;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.api.economy.IEconomy;
+import me.totalfreedom.api.economy.ILoan;
+import me.totalfreedom.api.economy.ILoan.Interval;
+import me.totalfreedom.api.economy.LoanResult;
 import me.totalfreedom.api.economy.TStatus;
 import me.totalfreedom.api.economy.TransferResult;
 import me.totalfreedom.totalfreedommod.FreedomService;
@@ -51,12 +61,15 @@ public class EcoManager extends FreedomService implements IEconomy
     private static final Pattern BANK_ID_PATTERN = Pattern.compile("[a-z0-9_]{1,16}");
     private static final int MAXIMUM_BANK_NAME_LENGTH = 64;
     private static final long SHUTDOWN_FLUSH_TIMEOUT_MS = 10L * 1000L;
+    private static final long INTEREST_PASS_TICKS = 60L * 60L * 20L;
 
     private final Map<String, EcoPlayer> ecoPlayers = new HashMap<>(); // key: lowercase username
     private final Map<String, Bank> banks = new ConcurrentHashMap<>(); // key: bank id
+    private final Map<UUID, BankLoan> loans = new ConcurrentHashMap<>(); // key: loan id, only loans that still owe something
     private final PersistenceQueue writes = new PersistenceQueue("economy");
     private final Bank serverBank;
     private final EcoJsonStore jsonStore;
+    private BukkitTask interestTask;
 
     private record EcoLoadResult(Optional<EcoPlayerData> data, boolean storageLoaded) {}
 
@@ -78,6 +91,8 @@ public class EcoManager extends FreedomService implements IEconomy
         {
             jsonStore.loadBanks()
                      .forEach(this::applyBankData);
+            jsonStore.loadLoans()
+                     .forEach(this::applyLoanData);
         }
         catch (IOException ex)
         {
@@ -89,11 +104,17 @@ public class EcoManager extends FreedomService implements IEconomy
 
         plugin.database().whenReady(this::reconcileLoadedPlayers); // this will update the players in case sql finishes after this gets initialized.
         plugin.database().whenReady(this::reconcileBanks);
+        plugin.database().whenReady(this::reconcileLoans);
+
+        interestTask = server.getScheduler().runTaskTimer(plugin, this::accrueLoadedPlayers, INTEREST_PASS_TICKS, INTEREST_PASS_TICKS);
     }
 
     @Override
     public void onStop()
     {
+        if (interestTask != null)
+            interestTask.cancel();
+
         saveAll();
         writes.await(SHUTDOWN_FLUSH_TIMEOUT_MS);
     }
@@ -150,16 +171,21 @@ public class EcoManager extends FreedomService implements IEconomy
 
         final EcoLoadResult loaded = loadData(player.getName());
         final EcoPlayerData data = loaded.data().orElseGet(() ->
-                new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0));
+                new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0, 0, 0, 0));
         final EcoPlayer ecoPlayer = new EcoPlayer(player.getName(),
                 player.getUniqueId(),
                 serverBank,
                 data.walletBalance(),
                 data.checkingBalance(),
                 data.savingsBalance(),
+                data.savingsAccruedAt(),
+                data.interestEarned(),
+                data.shopSpent(),
                 loaded.storageLoaded());
 
         ecoPlayers.put(key, ecoPlayer);
+        accrue(ecoPlayer);
+        collectDue(ecoPlayer);
 
         return ecoPlayer;
     }
@@ -180,12 +206,268 @@ public class EcoManager extends FreedomService implements IEconomy
         return List.copyOf(ecoPlayers.values());
     }
 
+    @Override
+    public Collection<ILoan> loans(final IEcoPlayer borrower)
+    {
+        return loans.values()
+                    .stream()
+                    .filter(loan -> loan.borrowerUuid().equals(borrower.uuid()))
+                    .filter(loan -> !loan.isSettled())
+                    .map(ILoan.class::cast)
+                    .toList();
+    }
+
     /**
-     * Synchronized so the balance reads, checks and writes below can't interleave with another
-     * transfer (balances are plain volatile longs, so {@code +=} is not atomic on its own).
+     * Synchronized so the balance reads, checks and writes of a transfer can't interleave with
+     * another one (balances are plain volatile longs, so {@code +=} is not atomic on its own).
+     * <p>
+     * Interest on any savings account involved is paid up to now first, so a new deposit never
+     * earns for time it was not there and a withdrawal never loses what it had earned.
+     * <p>
+     * Anything due on a loan is collected from a checking account before coins leave it, so a
+     * borrower cannot empty it just ahead of an installment.
      */
     @Override
     public synchronized TransferResult transfer(final IAccount from, final IAccount to, final long amount, final long tax)
+    {
+        if (!isPermitted(from, to))
+            return new TransferResult(from, to, amount, 0, TStatus.NOT_PERMITTED);
+
+        settleLoans(from);
+        settleSavings(from);
+        settleSavings(to);
+
+        return move(from, to, amount, tax);
+    }
+
+    @Override
+    public synchronized void recordShopSpending(final IEcoPlayer player, final long amount)
+    {
+        if (!(player instanceof EcoPlayer ecoPlayer))
+            throw new IllegalArgumentException(String.format("%s is not a player this economy manages.", player.getClass().getName()));
+
+        ecoPlayer.addShopSpent(amount);
+        saveOne(ecoPlayer);
+    }
+
+    /**
+     * Queue a write of the bank's balances and settings.
+     */
+    void saveBank(final Bank bank)
+    {
+        writes.enqueue(Mono.defer(() -> saveBankSnapshot(bank, bank.snapshot())));
+    }
+
+    /**
+     * Pays every online player their savings interest up to now and collects any loan installments
+     * that have come due.
+     */
+    void accrueLoadedPlayers()
+    {
+        synchronized (this)
+        {
+            List.copyOf(ecoPlayers.values())
+                .forEach(player ->
+                {
+                    accrue(player);
+                    collectDue(player);
+                });
+        }
+    }
+
+    /**
+     * Pays {@code principal} out of {@code lender}'s reserve into the borrower's checking account
+     * and records the loan. The interest is {@code interestRate} percent of the principal, rounded
+     * down, and is added to what is owed. A borrower with an unfinished loan cannot take another.
+     * Nothing is recorded unless the payout itself succeeds.
+     */
+    synchronized LoanResult issueLoan(final Bank lender, final IEcoPlayer borrower, final long principal,
+                                      final int interestRate, final Interval interval, final int installments)
+    {
+        if (interestRate < 0 || interestRate > ILoan.MAXIMUM_INTEREST_RATE)
+            throw new IllegalArgumentException(String.format("The interest rate must be between 0 and %d percent.", ILoan.MAXIMUM_INTEREST_RATE));
+
+        if (installments < 1 || installments > ILoan.MAXIMUM_INSTALLMENTS)
+            throw new IllegalArgumentException(String.format("A loan must have between 1 and %d installments.", ILoan.MAXIMUM_INSTALLMENTS));
+
+        if (!loans(borrower).isEmpty())
+            return new LoanResult(TStatus.ACTIVE_LOAN, Optional.empty());
+
+        final long totalOwed;
+        try
+        {
+            totalOwed = Math.addExact(principal, Math.multiplyExact(principal, interestRate) / 100);
+        }
+        catch (ArithmeticException overflow)
+        {
+            return new LoanResult(TStatus.INVALID_AMOUNT, Optional.empty());
+        }
+
+        final TransferResult payout = move(lender.reserve(), borrower.checking(), principal, 0);
+        if (!payout.succeeded())
+            return new LoanResult(payout.status(), Optional.empty());
+
+        final BankLoan loan = new BankLoan(lender, borrower, principal, interestRate, interval, installments, totalOwed);
+        loans.put(loan.id(), loan);
+        saveLoan(loan);
+
+        return new LoanResult(TStatus.SUCCESS, Optional.of(loan));
+    }
+
+    Collection<ILoan> loansOf(final Bank lender)
+    {
+        return loans.values()
+                    .stream()
+                    .filter(loan -> loan.lender() == lender)
+                    .filter(loan -> !loan.isSettled())
+                    .map(ILoan.class::cast)
+                    .toList();
+    }
+
+    /**
+     * Whether coins may move from {@code from} to {@code to}. Everything is open except savings,
+     * which only deals with the same owner's checking account.
+     */
+    private boolean isPermitted(final IAccount from, final IAccount to)
+    {
+        if (from.kind() != AccountKind.SAVINGS && to.kind() != AccountKind.SAVINGS)
+            return true;
+
+        final IAccount savings = from.kind() == AccountKind.SAVINGS ? from : to;
+        final IAccount counterpart = savings == from ? to : from;
+
+        return counterpart.kind() == AccountKind.CHECKING && counterpart.owner().equals(savings.owner());
+    }
+
+    private void settleLoans(final IAccount account)
+    {
+        if (account.kind() != AccountKind.CHECKING)
+            return;
+
+        accountOf(account).player()
+                          .ifPresent(this::collectDue);
+    }
+
+    /**
+     * Takes what has come due on each of {@code player}'s loans out of their checking account, the
+     * oldest loan first. A loan is only ever paid what checking holds, so a short account leaves
+     * the rest due until a later pass, with no penalty added. Nothing is collected before the
+     * player's saved data has loaded, because the balance is not trustworthy until then.
+     */
+    private synchronized void collectDue(final EcoPlayer player)
+    {
+        if (!player.storageLoaded())
+            return;
+
+        final Account checking = (Account) player.checking();
+
+        loans.values()
+             .stream()
+             .filter(loan -> loan.borrowerUuid().equals(player.uuid()))
+             .sorted(Comparator.comparingLong(BankLoan::issuedAt))
+             .forEach(loan -> collectInstallment(player, checking, loan));
+    }
+
+    /**
+     * Collects what checking can cover of what is due on {@code loan}, then charges the late fee
+     * for any installment that is still uncovered. Collecting first means a borrower who has the
+     * money is never fined for it. Fees are due straight away and are taken on the next pass.
+     */
+    private void collectInstallment(final EcoPlayer player, final Account checking, final BankLoan loan)
+    {
+        final long payment = Math.min(loan.amountDue(), checking.balance());
+        final boolean collected = payment > 0 && move(checking, loan.lender().reserve(), payment, 0).succeeded();
+        if (collected)
+            loan.addPaid(payment);
+
+        final long feeAdded = loan.assessOverdueFees();
+        if (!collected && feeAdded == 0)
+            return;
+
+        saveLoan(loan);
+
+        if (loan.isSettled())
+            loans.remove(loan.id());
+
+        player.bukkit()
+              .ifPresent(online -> notifyPayment(online, loan, collected ? payment : 0, feeAdded));
+    }
+
+    private void notifyPayment(final Player online, final BankLoan loan, final long payment, final long feeAdded)
+    {
+        final TagResolver details = TagResolver.resolver(
+                Placeholder.unparsed("bank", loan.lender().name()),
+                Formatter.number("amount", payment),
+                Formatter.number("fee", feeAdded),
+                Formatter.number("remaining", loan.remaining()),
+                Formatter.number("overdue", loan.amountDue()));
+
+        if (payment > 0 && loan.isSettled())
+            plugin.messages().send(online, "<green>Your loan from <bank> is paid off. The last payment was <amount> coins.", details);
+        else if (payment > 0)
+            plugin.messages().send(online, "<yellow>Collected <amount> coins from your checking account for your loan from <bank>. <remaining> coins left to pay.", details);
+
+        if (feeAdded > 0)
+            plugin.messages().send(online, "<red>You missed a payment on your loan from <bank>. A late fee of <fee> coins was added.", details);
+
+        if (loan.isOverdue())
+            plugin.messages().send(online, "<red>Your checking account ran short. <overdue> coins are still overdue, so keep it funded with /bank deposit.", details);
+    }
+
+    private void settleSavings(final IAccount account)
+    {
+        if (account.kind() != AccountKind.SAVINGS)
+            return;
+
+        accountOf(account).player()
+                          .ifPresent(this::accrue);
+    }
+
+    /**
+     * Pays {@code player} the interest their savings earned since they were last paid, out of the
+     * reserve of the bank that holds them. Callers hold this manager's lock.
+     * <p>
+     * Time only counts while there is something earning. With no savings, no rate, or no stamp
+     * yet, the clock just starts now. Interest worth less than a whole coin is left to build up
+     * and the clock is not moved, so small balances still earn once enough time has passed. When
+     * the reserve cannot cover what is owed it pays what it has, and the rest is not owed later.
+     * Nothing is paid before the player's saved data has loaded, because the real stamp is not
+     * known until then.
+     */
+    private void accrue(final EcoPlayer player)
+    {
+        if (!player.storageLoaded())
+            return;
+
+        final long now = Instant.now().getEpochSecond();
+        final Account savings = (Account) player.savings();
+        final Bank holder = (Bank) savings.bank().orElse(serverBank);
+
+        if (player.savingsAccruedAt() == 0 || savings.balance() == 0 || holder.apyBasisPoints() == 0)
+        {
+            player.setSavingsAccruedAt(now);
+            return;
+        }
+
+        final long earned = holder.interestFor(savings.balance(), now - player.savingsAccruedAt());
+        if (earned < 1)
+            return;
+
+        player.setSavingsAccruedAt(now);
+
+        final long payable = Math.min(earned, holder.reserve().balance());
+        if (payable > 0 && move(holder.reserve(), savings, payable, 0).succeeded())
+        {
+            player.addInterestEarned(payable);
+            saveOne(player);
+        }
+    }
+
+    /**
+     * The transfer itself, with no interest settling, so interest payouts can use it without
+     * recursing back through {@link #transfer}. Callers hold this manager's lock.
+     */
+    private TransferResult move(final IAccount from, final IAccount to, final long amount, final long tax)
     {
         if (amount <= 0 || tax < 0 || tax > amount)
             return new TransferResult(from, to, amount, 0, TStatus.INVALID_AMOUNT);
@@ -230,14 +512,6 @@ public class EcoManager extends FreedomService implements IEconomy
               .forEach(this::saveBank);
 
         return new TransferResult(from, to, amount, tax, TStatus.SUCCESS);
-    }
-
-    /**
-     * Queue a write of the bank's balances and settings.
-     */
-    void saveBank(final Bank bank)
-    {
-        writes.enqueue(Mono.defer(() -> saveBankSnapshot(bank, bank.snapshot())));
     }
 
     /**
@@ -358,12 +632,15 @@ public class EcoManager extends FreedomService implements IEconomy
                     return;
 
                 final EcoPlayerData snapshot = loaded.data().orElseGet(() ->
-                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), 0, 0, 0));
+                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), 0, 0, 0, 0, 0, 0));
                 ecoPlayer.reconcileSnapshot(snapshot);
+                accrue(ecoPlayer);
+                collectDue(ecoPlayer);
 
                 if (jsonStore.hasPlayer(ecoPlayer.name()) || ecoPlayer.hasBalanceChanges(
                         new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), snapshot.walletBalance(),
-                                snapshot.checkingBalance(), snapshot.savingsBalance())))
+                                snapshot.checkingBalance(), snapshot.savingsBalance(), snapshot.savingsAccruedAt(),
+                                snapshot.interestEarned(), snapshot.shopSpent())))
                     saveOne(ecoPlayer);
             });
     }
@@ -460,6 +737,103 @@ public class EcoManager extends FreedomService implements IEconomy
         catch (Exception ex)
         {
             FLog.warn("Failed to load bank data from SQL", ex);
+        }
+    }
+
+    private void saveLoan(final BankLoan loan)
+    {
+        writes.enqueue(Mono.defer(() -> saveLoanSnapshot(loan.snapshot())));
+    }
+
+    private Mono<Void> saveLoanSnapshot(final LoanData snapshot)
+    {
+        if (!usingSql())
+            return saveLoanFallback(snapshot);
+
+        return plugin.database().getEconomyRepository()
+                .saveLoanAsync(snapshot)
+                .thenReturn(true)
+                .doOnError(ex -> FLog.error("Could not save loan {} to SQL", snapshot.id(), ex))
+                .onErrorResume(ex -> saveLoanFallback(snapshot).thenReturn(false))
+                .flatMap(savedToSql -> savedToSql && jsonStore.hasLoan(snapshot.id())
+                        ? deleteLoanFallback(snapshot.id())
+                        : Mono.empty());
+    }
+
+    private Mono<Void> saveLoanFallback(final LoanData snapshot)
+    {
+        return Mono.fromCallable(() ->
+                {
+                    jsonStore.saveLoan(snapshot);
+                    return true;
+                })
+                .subscribeOn(Schedulers.boundedElastic())
+                .doOnError(ex -> FLog.error("Could not save loan {} to the JSON fallback", snapshot.id(), ex))
+                .then();
+    }
+
+    private Mono<Void> deleteLoanFallback(final String id)
+    {
+        return Mono.fromCallable(() ->
+                {
+                    jsonStore.deleteLoan(id);
+                    return true;
+                })
+                .subscribeOn(Schedulers.boundedElastic())
+                .doOnError(ex -> FLog.error("Could not remove the synced loan JSON fallback for {}", id, ex))
+                .then();
+    }
+
+    /**
+     * Brings the live loan with this data's id up to date with storage, creating it first if it has
+     * not been loaded yet. Only the amount paid can differ between copies, and payments are never
+     * undone, so the larger figure wins. A loan that ends up fully repaid is saved one last time,
+     * so a stale copy in another store cannot bring it back, and then dropped from memory. A loan
+     * whose bank is not known yet is skipped; storage still has it for the next start.
+     */
+    private void applyLoanData(final LoanData data)
+    {
+        final Bank lender = banks.get(data.bankId());
+        if (lender == null)
+        {
+            FLog.warn("Skipping loan {} because bank {} is not loaded", data.id(), data.bankId());
+            return;
+        }
+
+        final UUID id = UUID.fromString(data.id());
+        final BankLoan loan = loans.computeIfAbsent(id, ignored -> new BankLoan(data, lender));
+        loan.reconcileFrom(data);
+
+        if (!loan.isSettled())
+            return;
+
+        saveLoan(loan);
+        loans.remove(id);
+    }
+
+    /**
+     * Loads every unfinished loan from SQL and the JSON fallback, then saves them all so anything
+     * only the fallback held reaches SQL. Online borrowers are charged what has come due.
+     */
+    private void reconcileLoans()
+    {
+        if (!usingSql())
+            return;
+
+        try
+        {
+            plugin.database().getEconomyRepository().loadActiveLoans()
+                  .forEach(this::applyLoanData);
+            jsonStore.loadLoans()
+                     .forEach(this::applyLoanData);
+            loans.values()
+                 .forEach(this::saveLoan);
+            List.copyOf(ecoPlayers.values())
+                .forEach(this::collectDue);
+        }
+        catch (Exception ex)
+        {
+            FLog.warn("Failed to load loan data from SQL", ex);
         }
     }
 

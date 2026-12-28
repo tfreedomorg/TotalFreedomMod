@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono;
 
 import me.totalfreedom.totalfreedommod.eco.EcoBankData;
 import me.totalfreedom.totalfreedommod.eco.EcoPlayerData;
+import me.totalfreedom.totalfreedommod.eco.LoanData;
 
 /**
  * Repository interface for per-player economy balances, plus every bank.
@@ -51,4 +52,13 @@ public interface EconomyRepository
     void saveBank(EcoBankData data) throws SQLException;
 
     Mono<Void> saveBankAsync(EcoBankData data);
+
+    /**
+     * @return Every loan that has not been fully repaid.
+     */
+    List<LoanData> loadActiveLoans() throws SQLException;
+
+    void saveLoan(LoanData data) throws SQLException;
+
+    Mono<Void> saveLoanAsync(LoanData data);
 }

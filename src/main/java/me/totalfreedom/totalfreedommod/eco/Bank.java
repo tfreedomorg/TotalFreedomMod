@@ -1,6 +1,7 @@
 package me.totalfreedom.totalfreedommod.eco;
 
 import java.time.Instant;
+import java.util.Collection;
 
 import me.totalfreedom.api.economy.AccountKind;
 import me.totalfreedom.api.economy.IAccount;
@@ -8,12 +9,14 @@ import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEcoPlayer;
 import me.totalfreedom.api.economy.ILoan;
 import me.totalfreedom.api.economy.ILoan.Interval;
+import me.totalfreedom.api.economy.LoanResult;
 import me.totalfreedom.api.economy.TStatus;
 import me.totalfreedom.api.economy.TransferResult;
 
 final class Bank implements IBank
 {
     private static final long MINT_WINDOW_SECONDS = 24L * 60L * 60L;
+    private static final double SECONDS_PER_YEAR = 365.25 * 24 * 60 * 60;
 
     private final EcoManager ecoManager;
     private final String id;
@@ -73,9 +76,15 @@ final class Bank implements IBank
     }
 
     @Override
-    public ILoan lend(final IEcoPlayer borrower, final long amount, final int interestRate, final Interval interval)
+    public LoanResult lend(final IEcoPlayer borrower, final long principal, final int interestRate, final Interval interval, final int installments)
     {
-        return new BankLoan(ecoManager, this, borrower, amount, interestRate, interval);
+        return ecoManager.issueLoan(this, borrower, principal, interestRate, interval, installments);
+    }
+
+    @Override
+    public Collection<ILoan> loans()
+    {
+        return ecoManager.loansOf(this);
     }
 
     @Override
@@ -120,6 +129,39 @@ final class Bank implements IBank
         {
             return isMintWindowOpen(Instant.now().getEpochSecond()) ? mintLimit - mintedInWindow : mintLimit;
         }
+    }
+
+    @Override
+    public int apyBasisPoints()
+    {
+        return apyBasisPoints;
+    }
+
+    @Override
+    public void setApyBasisPoints(final int basisPoints)
+    {
+        if (basisPoints < 0 || basisPoints > MAXIMUM_APY_BASIS_POINTS)
+            throw new IllegalArgumentException(String.format("An APY must be between 0 and %d basis points.", MAXIMUM_APY_BASIS_POINTS));
+
+        ecoManager.accrueLoadedPlayers();
+        apyBasisPoints = basisPoints;
+        ecoManager.saveBank(this);
+    }
+
+    /**
+     * The interest {@code balance} earns over {@code elapsedSeconds} at this bank's rate, rounded
+     * down to a whole coin. Compounding is continuous in time, so paying it out in one go or in
+     * many smaller passes comes to the same amount.
+     */
+    long interestFor(final long balance, final long elapsedSeconds)
+    {
+        if (apyBasisPoints <= 0 || balance <= 0 || elapsedSeconds <= 0)
+            return 0;
+
+        final double growth = Math.pow(1.0 + apyBasisPoints / 10_000.0, elapsedSeconds / SECONDS_PER_YEAR);
+        final double earned = balance * (growth - 1.0);
+
+        return earned >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) earned;
     }
 
     EcoBankData snapshot()

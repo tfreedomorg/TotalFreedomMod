@@ -1,5 +1,7 @@
 package me.totalfreedom.api.economy;
 
+import java.util.Collection;
+
 import me.totalfreedom.api.economy.ILoan.Interval;
 
 /**
@@ -12,6 +14,11 @@ import me.totalfreedom.api.economy.ILoan.Interval;
  */
 public interface IBank extends IAccountOwner
 {
+    /**
+     * The highest rate {@link #setApyBasisPoints(int)} accepts, which is 1000%.
+     */
+    int MAXIMUM_APY_BASIS_POINTS = 100_000;
+
     /**
      * @return A short, unique, lowercase identifier for this bank.
      */
@@ -43,5 +50,33 @@ public interface IBank extends IAccountOwner
      */
     long mintRemaining();
 
-    ILoan lend(final IEcoPlayer borrower, final long amount, final int interestRate, final Interval interval);
+    /**
+     * @return The yearly rate savers held at this bank earn, in hundredths of a percent, so 500 is 5%.
+     * Interest compounds continuously from the time elapsed, is paid out of this bank's
+     * {@link #reserve()}, and is skipped for whatever the reserve cannot cover.
+     */
+    int apyBasisPoints();
+
+    /**
+     * @param basisPoints the new rate, from 0 (no interest) to {@link #MAXIMUM_APY_BASIS_POINTS}
+     * @throws IllegalArgumentException if the rate is outside that range
+     */
+    void setApyBasisPoints(int basisPoints);
+
+    /**
+     * Pays {@code principal} coins from this bank's reserve into {@code borrower}'s checking account
+     * and records the loan. The total owed is the principal plus {@code interestRate} percent of it,
+     * split into {@code installments} equal parts, one falling due every {@code interval}.
+     * <p>
+     * Nothing is paid out, and the status is {@link TStatus#ACTIVE_LOAN}, if the borrower still owes on a loan.
+     *
+     * @throws IllegalArgumentException if the rate is not within 0 and {@link ILoan#MAXIMUM_INTEREST_RATE},
+     * or the installments are not within 1 and {@link ILoan#MAXIMUM_INSTALLMENTS}
+     */
+    LoanResult lend(final IEcoPlayer borrower, final long principal, final int interestRate, final Interval interval, final int installments);
+
+    /**
+     * @return Every loan this bank has paid out that is not fully repaid.
+     */
+    Collection<ILoan> loans();
 }

@@ -192,6 +192,7 @@ public class SQLiteAdapter extends DatabaseAdapter
         migrateLegacyStaffTables();
         createEconomyPlayersTable();
         createEconomyBankTable();
+        createEconomyLoansTable();
         createPunishmentHistoryTable();
         createPunishmentHistoryIpsTable();
 
@@ -503,6 +504,35 @@ public class SQLiteAdapter extends DatabaseAdapter
                 wallet_balance INTEGER NOT NULL DEFAULT 0,
                 checking_balance INTEGER NOT NULL DEFAULT 0,
                 savings_balance INTEGER NOT NULL DEFAULT 0,
+                savings_accrued_at INTEGER NOT NULL DEFAULT 0,
+                interest_earned INTEGER NOT NULL DEFAULT 0,
+                shop_spent INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """;
+        statementHandler.executeUpdate(sql);
+        addColumnIfMissing("economy_players", "savings_accrued_at", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "interest_earned", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "shop_spent", "INTEGER NOT NULL DEFAULT 0");
+    }
+
+    private void createEconomyLoansTable() throws SQLException
+    {
+        String sql = """
+            CREATE TABLE IF NOT EXISTS economy_loans (
+                id TEXT PRIMARY KEY,
+                bank_id TEXT NOT NULL,
+                borrower_uuid TEXT NOT NULL,
+                borrower_name TEXT NOT NULL,
+                principal INTEGER NOT NULL,
+                interest_rate INTEGER NOT NULL,
+                pay_interval TEXT NOT NULL,
+                installments INTEGER NOT NULL,
+                issued_at INTEGER NOT NULL,
+                total_owed INTEGER NOT NULL,
+                paid INTEGER NOT NULL DEFAULT 0,
+                fees INTEGER NOT NULL DEFAULT 0,
+                penalized_installments INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;

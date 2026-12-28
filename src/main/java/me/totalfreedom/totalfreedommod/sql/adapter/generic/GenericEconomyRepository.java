@@ -14,6 +14,7 @@ import reactor.core.publisher.Mono;
 
 import me.totalfreedom.totalfreedommod.eco.EcoBankData;
 import me.totalfreedom.totalfreedommod.eco.EcoPlayerData;
+import me.totalfreedom.totalfreedommod.eco.LoanData;
 import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 import me.totalfreedom.totalfreedommod.sql.adapter.DatabaseAdapter;
 import me.totalfreedom.totalfreedommod.sql.adapter.EconomyRepository;
@@ -32,10 +33,16 @@ public class GenericEconomyRepository implements EconomyRepository
     private final String colWalletBalance;
     private final String colCheckingBalance;
     private final String colSavingsBalance;
+    private final String colSavingsAccruedAt;
+    private final String colInterestEarned;
+    private final String colShopSpent;
     private final String colUpdatedAt;
     private final String selectColumns;
 
     private final String tblBank;
+    private final String tblLoans;
+    private final String loanSelectColumns;
+    private final String loanUpsertSql;
     private final String bankSelectColumns;
     private final String bankUpsertSql;
 
@@ -50,9 +57,13 @@ public class GenericEconomyRepository implements EconomyRepository
         this.colWalletBalance = adapter.quoteIdentifier("wallet_balance");
         this.colCheckingBalance = adapter.quoteIdentifier("checking_balance");
         this.colSavingsBalance = adapter.quoteIdentifier("savings_balance");
+        this.colSavingsAccruedAt = adapter.quoteIdentifier("savings_accrued_at");
+        this.colInterestEarned = adapter.quoteIdentifier("interest_earned");
+        this.colShopSpent = adapter.quoteIdentifier("shop_spent");
         this.colUpdatedAt = adapter.quoteIdentifier("updated_at");
-        this.selectColumns = String.format("%s, %s, %s, %s, %s",
-                colUsername, colUuid, colWalletBalance, colCheckingBalance, colSavingsBalance);
+        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s",
+                colUsername, colUuid, colWalletBalance, colCheckingBalance, colSavingsBalance, colSavingsAccruedAt,
+                colInterestEarned, colShopSpent);
 
         this.tblBank = adapter.quoteIdentifier("economy_bank");
         final String colBankId = adapter.quoteIdentifier("id");
@@ -71,12 +82,35 @@ public class GenericEconomyRepository implements EconomyRepository
                 colBankMinted, colBankUpdatedAt, adapter.currentTimestamp(),
                 adapter.upsertClause(colBankId, colBankName, colBankReserve, colBankSavings, colBankApy,
                         colBankMintStart, colBankMinted, colBankUpdatedAt));
+
+        this.tblLoans = adapter.quoteIdentifier("economy_loans");
+        final String colLoanId = adapter.quoteIdentifier("id");
+        final String colLoanBank = adapter.quoteIdentifier("bank_id");
+        final String colLoanBorrowerUuid = adapter.quoteIdentifier("borrower_uuid");
+        final String colLoanBorrowerName = adapter.quoteIdentifier("borrower_name");
+        final String colLoanPrincipal = adapter.quoteIdentifier("principal");
+        final String colLoanRate = adapter.quoteIdentifier("interest_rate");
+        final String colLoanInterval = adapter.quoteIdentifier("pay_interval");
+        final String colLoanInstallments = adapter.quoteIdentifier("installments");
+        final String colLoanIssuedAt = adapter.quoteIdentifier("issued_at");
+        final String colLoanTotalOwed = adapter.quoteIdentifier("total_owed");
+        final String colLoanPaid = adapter.quoteIdentifier("paid");
+        final String colLoanFees = adapter.quoteIdentifier("fees");
+        final String colLoanPenalized = adapter.quoteIdentifier("penalized_installments");
+        final String colLoanUpdatedAt = adapter.quoteIdentifier("updated_at");
+
+        this.loanSelectColumns = String.join(", ", colLoanId, colLoanBank, colLoanBorrowerUuid, colLoanBorrowerName,
+                colLoanPrincipal, colLoanRate, colLoanInterval, colLoanInstallments, colLoanIssuedAt,
+                colLoanTotalOwed, colLoanPaid, colLoanFees, colLoanPenalized);
+        this.loanUpsertSql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, %s) %s",
+                tblLoans, loanSelectColumns, colLoanUpdatedAt, adapter.currentTimestamp(),
+                adapter.upsertClause(colLoanId, colLoanPaid, colLoanFees, colLoanPenalized, colLoanUpdatedAt));
     }
 
     @Override
     public void insert(final EcoPlayerData data) throws SQLException
     {
-        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, %s)",
+        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, %s)",
                 tblEconomy, selectColumns, colUpdatedAt, adapter.currentTimestamp());
 
         statementHandler.executeUpdate(sql,
@@ -84,7 +118,10 @@ public class GenericEconomyRepository implements EconomyRepository
                 data.uuid().toString(),
                 data.walletBalance(),
                 data.checkingBalance(),
-                data.savingsBalance());
+                data.savingsBalance(),
+                data.savingsAccruedAt(),
+                data.interestEarned(),
+                data.shopSpent());
     }
 
     @Override
@@ -133,14 +170,18 @@ public class GenericEconomyRepository implements EconomyRepository
     @Override
     public boolean update(final EcoPlayerData data) throws SQLException
     {
-        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = %s WHERE %s",
-                tblEconomy, colWalletBalance, colCheckingBalance, colSavingsBalance,
+        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = %s WHERE %s",
+                tblEconomy, colWalletBalance, colCheckingBalance, colSavingsBalance, colSavingsAccruedAt,
+                colInterestEarned, colShopSpent,
                 colUpdatedAt, adapter.currentTimestamp(), adapter.caseInsensitiveEquals(colUsername, "?"));
 
         return statementHandler.executeUpdate(sql,
                 data.walletBalance(),
                 data.checkingBalance(),
                 data.savingsBalance(),
+                data.savingsAccruedAt(),
+                data.interestEarned(),
+                data.shopSpent(),
                 data.username()) > 0;
     }
 
@@ -254,6 +295,61 @@ public class GenericEconomyRepository implements EconomyRepository
         return statementHandler.runMono(() -> saveBank(data));
     }
 
+    @Override
+    public List<LoanData> loadActiveLoans() throws SQLException
+    {
+        final List<LoanData> loans = new ArrayList<>();
+
+        final String sql = String.format("SELECT %s FROM %s WHERE %s < %s + %s", loanSelectColumns, tblLoans,
+                adapter.quoteIdentifier("paid"), adapter.quoteIdentifier("total_owed"), adapter.quoteIdentifier("fees"));
+        try (ResultSet rs = statementHandler.executeQuery(sql))
+        {
+            while (rs.next())
+            {
+                loans.add(new LoanData(rs.getString("id"),
+                        rs.getString("bank_id"),
+                        rs.getString("borrower_uuid"),
+                        rs.getString("borrower_name"),
+                        rs.getLong("principal"),
+                        rs.getInt("interest_rate"),
+                        rs.getString("pay_interval"),
+                        rs.getInt("installments"),
+                        rs.getLong("issued_at"),
+                        rs.getLong("total_owed"),
+                        rs.getLong("paid"),
+                        rs.getLong("fees"),
+                        rs.getInt("penalized_installments")));
+            }
+        }
+
+        return loans;
+    }
+
+    @Override
+    public void saveLoan(final LoanData data) throws SQLException
+    {
+        statementHandler.executeUpdate(loanUpsertSql,
+                data.id(),
+                data.bankId(),
+                data.borrowerUuid(),
+                data.borrowerName(),
+                data.principal(),
+                data.interestRate(),
+                data.interval(),
+                data.installments(),
+                data.issuedAt(),
+                data.totalOwed(),
+                data.paid(),
+                data.fees(),
+                data.penalizedInstallments());
+    }
+
+    @Override
+    public Mono<Void> saveLoanAsync(final LoanData data)
+    {
+        return statementHandler.runMono(() -> saveLoan(data));
+    }
+
     private EcoPlayerData loadFromRow(final ResultSet rs) throws SQLException
     {
         return new EcoPlayerData(
@@ -261,6 +357,9 @@ public class GenericEconomyRepository implements EconomyRepository
                 UUID.fromString(rs.getString("uuid")),
                 rs.getLong("wallet_balance"),
                 rs.getLong("checking_balance"),
-                rs.getLong("savings_balance"));
+                rs.getLong("savings_balance"),
+                rs.getLong("savings_accrued_at"),
+                rs.getLong("interest_earned"),
+                rs.getLong("shop_spent"));
     }
 }

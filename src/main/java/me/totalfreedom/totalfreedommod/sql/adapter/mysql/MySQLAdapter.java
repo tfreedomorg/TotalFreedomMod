@@ -168,6 +168,7 @@ public class MySQLAdapter extends DatabaseAdapter
         migrateLegacyStaffTables();
         createEconomyPlayersTable();
         createEconomyBankTable();
+        createEconomyLoansTable();
         createPunishmentHistoryTable();
         createPunishmentHistoryIpsTable();
 
@@ -475,6 +476,9 @@ public class MySQLAdapter extends DatabaseAdapter
                 `wallet_balance` BIGINT NOT NULL DEFAULT 0,
                 `checking_balance` BIGINT NOT NULL DEFAULT 0,
                 `savings_balance` BIGINT NOT NULL DEFAULT 0,
+                `savings_accrued_at` BIGINT NOT NULL DEFAULT 0,
+                `interest_earned` BIGINT NOT NULL DEFAULT 0,
+                `shop_spent` BIGINT NOT NULL DEFAULT 0,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
@@ -483,6 +487,32 @@ public class MySQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `wallet_balance` BIGINT NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `checking_balance` BIGINT NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `savings_balance` BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "savings_accrued_at", "BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "interest_earned", "BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "shop_spent", "BIGINT NOT NULL DEFAULT 0");
+    }
+
+    private void createEconomyLoansTable() throws SQLException
+    {
+        String sql = """
+            CREATE TABLE IF NOT EXISTS `economy_loans` (
+                `id` VARCHAR(36) PRIMARY KEY,
+                `bank_id` VARCHAR(16) NOT NULL,
+                `borrower_uuid` VARCHAR(36) NOT NULL,
+                `borrower_name` VARCHAR(16) NOT NULL,
+                `principal` BIGINT NOT NULL,
+                `interest_rate` INT NOT NULL,
+                `pay_interval` VARCHAR(16) NOT NULL,
+                `installments` INT NOT NULL,
+                `issued_at` BIGINT NOT NULL,
+                `total_owed` BIGINT NOT NULL,
+                `paid` BIGINT NOT NULL DEFAULT 0,
+                `fees` BIGINT NOT NULL DEFAULT 0,
+                `penalized_installments` INT NOT NULL DEFAULT 0,
+                `updated_at` DATETIME NOT NULL DEFAULT NOW()
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            """;
+        statementHandler.executeUpdate(sql);
     }
 
     private void createEconomyBankTable() throws SQLException
