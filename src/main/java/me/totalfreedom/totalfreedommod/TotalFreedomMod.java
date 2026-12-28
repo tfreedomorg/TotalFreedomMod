@@ -49,7 +49,7 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
 
     public static final String CONFIG_FILENAME = "config.yml";
 
-    private final Messenger messenger = new Messenger();
+    private final Messenger messenger = new Messenger(this);
 
     private FreedomAggregate aggregate;
 

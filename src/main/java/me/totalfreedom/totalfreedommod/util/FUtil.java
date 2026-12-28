@@ -133,9 +133,18 @@ public class FUtil
 
     public static void adminAction(Component name, Component action)
     {
-        FUtil.bcastMsg(name.color(action.color())
-                .append(separator.color(action.color()))
-                .append(action));
+        FUtil.bcastMsg(adminActionMessage(name, action));
+    }
+
+    /**
+     * An admin action as it is broadcast: {@code name}, a separator, then {@code action}, all
+     * in the action's color.
+     */
+    public static Component adminActionMessage(Component name, Component action)
+    {
+        return name.color(action.color())
+                   .append(separator.color(action.color()))
+                   .append(action);
     }
 
     public static String formatLocation(Location location)

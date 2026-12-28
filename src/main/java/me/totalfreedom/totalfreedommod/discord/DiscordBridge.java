@@ -408,12 +408,12 @@ public class DiscordBridge extends FreedomService
 
     public void sendBroadcastMessage(String senderName, String message, ConfigEntry configEntry)
     {
-        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{sender}", senderName).replace("{message}", message)));
+        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{sender}", publicSenderName(senderName)).replace("{message}", message)));
     }
 
     public void sendActionMessage(String senderName, String playerName, String reason, ConfigEntry configEntry)
     {
-        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
+        getConfiguredMessage(configEntry).ifPresent(template -> sendToPublicRelay(template.replace("{sender}", publicSenderName(senderName))
                                                                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                                                                           .replace("{reason}", configured(reason).orElse("No reason provided."))));
     }
@@ -432,7 +432,7 @@ public class DiscordBridge extends FreedomService
                                          final String reason, final String duration)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_BAN_MESSAGE).ifPresent(template ->
-                sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
+                sendToPublicRelay(template.replace("{sender}", publicSenderName(senderName))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
                                           .replace("{time}", duration)));
@@ -441,7 +441,7 @@ public class DiscordBridge extends FreedomService
     public void sendTBanMessage(String senderName, String playerName, String reason, Date expiry, boolean deferred)
     {
         getConfiguredMessage(ConfigEntry.DISCORD_PLAYER_TBAN_MESSAGE).ifPresent(template -> 
-                sendToPublicRelay(template.replace("{sender}", Optional.ofNullable(senderName).orElse("CONSOLE"))
+                sendToPublicRelay(template.replace("{sender}", publicSenderName(senderName))
                                           .replace("{player}", Optional.ofNullable(playerName).orElse("null"))
                                           .replace("{reason}", configured(reason).orElse("No reason provided"))
                                           .replace("{time}", deferred
@@ -743,6 +743,20 @@ public class DiscordBridge extends FreedomService
     private Optional<String> getConfiguredMessage(ConfigEntry configEntry)
     {
         return configured(configEntry.getString());
+    }
+
+    /**
+     * The name the public channel shows for whoever did something: "CONSOLE" when there's no
+     * sender, and "An admin" for a vanished admin, whose name would show they're online.
+     */
+    private String publicSenderName(final String senderName)
+    {
+        return Optional.ofNullable(senderName)
+                       .map(name -> Optional.ofNullable(Bukkit.getPlayerExact(name))
+                                            .filter(plugin.vanish()::isVanished)
+                                            .map(vanished -> "An admin")
+                                            .orElse(name))
+                       .orElse("CONSOLE");
     }
 
     /**
