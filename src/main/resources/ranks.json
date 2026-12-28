@@ -177,7 +177,6 @@
       "tfm.manage.*",
       "tfm.admin.ban.perm",
       "tfm.admin.banlist.purge",
-      "tfm.loom.others",
       "tfm.ssh.totp",
       "tfm.vanish.bypass",
       "tfm.fun.*"
