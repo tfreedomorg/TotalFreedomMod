@@ -7,59 +7,40 @@ import me.totalfreedom.api.economy.TStatus;
 
 public class BankLoan implements ILoan
 {
-    private final IBank bank;
-    private final IEcoPlayer recipient;
-    private final int amount;
+    private final IBank lender;
+    private final IEcoPlayer borrower;
+    private final long principal;
     private final int interestRate;
     private final Interval paymentInterval;
     private final TStatus status;
 
-    public BankLoan(final IBank bank, final IEcoPlayer recipient, final int amount, final int interestRate, final Interval paymentInterval)
+    BankLoan(final EcoManager manager, final IBank lender, final IEcoPlayer borrower, final long principal,
+             final int interestRate, final Interval paymentInterval)
     {
-        this.bank = bank;
-        this.recipient = recipient;
-        this.amount = amount;
+        this.lender = lender;
+        this.borrower = borrower;
+        this.principal = principal;
         this.interestRate = interestRate;
         this.paymentInterval = paymentInterval;
-
-        if (amount <= 0)
-        {
-            this.status = TStatus.INVALID_AMOUNT;
-            return;
-        }
-
-        if (bank.bankNative().checkingBalance() < amount)
-        {
-            this.status = TStatus.INSUFFICIENT_FUNDS;
-            return;
-        }
-
-        bank.bankNative().wire(recipient, amount, 0);
-        this.status = TStatus.SUCCESS;
+        this.status = manager.transfer(lender.reserve(), borrower.checking(), principal, 0).status();
     }
 
     @Override
-    public IBank sender()
+    public IBank lender()
     {
-        return this.bank;
+        return this.lender;
     }
 
     @Override
-    public IEcoPlayer recipient()
+    public IEcoPlayer borrower()
     {
-        return this.recipient;
+        return this.borrower;
     }
 
     @Override
-    public int amount()
+    public long principal()
     {
-        return this.amount;
-    }
-
-    @Override
-    public TStatus status()
-    {
-        return this.status;
+        return this.principal;
     }
 
     @Override
@@ -72,5 +53,11 @@ public class BankLoan implements ILoan
     public Interval payInterval()
     {
         return this.paymentInterval;
+    }
+
+    @Override
+    public TStatus status()
+    {
+        return this.status;
     }
 }

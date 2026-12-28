@@ -470,13 +470,17 @@ public class PostgreSQLAdapter extends DatabaseAdapter
             CREATE TABLE IF NOT EXISTS "economy_players" (
                 "username" VARCHAR(16) PRIMARY KEY,
                 "uuid" VARCHAR(36) NOT NULL,
-                "wallet_balance" INTEGER NOT NULL DEFAULT 0,
-                "checking_balance" INTEGER NOT NULL DEFAULT 0,
-                "savings_balance" INTEGER NOT NULL DEFAULT 0,
+                "wallet_balance" BIGINT NOT NULL DEFAULT 0,
+                "checking_balance" BIGINT NOT NULL DEFAULT 0,
+                "savings_balance" BIGINT NOT NULL DEFAULT 0,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
+        // Balances used to be 32-bit. Re-typing a column that is already BIGINT changes nothing.
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"wallet_balance\" TYPE BIGINT");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"checking_balance\" TYPE BIGINT");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ALTER COLUMN \"savings_balance\" TYPE BIGINT");
     }
 
     private void createEconomyBankTable() throws SQLException
@@ -484,12 +488,22 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         String sql = """
             CREATE TABLE IF NOT EXISTS "economy_bank" (
                 "id" VARCHAR(16) PRIMARY KEY,
-                "checking_balance" INTEGER NOT NULL DEFAULT 0,
-                "savings_balance" INTEGER NOT NULL DEFAULT 0,
+                "name" VARCHAR(64) NOT NULL DEFAULT '',
+                "checking_balance" BIGINT NOT NULL DEFAULT 0,
+                "savings_balance" BIGINT NOT NULL DEFAULT 0,
+                "apy_bps" INTEGER NOT NULL DEFAULT 0,
+                "mint_window_start" BIGINT NOT NULL DEFAULT 0,
+                "minted_in_window" BIGINT NOT NULL DEFAULT 0,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ALTER COLUMN \"checking_balance\" TYPE BIGINT");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ALTER COLUMN \"savings_balance\" TYPE BIGINT");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"name\" VARCHAR(64) NOT NULL DEFAULT ''");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"apy_bps\" INTEGER NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"mint_window_start\" BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"minted_in_window\" BIGINT NOT NULL DEFAULT 0");
     }
 
     private void createPunishmentHistoryTable() throws SQLException

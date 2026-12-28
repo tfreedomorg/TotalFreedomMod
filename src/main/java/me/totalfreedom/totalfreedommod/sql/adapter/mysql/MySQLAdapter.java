@@ -472,13 +472,17 @@ public class MySQLAdapter extends DatabaseAdapter
             CREATE TABLE IF NOT EXISTS `economy_players` (
                 `username` VARCHAR(16) PRIMARY KEY,
                 `uuid` VARCHAR(36) NOT NULL,
-                `wallet_balance` INT NOT NULL DEFAULT 0,
-                `checking_balance` INT NOT NULL DEFAULT 0,
-                `savings_balance` INT NOT NULL DEFAULT 0,
+                `wallet_balance` BIGINT NOT NULL DEFAULT 0,
+                `checking_balance` BIGINT NOT NULL DEFAULT 0,
+                `savings_balance` BIGINT NOT NULL DEFAULT 0,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
         statementHandler.executeUpdate(sql);
+        // Balances used to be 32-bit. Re-stating a column that is already BIGINT changes nothing.
+        statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `wallet_balance` BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `checking_balance` BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE `economy_players` MODIFY COLUMN `savings_balance` BIGINT NOT NULL DEFAULT 0");
     }
 
     private void createEconomyBankTable() throws SQLException
@@ -486,12 +490,22 @@ public class MySQLAdapter extends DatabaseAdapter
         String sql = """
             CREATE TABLE IF NOT EXISTS `economy_bank` (
                 `id` VARCHAR(16) PRIMARY KEY,
-                `checking_balance` INT NOT NULL DEFAULT 0,
-                `savings_balance` INT NOT NULL DEFAULT 0,
+                `name` VARCHAR(64) NOT NULL DEFAULT '',
+                `checking_balance` BIGINT NOT NULL DEFAULT 0,
+                `savings_balance` BIGINT NOT NULL DEFAULT 0,
+                `apy_bps` INT NOT NULL DEFAULT 0,
+                `mint_window_start` BIGINT NOT NULL DEFAULT 0,
+                `minted_in_window` BIGINT NOT NULL DEFAULT 0,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
         statementHandler.executeUpdate(sql);
+        statementHandler.executeUpdate("ALTER TABLE `economy_bank` MODIFY COLUMN `checking_balance` BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE `economy_bank` MODIFY COLUMN `savings_balance` BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "name", "VARCHAR(64) NOT NULL DEFAULT ''");
+        addColumnIfMissing("economy_bank", "apy_bps", "INT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "mint_window_start", "BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "minted_in_window", "BIGINT NOT NULL DEFAULT 0");
     }
 
     /**

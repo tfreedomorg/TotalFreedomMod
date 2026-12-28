@@ -8,7 +8,7 @@ import me.totalfreedom.api.banning.IBanManager;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.cmd.ICommandLoader;
 import me.totalfreedom.api.economy.IBank;
-import me.totalfreedom.api.economy.IEcoManager;
+import me.totalfreedom.api.economy.IEconomy;
 import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.api.player.IPlayerList;
@@ -53,7 +53,7 @@ public interface FreedomAPI extends Plugin
     /**
      * @return The service owning every online player's {@link me.totalfreedom.api.economy.IEcoPlayer}.
      */
-    IEcoManager economy();
+    IEconomy economy();
 
     BuildInfo buildInfo();
 

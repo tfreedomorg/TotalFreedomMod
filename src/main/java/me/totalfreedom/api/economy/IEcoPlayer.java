@@ -5,38 +5,20 @@ import java.util.UUID;
 
 import org.bukkit.entity.Player;
 
-public interface IEcoPlayer extends Transactional<IEcoPlayer>
+public interface IEcoPlayer extends IAccountOwner
 {
-    /** The player's Minecraft username */
-    String name();
-
     /** The player's Minecraft UUID */
     UUID uuid();
 
-    /** The player's {@link IWallet}. */
-    IWallet getWallet();
+    /** The coins the player carries. */
+    IAccount wallet();
 
-    /** The player's {@link IBankAccount}. */
-    IBankAccount<IEcoPlayer> getBankAccount();
+    /** The player's everyday balance at the server bank. */
+    IAccount checking();
+
+    /** The player's interest-earning balance at the server bank. */
+    IAccount savings();
 
     /** An {@link Optional} containing the Bukkit {@link Player} object, if they're online */
     Optional<Player> bukkit();
-
-    /** Quick wallet lookup */
-    default int getWalletBalance()
-    {
-        return getWallet().balance();
-    }
-
-    /** Quick checking lookup */
-    default int getCheckingBalance()
-    {
-        return getBankAccount().checkingBalance();
-    }
-
-    /** Quick savings lookup */
-    default int getSavingsBalance()
-    {
-        return getBankAccount().savingsBalance();
-    }
 }

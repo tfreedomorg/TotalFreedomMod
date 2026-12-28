@@ -11,7 +11,7 @@ import me.totalfreedom.totalfreedommod.eco.EcoBankData;
 import me.totalfreedom.totalfreedommod.eco.EcoPlayerData;
 
 /**
- * Repository interface for per-player economy balances, plus the bank's own native account.
+ * Repository interface for per-player economy balances, plus every bank.
  *
  * A player's own {@code username} is its primary key, so no generated-key handling is needed.
  */
@@ -44,13 +44,11 @@ public interface EconomyRepository
     Mono<Void> deleteAll();
 
     /**
-     * @return The bank's own native account balances, or empty if it has never been saved.
+     * @return Every saved bank, the server bank included.
      */
-    Optional<EcoBankData> loadBank() throws SQLException;
+    List<EcoBankData> loadAllBanks() throws SQLException;
 
     void saveBank(EcoBankData data) throws SQLException;
-
-    Mono<Optional<EcoBankData>> loadBankAsync();
 
     Mono<Void> saveBankAsync(EcoBankData data);
 }

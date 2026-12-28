@@ -380,14 +380,14 @@ public class ShopManager extends FreedomService
     {
         requireLoaded();
 
-        final IEcoPlayer ecoPlayer = plugin.economy().getEcoPlayer(player);
+        final IEcoPlayer ecoPlayer = plugin.economy().player(player);
         if (purchaseStore.hasPurchased(player.getName(), purchaseId))
             return PurchaseResult.ALREADY_OWNED;
 
-        if (ecoPlayer.getWallet().balance() < price)
+        if (ecoPlayer.wallet().balance() < price)
             return PurchaseResult.INSUFFICIENT_FUNDS;
 
-        final var transaction = ecoPlayer.withdraw(plugin.bank(), price, 0);
+        final var transaction = plugin.economy().transfer(ecoPlayer.wallet(), plugin.bank().reserve(), price, 0);
         if (transaction.status() != TStatus.SUCCESS)
             return PurchaseResult.INSUFFICIENT_FUNDS;
 
@@ -405,7 +405,6 @@ public class ShopManager extends FreedomService
             throw ex;
         }
 
-        plugin.economy().save();
         return PurchaseResult.PURCHASED;
     }
 
@@ -1301,7 +1300,7 @@ public class ShopManager extends FreedomService
 
     private void refund(IEcoPlayer ecoPlayer, int amount, String playerName, IOException cause)
     {
-        if (ecoPlayer.getWallet().deposit(ecoPlayer, amount, 0).status() == TStatus.SUCCESS)
+        if (plugin.economy().transfer(plugin.bank().reserve(), ecoPlayer.wallet(), amount, 0).status() == TStatus.SUCCESS)
             return;
 
         if (cause == null)

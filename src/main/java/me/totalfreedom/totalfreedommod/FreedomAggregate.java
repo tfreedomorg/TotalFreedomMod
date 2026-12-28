@@ -8,7 +8,7 @@ import me.totalfreedom.api.IAutoEject;
 import me.totalfreedom.api.IGameRuleHandler;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.economy.IBank;
-import me.totalfreedom.api.economy.IEcoManager;
+import me.totalfreedom.api.economy.IEconomy;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
@@ -253,10 +253,10 @@ public class FreedomAggregate
 
     public IBank bank()
     {
-        return economy().bank();
+        return economy().serverBank();
     }
 
-    public IEcoManager economy()
+    public IEconomy economy()
     {
         return services.require(EcoManager.class);
     }

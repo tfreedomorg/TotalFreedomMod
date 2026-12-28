@@ -1,24 +1,21 @@
 package me.totalfreedom.api.economy;
 
-import java.util.Optional;
-
-public interface ILoan extends ITransaction<IBank, IEcoPlayer> 
+public interface ILoan
 {
+    IBank lender();
+
+    IEcoPlayer borrower();
+
+    long principal();
+
     int interestRate();
 
     Interval payInterval();
 
-    @Override
-    default Optional<IBank> taxRecipient()
-    {
-        return Optional.empty();
-    }
-
-    @Override
-    default int taxAmount()
-    {
-        return 0;
-    }
+    /**
+     * @return {@link TStatus#SUCCESS} if the loan was paid out, otherwise why it was not.
+     */
+    TStatus status();
 
     public static enum Interval
     {

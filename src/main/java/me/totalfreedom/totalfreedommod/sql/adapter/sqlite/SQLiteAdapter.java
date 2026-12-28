@@ -514,12 +514,21 @@ public class SQLiteAdapter extends DatabaseAdapter
         String sql = """
             CREATE TABLE IF NOT EXISTS economy_bank (
                 id TEXT PRIMARY KEY,
+                name TEXT NOT NULL DEFAULT '',
                 checking_balance INTEGER NOT NULL DEFAULT 0,
                 savings_balance INTEGER NOT NULL DEFAULT 0,
+                apy_bps INTEGER NOT NULL DEFAULT 0,
+                mint_window_start INTEGER NOT NULL DEFAULT 0,
+                minted_in_window INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
+        // SQLite's INTEGER is already 64-bit, so only the columns added with multiple banks need adding.
+        addColumnIfMissing("economy_bank", "name", "TEXT NOT NULL DEFAULT ''");
+        addColumnIfMissing("economy_bank", "apy_bps", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "mint_window_start", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "minted_in_window", "INTEGER NOT NULL DEFAULT 0");
     }
 
     /**

@@ -9,6 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,29 +23,40 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.api.economy.IAccount;
 import me.totalfreedom.api.economy.IBank;
-import me.totalfreedom.api.economy.IEcoManager;
 import me.totalfreedom.api.economy.IEcoPlayer;
+import me.totalfreedom.api.economy.IEconomy;
+import me.totalfreedom.api.economy.TStatus;
+import me.totalfreedom.api.economy.TransferResult;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.sql.PersistenceQueue;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
 /**
- * Owns the {@link Bank} and every online player's {@link EcoPlayer}, backed by SQL when the
+ * Owns every {@link Bank} and every online player's {@link EcoPlayer}, backed by SQL when the
  * database is available, with JSON snapshots retained only when SQL is unavailable or a write
  * fails.
  */
-public class EcoManager extends FreedomService implements IEcoManager
+public class EcoManager extends FreedomService implements IEconomy
 {
+    /**
+     * The id of the server bank. It is also the key its row has always been saved under, so
+     * existing databases keep their bank.
+     */
+    static final String SERVER_BANK_ID = "bank";
 
+    private static final String SERVER_BANK_NAME = "Server Bank";
+    private static final long SERVER_BANK_MINT_LIMIT = 5000L;
+    private static final Pattern BANK_ID_PATTERN = Pattern.compile("[a-z0-9_]{1,16}");
+    private static final int MAXIMUM_BANK_NAME_LENGTH = 64;
     private static final long SHUTDOWN_FLUSH_TIMEOUT_MS = 10L * 1000L;
 
     private final Map<String, EcoPlayer> ecoPlayers = new HashMap<>(); // key: lowercase username
+    private final Map<String, Bank> banks = new ConcurrentHashMap<>(); // key: bank id
     private final PersistenceQueue writes = new PersistenceQueue("economy");
-    private final Bank bank;
+    private final Bank serverBank;
     private final EcoJsonStore jsonStore;
-    private volatile EcoBankData persistedBank = new EcoBankData(0, 0);
-    private volatile boolean bankLoaded;
 
     private record EcoLoadResult(Optional<EcoPlayerData> data, boolean storageLoaded) {}
 
@@ -50,7 +64,8 @@ public class EcoManager extends FreedomService implements IEcoManager
     {
         super(plugin);
 
-        this.bank = new Bank(this);
+        this.serverBank = new Bank(this, SERVER_BANK_ID, SERVER_BANK_NAME, SERVER_BANK_MINT_LIMIT, false);
+        this.banks.put(SERVER_BANK_ID, serverBank);
         this.jsonStore = new EcoJsonStore(new File(plugin.getDataFolder(), "economy").toPath());
     }
 
@@ -61,11 +76,8 @@ public class EcoManager extends FreedomService implements IEcoManager
 
         try
         {
-            jsonStore.loadBank().ifPresent(data ->
-            {
-                bank.applySnapshot(data);
-                persistedBank = data;
-            });
+            jsonStore.loadBanks()
+                     .forEach(this::applyBankData);
         }
         catch (IOException ex)
         {
@@ -73,28 +85,62 @@ public class EcoManager extends FreedomService implements IEcoManager
         }
 
         for (Player player : server.getOnlinePlayers())
-            getEcoPlayer(player); // this will load all players into memory and put them in the map. 
+            player(player);
 
         plugin.database().whenReady(this::reconcileLoadedPlayers); // this will update the players in case sql finishes after this gets initialized.
-        plugin.database().whenReady(this::reconcileBank); // this will update the bank info for the same reason
+        plugin.database().whenReady(this::reconcileBanks);
     }
 
     @Override
     public void onStop()
     {
-        save();
+        saveAll();
         writes.await(SHUTDOWN_FLUSH_TIMEOUT_MS);
     }
 
-    public IBank bank()
+    @Override
+    public IBank serverBank()
     {
-        return this.bank;
+        return this.serverBank;
+    }
+
+    @Override
+    public synchronized IBank createBank(final String id, final String name)
+    {
+        if (id == null || !BANK_ID_PATTERN.matcher(id.toLowerCase(Locale.ROOT)).matches())
+            throw new IllegalArgumentException("A bank id must be 1 to 16 characters from a-z, 0-9 and _.");
+
+        if (name == null || name.isBlank() || name.strip().length() > MAXIMUM_BANK_NAME_LENGTH)
+            throw new IllegalArgumentException(String.format("A bank name must be 1 to %d characters.", MAXIMUM_BANK_NAME_LENGTH));
+
+        final String bankId = id.toLowerCase(Locale.ROOT);
+        if (banks.containsKey(bankId))
+            throw new IllegalArgumentException(String.format("A bank with the id %s already exists.", bankId));
+
+        final Bank created = new Bank(this, bankId, name.strip(), 0L, true);
+        banks.put(bankId, created);
+        saveBank(created);
+
+        return created;
+    }
+
+    @Override
+    public Optional<IBank> bank(final String id)
+    {
+        return Optional.ofNullable(banks.get(id.toLowerCase(Locale.ROOT)));
+    }
+
+    @Override
+    public Collection<IBank> banks()
+    {
+        return List.copyOf(banks.values());
     }
 
     /**
      * @return {@code player}'s {@link IEcoPlayer}, loading it from storage if necessary. May not return null.
      */
-    public IEcoPlayer getEcoPlayer(final Player player)
+    @Override
+    public IEcoPlayer player(final Player player)
     {
         final String key = player.getName().toLowerCase(Locale.ROOT);
 
@@ -107,6 +153,7 @@ public class EcoManager extends FreedomService implements IEcoManager
                 new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0));
         final EcoPlayer ecoPlayer = new EcoPlayer(player.getName(),
                 player.getUniqueId(),
+                serverBank,
                 data.walletBalance(),
                 data.checkingBalance(),
                 data.savingsBalance(),
@@ -117,46 +164,104 @@ public class EcoManager extends FreedomService implements IEcoManager
         return ecoPlayer;
     }
 
-    public Optional<IEcoPlayer> getLoadedEcoPlayer(final String username)
+    @Override
+    public Optional<IEcoPlayer> player(final UUID uuid)
     {
-        return Optional.ofNullable(ecoPlayers.get(username.toLowerCase(Locale.ROOT)));
+        return List.copyOf(ecoPlayers.values())
+                   .stream()
+                   .filter(ecoPlayer -> ecoPlayer.uuid().equals(uuid))
+                   .map(IEcoPlayer.class::cast)
+                   .findFirst();
     }
 
-    /**
-     * @return Every currently loaded (online) player's economy data.
-     */
-    public Collection<IEcoPlayer> getLoadedPlayers()
+    @Override
+    public Collection<IEcoPlayer> players()
     {
         return List.copyOf(ecoPlayers.values());
     }
 
     /**
-     * Queue a write of every loaded player's balances, plus the bank's own.
+     * Synchronized so the balance reads, checks and writes below can't interleave with another
+     * transfer (balances are plain volatile longs, so {@code +=} is not atomic on its own).
      */
-    public void save()
+    @Override
+    public synchronized TransferResult transfer(final IAccount from, final IAccount to, final long amount, final long tax)
+    {
+        if (amount <= 0 || tax < 0 || tax > amount)
+            return new TransferResult(from, to, amount, 0, TStatus.INVALID_AMOUNT);
+
+        final Account source = accountOf(from);
+        final Account target = accountOf(to);
+        final Account treasury = (Account) serverBank.reserve();
+
+        final long sourceBefore = source.balance();
+        if (sourceBefore < amount)
+            return new TransferResult(from, to, amount, 0, TStatus.INSUFFICIENT_FUNDS);
+
+        source.setBalance(sourceBefore - amount);
+
+        final long targetBefore = target.balance();
+        if (targetBefore > Long.MAX_VALUE - (amount - tax))
+        {
+            source.setBalance(sourceBefore);
+            return new TransferResult(from, to, amount, 0, TStatus.BALANCE_LIMIT);
+        }
+        target.setBalance(targetBefore + (amount - tax));
+
+        final long treasuryBefore = treasury.balance();
+        if (treasuryBefore > Long.MAX_VALUE - tax)
+        {
+            target.setBalance(targetBefore);
+            source.setBalance(sourceBefore);
+            return new TransferResult(from, to, amount, 0, TStatus.BALANCE_LIMIT);
+        }
+        treasury.setBalance(treasuryBefore + tax);
+
+        Stream.of(source, target)
+              .map(Account::player)
+              .flatMap(Optional::stream)
+              .distinct()
+              .forEach(this::saveOne);
+        Stream.concat(Stream.of(source, target), Stream.of(treasury))
+              .map(Account::owner)
+              .filter(Bank.class::isInstance)
+              .map(Bank.class::cast)
+              .distinct()
+              .forEach(this::saveBank);
+
+        return new TransferResult(from, to, amount, tax, TStatus.SUCCESS);
+    }
+
+    /**
+     * Queue a write of the bank's balances and settings.
+     */
+    void saveBank(final Bank bank)
+    {
+        writes.enqueue(Mono.defer(() -> saveBankSnapshot(bank, bank.snapshot())));
+    }
+
+    /**
+     * Every account this plugin hands out is an {@link Account}; anything else cannot be written to.
+     */
+    private Account accountOf(final IAccount account)
+    {
+        if (account instanceof Account ours)
+            return ours;
+
+        throw new IllegalArgumentException(String.format("%s cannot take part in a transfer.", account.getClass().getName()));
+    }
+
+    private void saveAll()
     {
         List.copyOf(ecoPlayers.values())
             .forEach(this::saveOne);
-        saveBank();
-    }
-
-    @Override
-    public void save(final IEcoPlayer player)
-    {
-        if (!(player instanceof EcoPlayer ecoPlayer))
-            throw new IllegalArgumentException("Cannot save economy data from an unmanaged player account.");
-
-        saveOne(ecoPlayer);
-        saveBank();
+        banks.values()
+             .forEach(this::saveBank);
     }
 
     private void saveOne(final EcoPlayer player)
     {
-        writes.enqueue(Mono.defer(() -> savePlayerSnapshot(player, new EcoPlayerData(player.name(),
-                player.uuid(),
-                player.getWallet().balance(),
-                player.getBankAccount().checkingBalance(),
-                player.getBankAccount().savingsBalance()))));
+        writes.enqueue(Mono.defer(() -> savePlayerSnapshot(player, player.snapshot())));
     }
 
     private Mono<Void> savePlayerSnapshot(final EcoPlayer player, final EcoPlayerData snapshot)
@@ -263,40 +368,34 @@ public class EcoManager extends FreedomService implements IEcoManager
             });
     }
 
-    private void saveBank()
+    private Mono<Void> saveBankSnapshot(final Bank bank, final EcoBankData snapshot)
     {
-        writes.enqueue(Mono.defer(() -> saveBankSnapshot(new EcoBankData(
-                bank.bankNative().checkingBalance(), bank.bankNative().savingsBalance()))));
-    }
-
-    private Mono<Void> saveBankSnapshot(final EcoBankData snapshot)
-    {
-        if (!bankLoaded)
+        if (!bank.loaded())
             return Mono.empty();
 
-        final boolean balanceChanged = !snapshot.equals(persistedBank);
-        final boolean hasFallback = jsonStore.hasBank();
+        final boolean changed = !snapshot.equals(bank.persisted());
+        final boolean hasFallback = jsonStore.hasBank(snapshot.id());
 
-        if (!balanceChanged && !hasFallback)
+        if (!changed && !hasFallback)
             return Mono.empty();
 
         if (!usingSql())
-            return balanceChanged ? saveBankFallback(snapshot) : Mono.empty();
+            return changed ? saveBankFallback(bank, snapshot) : Mono.empty();
 
         return plugin.database().getEconomyRepository()
                 .saveBankAsync(snapshot)
                 .thenReturn(true)
-                .doOnNext(ignored -> persistedBank = snapshot)
-                .doOnError(ex -> FLog.error("Could not save bank data to SQL", ex))
-                .onErrorResume(ex -> balanceChanged
-                        ? saveBankFallback(snapshot).thenReturn(false)
+                .doOnNext(ignored -> bank.markPersisted(snapshot))
+                .doOnError(ex -> FLog.error("Could not save bank {} to SQL", snapshot.id(), ex))
+                .onErrorResume(ex -> changed
+                        ? saveBankFallback(bank, snapshot).thenReturn(false)
                         : Mono.just(false))
-                .flatMap(savedToSql -> savedToSql && jsonStore.hasBank()
-                        ? deleteBankFallback()
+                .flatMap(savedToSql -> savedToSql && jsonStore.hasBank(snapshot.id())
+                        ? deleteBankFallback(snapshot.id())
                         : Mono.empty());
     }
 
-    private Mono<Void> saveBankFallback(final EcoBankData snapshot)
+    private Mono<Void> saveBankFallback(final Bank bank, final EcoBankData snapshot)
     {
         return Mono.fromCallable(() ->
                 {
@@ -304,57 +403,64 @@ public class EcoManager extends FreedomService implements IEcoManager
                     return true;
                 })
                 .subscribeOn(Schedulers.boundedElastic())
-                .doOnSuccess(ignored -> persistedBank = snapshot)
-                .doOnError(ex -> FLog.error("Could not save economy bank data to the JSON fallback", ex))
+                .doOnSuccess(ignored -> bank.markPersisted(snapshot))
+                .doOnError(ex -> FLog.error("Could not save bank {} to the JSON fallback", snapshot.id(), ex))
                 .then();
     }
 
-    private Mono<Void> deleteBankFallback()
+    private Mono<Void> deleteBankFallback(final String id)
     {
         return Mono.fromCallable(() ->
                 {
-                    jsonStore.deleteBank();
+                    jsonStore.deleteBank(id);
                     return true;
                 })
                 .subscribeOn(Schedulers.boundedElastic())
-                .doOnError(ex -> FLog.error("Could not remove the synced economy bank JSON fallback", ex))
+                .doOnError(ex -> FLog.error("Could not remove the synced bank JSON fallback for {}", id, ex))
                 .then();
     }
 
     /**
-     * Loads the bank's persisted balances, applying them if found or persisting the bank's
-     * current (default) balances if this is the first time it has ever started.
+     * Brings the live bank with this data's id up to date with storage, creating the bank first
+     * if storage knows of one that has not been loaded yet (such as a kingdom's, after a restart).
      */
-    private void reconcileBank()
+    private void applyBankData(final EcoBankData data)
+    {
+        banks.computeIfAbsent(data.id(), id -> new Bank(this, id, data.name(), 0L, false))
+             .reconcile(data);
+    }
+
+    /**
+     * Loads every stored bank, applying it over the live one. A JSON fallback beats SQL for the
+     * same bank, because it holds changes SQL never received. Banks that storage has never seen,
+     * such as a first-ever server bank, are marked loaded as they are, then everything is saved.
+     */
+    private void reconcileBanks()
     {
         if (!usingSql())
             return;
 
         try
         {
-            final Optional<EcoBankData> jsonData = jsonStore.loadBank();
+            final Map<String, EcoBankData> stored = new HashMap<>();
+            plugin.database().getEconomyRepository().loadAllBanks()
+                  .forEach(data -> stored.put(data.id(), data));
+            jsonStore.loadBanks()
+                     .forEach(data -> stored.put(data.id(), data));
 
-            if (jsonData.isPresent())
-                bank.applySnapshot(jsonData.get());
-            else
-            {
-                final EcoBankData data = plugin.database().getEconomyRepository().loadBank()
-                        .orElse(new EcoBankData(0, 0));
-                bank.applySnapshot(data);
-            }
-            saveBank();
+            stored.values()
+                  .forEach(this::applyBankData);
+            banks.values()
+                 .stream()
+                 .filter(bank -> !bank.loaded())
+                 .forEach(bank -> bank.reconcile(new EcoBankData(bank.id(), bank.name(), 0L, 0, 0L, 0L)));
+            banks.values()
+                 .forEach(this::saveBank);
         }
         catch (Exception ex)
         {
             FLog.warn("Failed to load bank data from SQL", ex);
         }
-    }
-
-    void reconcileBankSnapshot(final EcoBankData data)
-    {
-        bank.reconcileSnapshot(data, persistedBank);
-        persistedBank = data;
-        bankLoaded = true;
     }
 
     private boolean usingSql()
@@ -365,7 +471,7 @@ public class EcoManager extends FreedomService implements IEcoManager
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerJoin(final PlayerJoinEvent event)
     {
-        getEcoPlayer(event.getPlayer());
+        player(event.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
