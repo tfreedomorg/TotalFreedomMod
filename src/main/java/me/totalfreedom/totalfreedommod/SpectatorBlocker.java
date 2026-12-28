@@ -270,7 +270,8 @@ public class SpectatorBlocker extends FreedomService
         final List<WrapperPlayServerPlayerInfoUpdate.PlayerInfo> entries =
                 new ArrayList<>();
 
-        for (Player target : server.getOnlinePlayers())
+        // Only players the viewer can see, or the packet would hand a modded client vanished admins' UUIDs
+        for (Player target : plugin.vanish().visiblePlayersFor(viewer))
         {
             final WrapperPlayServerPlayerInfoUpdate.PlayerInfo playerInfo =
                     new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(target.getUniqueId());
