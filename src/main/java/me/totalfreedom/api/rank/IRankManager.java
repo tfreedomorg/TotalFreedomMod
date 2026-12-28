@@ -47,6 +47,12 @@ public interface IRankManager
 
     void updatePlayerTeam(Player player);
 
+    /**
+     * How {@code player}'s nametag team shows them, whether or not they're in it, so a nametag
+     * the main scoreboard can't carry, such as a vanished admin's, can still be drawn.
+     */
+    TeamStyle getTeamStyle(Player player);
+
     void updateAllPlayerTeams();
 
     /**
