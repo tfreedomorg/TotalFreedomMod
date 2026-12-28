@@ -15,7 +15,12 @@ public class Command_ops extends TFCommand
     public void ops(CommandSender sender)
     {
         final int totalOps = server().getOperators().size();
-        final int onlineOps = (int) server().getOnlinePlayers().stream().filter(Player::isOp).count();
+        // Vanished admins count as offline, as they appear to everyone who can't see them
+        final int onlineOps = (int) plugin().vanish()
+                                            .visiblePlayersFor(sender)
+                                            .stream()
+                                            .filter(Player::isOp)
+                                            .count();
 
         msg(sender, "<gray>Online OPs: <count>", Formatter.number("count", onlineOps));
         msg(sender, "<gray>Offline OPs: <count>", Formatter.number("count", totalOps - onlineOps));

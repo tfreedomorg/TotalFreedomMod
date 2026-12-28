@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.command.CommandSender;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 
@@ -60,13 +61,14 @@ public final class NameCandidates
     }
 
     /**
-     * Plain-text nicknames of the online players who have one, for arguments that are matched
-     * against nicknames rather than usernames.
+     * Plain-text nicknames of the online players {@code viewer} can see who have one, for
+     * arguments matched against nicknames rather than usernames. Vanish's completion filter only
+     * knows usernames, so a vanished admin's nickname has to be left out here.
      */
-    static List<String> onlineNicknames(FreedomPlugin plugin, Server server, String partial)
+    static List<String> onlineNicknames(FreedomPlugin plugin, CommandSender viewer, String partial)
     {
         return FuzzyMatch.filter(
-                server.getOnlinePlayers()
+                plugin.vanish().visiblePlayersFor(viewer)
                       .stream()
                       .map(player -> plugin.players().getData(player).getNickname())
                       .filter(nickname -> nickname != null)
