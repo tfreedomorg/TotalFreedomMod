@@ -15,14 +15,16 @@ public interface IJoinLeaveMessages
     /**
      * Sends {@code subject}'s join message to {@code viewers}, followed by their login message if
      * they are staff or hold an announced title. Every line starts with {@code tag}; pass
-     * {@link Component#empty()} for none.
+     * {@link Component#empty()} for none. With {@code logToConsole}, the console gets the same
+     * lines, so a caller sending one notice to several groups should only ask for it once.
      */
-    void announceJoin(Player subject, Collection<? extends Player> viewers, Component tag);
+    void announceJoin(Player subject, Collection<? extends Player> viewers, Component tag, boolean logToConsole);
 
     /**
-     * Sends {@code subject}'s quit message to {@code viewers}, starting with {@code tag}.
+     * Sends {@code subject}'s quit message to {@code viewers}, starting with {@code tag}, and to
+     * the console as well with {@code logToConsole}.
      */
-    void announceQuit(Player subject, Collection<? extends Player> viewers, Component tag);
+    void announceQuit(Player subject, Collection<? extends Player> viewers, Component tag, boolean logToConsole);
 
     /**
      * Posts {@code subject}'s join message to Discord, plus their login message like a real join.

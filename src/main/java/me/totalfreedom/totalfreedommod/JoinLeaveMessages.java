@@ -40,7 +40,7 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
         final Player player = event.getPlayer();
         event.joinMessage(null);
         if (!plugin.vanish().isVanished(player))
-            broadcast(player, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), server.getOnlinePlayers(), Component.empty());
+            broadcast(player, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), server.getOnlinePlayers(), Component.empty(), true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -49,26 +49,29 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
         final Player player = event.getPlayer();
         event.quitMessage(null);
         if (!plugin.vanish().isVanished(player))
-            broadcast(player, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString(), server.getOnlinePlayers(), Component.empty());
+            broadcast(player, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString(), server.getOnlinePlayers(), Component.empty(), true);
     }
 
     @Override
-    public void announceJoin(final Player subject, final Collection<? extends Player> viewers, final Component tag)
+    public void announceJoin(final Player subject, final Collection<? extends Player> viewers,
+                             final Component tag, final boolean logToConsole)
     {
-        broadcast(subject, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), viewers, tag);
+        broadcast(subject, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), viewers, tag, logToConsole);
 
         if (isAdminOrDeveloper(subject))
         {
             final Component loginMessage = Component.textOfChildren(tag, plugin.ranks().formatLoginMessage(subject));
             viewers.forEach(viewer -> FUtil.playerMsg(viewer, loginMessage));
-            server.getConsoleSender().sendMessage(loginMessage);
+            if (logToConsole)
+                server.getConsoleSender().sendMessage(loginMessage);
         }
     }
 
     @Override
-    public void announceQuit(final Player subject, final Collection<? extends Player> viewers, final Component tag)
+    public void announceQuit(final Player subject, final Collection<? extends Player> viewers,
+                             final Component tag, final boolean logToConsole)
     {
-        broadcast(subject, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString(), viewers, tag);
+        broadcast(subject, ConfigEntry.SERVER_PLAYER_LEAVE_MESSAGE.getString(), viewers, tag, logToConsole);
     }
 
     @Override
@@ -99,10 +102,12 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
 
     /**
      * Sends a join/leave notice, starting with {@code tag}, to each of {@code viewers} and to the
-     * console. The subject always sees their own message; viewers who have disabled join/leave
-     * messages still receive it when the subject is an admin, so admin presence is never hideable.
+     * console with {@code logToConsole}. The subject always sees their own message; viewers who
+     * have disabled join/leave messages still receive it when the subject is an admin, so admin
+     * presence is never hideable.
      */
-    private void broadcast(final Player subject, final String miniMessage, final Collection<? extends Player> viewers, final Component tag)
+    private void broadcast(final Player subject, final String miniMessage, final Collection<? extends Player> viewers,
+                           final Component tag, final boolean logToConsole)
     {
         final boolean subjectIsAdmin = isAdminOrDeveloper(subject);
         final Component message = Component.textOfChildren(tag,
@@ -114,7 +119,8 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
                        || plugin.players().getData(viewer).isJoinLeaveMessagesEnabled())
                .forEach(viewer -> FUtil.playerMsg(viewer, message));
 
-        // The console gets every notice, so the log shows who joined and left, vanished or not
-        server.getConsoleSender().sendMessage(message);
+        // The console gets every notice it's asked for, so the log shows who joined and left, vanished or not
+        if (logToConsole)
+            server.getConsoleSender().sendMessage(message);
     }
 }
