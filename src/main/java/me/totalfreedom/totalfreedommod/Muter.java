@@ -13,13 +13,14 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
+import me.totalfreedom.totalfreedommod.cmd.internal.CommandHolder;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.util.FSync;
 
 public class Muter extends FreedomService
 {
 
-    public static final List<String> MUTE_COMMANDS = List.of("say", "me", "msg", "tell", "reply", "r", "mail", ",");
+    public static final List<String> MUTE_COMMANDS = List.of("say", "me", "msg", "tell", "reply", "r", "mail", "broadcast", ",");
 
     public Muter(FreedomPlugin plugin)
     {
@@ -137,12 +138,23 @@ public class Muter extends FreedomService
         if (command != null)
             cmdName = command.getName().toLowerCase();
 
-        if (MUTE_COMMANDS.contains(cmdName))
+        if (isMuteCommand(cmdName))
         {
             if (playerData.isMuted())
                 player.sendMessage(Component.text("That command is blocked while you are muted.", NamedTextColor.RED));
 
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * Whether {@code label} is one of the {@link #MUTE_COMMANDS} or an alias of one. TFM's and
+     * Sundries' aliases need their own check, because the command map treats each as a command
+     * of its own.
+     */
+    private static boolean isMuteCommand(String label)
+    {
+        return MUTE_COMMANDS.stream()
+                            .anyMatch(name -> name.equals(label) || CommandHolder.listAliases(name).contains(label));
     }
 }
