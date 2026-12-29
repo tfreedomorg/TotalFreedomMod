@@ -1040,7 +1040,7 @@ tablist:
   player_component: "${afk_tag}${prefix}${display_name}"
 
   # Text value for ${afk_tag} when the player is AFK (requires an AFK plugin, such as Sundries).
-  afk_tag: " &7[AFK]"
+  afk_tag: "&7[AFK] "
 
   # How often (in ticks) the header, footer, and player names are refreshed.
   # 20 ticks = 1 second.  Default is every 3 seconds.
