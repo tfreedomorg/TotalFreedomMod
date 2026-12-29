@@ -46,6 +46,7 @@ import me.totalfreedom.totalfreedommod.lockup.LockupManager;
 import me.totalfreedom.totalfreedommod.fun.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
+import me.totalfreedom.totalfreedommod.player.PlaytimeService;
 import me.totalfreedom.totalfreedommod.rank.ConsoleSenderRegistry;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
@@ -115,6 +116,7 @@ public class FreedomAggregate
         services.register(RankManager.class, RankManager::new);
         services.register(TitleManager.class, TitleManager::new);
         services.register(PlayerList.class, PlayerList::new);
+        services.register(PlaytimeService.class, PlaytimeService::new);
 
         // Both run over staff records, which the player list loads when it starts.
         configConverter.convertAdminConsoleRanks();
