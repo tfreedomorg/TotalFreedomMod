@@ -1,5 +1,9 @@
 package me.totalfreedom.totalfreedommod;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 import org.bukkit.entity.Player;
@@ -18,6 +22,7 @@ import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class CommandSpy extends FreedomService
 {
+    private final Set<UUID> unspied = new HashSet<>();
 
     public CommandSpy(FreedomPlugin plugin)
     {
@@ -34,10 +39,31 @@ public class CommandSpy extends FreedomService
     {
     }
 
+    /**
+     * Runs {@code action} without showing /cmdspy any command {@code player} sends during it.
+     */
+    public void runUnspied(Player player, Runnable action)
+    {
+        unspied.add(player.getUniqueId());
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            unspied.remove(player.getUniqueId());
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event)
     {
         final Player commandSender = event.getPlayer();
+
+        if (unspied.contains(commandSender.getUniqueId()))
+            return;
+
         final boolean senderIsAdmin = plugin.ranks().isAdmin(commandSender);
 
         for (Player player : plugin.players().getOnlineStaff())
