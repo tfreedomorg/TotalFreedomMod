@@ -6,74 +6,124 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
 
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 
 /**
- * How long players have spent on the server, read from Minecraft's own play time statistic. The
- * statistic lives in the world folder, so it reaches back to before TFM read it.
+ * How long players have spent on the server. The total is Minecraft's own play time statistic, so
+ * it reaches back to before TFM read it. Minecraft doesn't track AFK time, so TFM counts that itself
+ * and keeps it in the player's file, next to the statistic in the world folder.
  */
 public class PlaytimeService extends FreedomService
 {
     private static final long MILLIS_PER_TICK = 50L;
+    private static final int UPDATE_TICKS = 20;
 
-    // What a vanished player's playtime reads as, since a number that keeps rising means they're online
-    private final Map<UUID, Integer> ticksAtJoin = new HashMap<>();
+    private final NamespacedKey afkTicksKey;
+    // Each player's playtime when they were last visible, or when they joined if they joined vanished.
+    // It's what others see while they're vanished, since a number that keeps rising means they're online
+    private final Map<UUID, Playtime> visiblePlaytime = new HashMap<>();
+    private Optional<BukkitTask> updateTask = Optional.empty();
 
     public PlaytimeService(FreedomPlugin plugin)
     {
         super(plugin);
+        this.afkTicksKey = new NamespacedKey(plugin, "afk_ticks");
     }
 
     @Override
     public void onStart()
     {
         // Players already online after a /tfm reload
-        server.getOnlinePlayers().forEach(this::rememberTicks);
+        server.getOnlinePlayers().forEach(this::rememberPlaytime);
+
+        updateTask = Optional.of(server.getScheduler().runTaskTimer(plugin, this::update,
+                UPDATE_TICKS, UPDATE_TICKS));
     }
 
     @Override
     public void onStop()
     {
-        ticksAtJoin.clear();
+        updateTask.ifPresent(BukkitTask::cancel);
+        updateTask = Optional.empty();
+        visiblePlaytime.clear();
     }
 
     /**
-     * @return The player's playtime, stopping at their last join if {@code viewer} can't see them.
-     * Reads a file if they're offline.
+     * @return The player's playtime, stopping at when they vanished if {@code viewer} can't see them.
+     * Reads their files if they're offline.
      */
-    public Duration getPlaytime(CommandSender viewer, UUID uuid)
+    public Playtime getPlaytime(CommandSender viewer, UUID uuid)
     {
-        final int ticks = Optional.ofNullable(server.getPlayer(uuid))
-                                  .filter(player -> !plugin.vanish().canSee(viewer, player))
-                                  .map(player -> ticksAtJoin.get(player.getUniqueId()))
-                                  .orElseGet(() -> server.getOfflinePlayer(uuid).getStatistic(Statistic.PLAY_ONE_MINUTE));
-
-        return Duration.ofMillis(ticks * MILLIS_PER_TICK);
+        return Optional.ofNullable(server.getPlayer(uuid))
+                       .filter(player -> !plugin.vanish().canSee(viewer, player))
+                       .map(player -> visiblePlaytime.get(player.getUniqueId()))
+                       .orElseGet(() -> readPlaytime(server.getOfflinePlayer(uuid)));
     }
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event)
     {
-        rememberTicks(event.getPlayer());
+        rememberPlaytime(event.getPlayer());
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event)
     {
-        ticksAtJoin.remove(event.getPlayer().getUniqueId());
+        visiblePlaytime.remove(event.getPlayer().getUniqueId());
     }
 
-    private void rememberTicks(Player player)
+    private void rememberPlaytime(Player player)
+    {
+        visiblePlaytime.put(player.getUniqueId(), readPlaytime(player));
+    }
+
+    private Playtime readPlaytime(OfflinePlayer player)
     {
         // Despite its name, PLAY_ONE_MINUTE counts ticks
-        ticksAtJoin.put(player.getUniqueId(), player.getStatistic(Statistic.PLAY_ONE_MINUTE));
+        final long totalTicks = player.getStatistic(Statistic.PLAY_ONE_MINUTE);
+        final long afkTicks = player.getPersistentDataContainer()
+                                    .getOrDefault(afkTicksKey, PersistentDataType.LONG, 0L);
+
+        // Capped, in case the statistics were reset and the player's file wasn't
+        return new Playtime(Duration.ofMillis(totalTicks * MILLIS_PER_TICK),
+                Duration.ofMillis(Math.min(afkTicks, totalTicks) * MILLIS_PER_TICK));
+    }
+
+    /**
+     * Counts AFK time, and notes each visible player's playtime in case they vanish before the next run.
+     */
+    private void update()
+    {
+        countAfkTime();
+
+        server.getOnlinePlayers()
+              .stream()
+              .filter(player -> !plugin.vanish().isVanished(player))
+              .forEach(this::rememberPlaytime);
+    }
+
+    /**
+     * Counts in ticks, like the statistic, so the two still agree when the server lags.
+     */
+    private void countAfkTime()
+    {
+        server.getOnlinePlayers()
+              .stream()
+              .filter(player -> plugin.afk().isAfk(player))
+              .map(Player::getPersistentDataContainer)
+              .forEach(data -> data.set(afkTicksKey, PersistentDataType.LONG,
+                      data.getOrDefault(afkTicksKey, PersistentDataType.LONG, 0L) + UPDATE_TICKS));
     }
 }

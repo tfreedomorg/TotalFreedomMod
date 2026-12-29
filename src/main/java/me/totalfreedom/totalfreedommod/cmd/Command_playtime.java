@@ -12,6 +12,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.player.Playtime;
 import me.totalfreedom.totalfreedommod.player.PlaytimeService;
 
 @Command(name = "playtime", description = "Shows how long you or another player has played here.", usage = "/<command> [player]")
@@ -28,8 +29,7 @@ public class Command_playtime extends TFCommand
     @Permission(permission = "tfm.player.playtime", source = SourceType.ONLY_IN_GAME)
     public void showOwn(Player sender)
     {
-        msg(sender, "<gray>You have played for <green><time></green>.",
-                Placeholder.unparsed("time", playtimeOf(sender, getData(sender))));
+        show(sender, getData(sender));
     }
 
     /**
@@ -39,34 +39,31 @@ public class Command_playtime extends TFCommand
     @Callback
     public void showOther(CommandSender sender, String name)
     {
-        final Optional<PlayerData> target = Optional.ofNullable(plugin().players().getData(name));
-
-        if (target.isEmpty())
-        {
-            msg(sender, PLAYER_NOT_FOUND);
-            return;
-        }
-
-        msg(sender, "<gray><green><player></green> has played for <green><time></green>.",
-                Placeholder.unparsed("player", target.get().getUsername()),
-                Placeholder.unparsed("time", playtimeOf(sender, target.get())));
+        Optional.ofNullable(plugin().players().getData(name))
+                .ifPresentOrElse(target -> show(sender, target), () -> msg(sender, PLAYER_NOT_FOUND));
     }
 
-    private String playtimeOf(CommandSender viewer, PlayerData data)
+    private void show(CommandSender sender, PlayerData target)
     {
-        return format(plugin().services()
-                              .require(PlaytimeService.class)
-                              .getPlaytime(viewer, data.getUuid()));
+        final Playtime playtime = plugin().services()
+                                          .require(PlaytimeService.class)
+                                          .getPlaytime(sender, target.getUuid());
+
+        msg(sender, "<gray>Playtime of <green><player></green>: <green><total></green> total, <green><active></green> active, <green><afk></green> AFK.",
+                Placeholder.unparsed("player", target.getUsername()),
+                Placeholder.unparsed("total", format(playtime.total())),
+                Placeholder.unparsed("active", format(playtime.active())),
+                Placeholder.unparsed("afk", format(playtime.afk())));
     }
 
-    private static String format(Duration playtime)
+    private static String format(Duration time)
     {
-        if (playtime.toDays() > 0)
-            return String.format("%dd %dh %dm", playtime.toDays(), playtime.toHoursPart(), playtime.toMinutesPart());
+        if (time.toDays() > 0)
+            return String.format("%dd %dh %dm", time.toDays(), time.toHoursPart(), time.toMinutesPart());
 
-        if (playtime.toHours() > 0)
-            return String.format("%dh %dm", playtime.toHours(), playtime.toMinutesPart());
+        if (time.toHours() > 0)
+            return String.format("%dh %dm", time.toHours(), time.toMinutesPart());
 
-        return String.format("%dm", playtime.toMinutes());
+        return String.format("%dm", time.toMinutes());
     }
 }
