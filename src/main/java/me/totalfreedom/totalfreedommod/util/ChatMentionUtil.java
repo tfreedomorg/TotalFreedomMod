@@ -53,14 +53,14 @@ public final class ChatMentionUtil
                 }));
     }
 
-    public static void pingMentions(FreedomPlugin plugin, Component message, boolean allowEveryone)
+    public static void pingMentions(FreedomPlugin plugin, Component message, boolean allowEveryone, List<Player> viewers)
     {
         if (message == null)
         {
             return;
         }
 
-        MentionContext context = createContext(List.copyOf(Bukkit.getOnlinePlayers()));
+        MentionContext context = createContext(viewers);
         if (context == null)
         {
             return;
@@ -100,7 +100,7 @@ public final class ChatMentionUtil
     public static Component highlightAndPing(FreedomPlugin plugin, Component message, boolean allowEveryone)
     {
         Component highlighted = highlight(plugin, message, allowEveryone);
-        pingMentions(plugin, message, allowEveryone);
+        pingMentions(plugin, message, allowEveryone, List.copyOf(Bukkit.getOnlinePlayers()));
         return highlighted;
     }
 
