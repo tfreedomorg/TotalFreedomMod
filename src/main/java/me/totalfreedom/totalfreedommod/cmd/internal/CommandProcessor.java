@@ -852,7 +852,8 @@ public final class CommandProcessor
                 return 0;
             }
 
-            if (sender instanceof Player player && method.isAnnotationPresent(Cooldown.class))
+            if (sender instanceof Player player && method.isAnnotationPresent(Cooldown.class)
+                    && !plugin.ranks().isAdmin(player))
             {
                 Cooldown cooldownAnn = method.getAnnotation(Cooldown.class);
                 String key = cooldownKey(commandName, subPath);
@@ -861,7 +862,7 @@ public final class CommandProcessor
                     long remainingSec = (long) Math.ceil(
                         CooldownManager.remainingMillis(player.getUniqueId(), key) / 1000.0);
                     sender.sendMessage(Component.text(
-                        cooldownAnn.message().replace("{remaining}", Long.toString(remainingSec))));
+                        cooldownAnn.message().replace("{remaining}", Long.toString(remainingSec)), NamedTextColor.RED));
                     return 0;
                 }
                 CooldownManager.setCooldown(
