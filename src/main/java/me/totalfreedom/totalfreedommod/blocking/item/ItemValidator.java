@@ -594,6 +594,11 @@ public class ItemValidator extends FreedomService implements IItemValidator
             return clearPlayerCraftingGrid(top, context, verdict);
         }
 
+        // These items belong to the player, not to the block, so clearing everything would wipe
+        // their ender chest over one bad item. Only the bad slots come out.
+        if (top.getType() == InventoryType.ENDER_CHEST)
+            return cleanInventory(top, 0L, context + " [ender chest filtered]");
+
         final Optional<InventoryHolder> holder = resolveEntityHolder(top);
         if (holder.isPresent())
         {
@@ -604,13 +609,8 @@ public class ItemValidator extends FreedomService implements IItemValidator
         {
             return escalateBlockContainer(block.get(), top, action, verdict, context);
         }
-        if (action == ContainerSweepPolicy.Action.CLEAR_CONTAINER)
-        {
-            top.clear();
-            recordDetection(verdict, context + " [container cleared]");
-            return true;
-        }
-        return false;
+
+        return cleanInventory(top, 0L, context + " [slots filtered]");
     }
 
     private boolean sanitizeInventoryHolder(InventoryHolder holder, String context)
@@ -1805,7 +1805,7 @@ public class ItemValidator extends FreedomService implements IItemValidator
 
         // A player-backed view has no container to remove; only its cursed slots were
         // stripped, so reporting a removal would be misleading.
-        FUtil.playerMsg(p, isPlayerBackedInventory(top)
+        FUtil.playerMsg(p, isPlayerBackedInventory(top) || top.getType() == InventoryType.ENDER_CHEST
                 ? "A cursed item was removed."
                 : "That container was removed because it contained invalid data.", NamedTextColor.GRAY);
     }
