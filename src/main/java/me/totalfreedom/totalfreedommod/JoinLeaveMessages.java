@@ -56,8 +56,6 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
     public void announceJoin(final Player subject, final Collection<? extends Player> viewers,
                              final Component tag, final boolean logToConsole)
     {
-        broadcast(subject, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), viewers, tag, logToConsole);
-
         if (isAdminOrDeveloper(subject))
         {
             final Component loginMessage = Component.textOfChildren(tag, plugin.ranks().formatLoginMessage(subject));
@@ -65,6 +63,8 @@ public class JoinLeaveMessages extends FreedomService implements IJoinLeaveMessa
             if (logToConsole)
                 server.getConsoleSender().sendMessage(loginMessage);
         }
+
+        broadcast(subject, ConfigEntry.SERVER_PLAYER_JOIN_MESSAGE.getString(), viewers, tag, logToConsole);
     }
 
     @Override
