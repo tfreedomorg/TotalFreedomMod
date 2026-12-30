@@ -34,9 +34,6 @@ public class Command_gcmd extends TFCommand
             return;
         }
 
-        if (isProtectedAdmin(sender, player))
-            return;
-
         msg(sender, "<gray>Sending command as <yellow><player><gray>: <white><command>",
                 Placeholder.unparsed("player", player.getName()),
                 Placeholder.unparsed("command", command));

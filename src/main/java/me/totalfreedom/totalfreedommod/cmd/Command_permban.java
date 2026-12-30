@@ -94,9 +94,6 @@ public class Command_permban extends TFCommand
         final PlayerData data = BanCommandUtil.getData(plugin(), name, online);
         final String canonicalName = BanCommandUtil.getCanonicalName(name, online, data);
 
-        if (isProtectedAdminByName(sender, canonicalName))
-            return;
-
         final Set<String> ips = new LinkedHashSet<>(BanCommandUtil.getIps(online, data));
         for (String ip : extraIps.trim().split("\\s+"))
         {
@@ -218,9 +215,6 @@ public class Command_permban extends TFCommand
             msg(sender, "<red>Invalid IP/range: <ip>", Placeholder.unparsed("ip", ip));
             return;
         }
-
-        if (isProtectedAdminByIp(sender, ip))
-            return;
 
         final PermbanList permbans = plugin().services().require(PermbanList.class);
         if (permbans.getPermban(ip) != null)

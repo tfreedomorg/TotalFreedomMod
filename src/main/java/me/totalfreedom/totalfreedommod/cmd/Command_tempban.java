@@ -119,16 +119,13 @@ public class Command_tempban extends TFCommand
         final String canonicalName = BanCommandUtil.getCanonicalName(name, player, data);
         final long pendingDurationMillis = expiry.getTime() - System.currentTimeMillis();
 
-        if (isProtectedAdminByName(sender, canonicalName))
-            return;
-
         if (player == null && pendingDurationMillis <= 0)
         {
             msg(sender, "<red>The duration must be greater than zero.");
             return;
         }
 
-        if (!kickBan && player != null)
+        if (!kickBan && player != null && !isAdmin(player))
         {
             banish(sender, player, canonicalName, expiry, reason, silent, rollback, data);
             return;

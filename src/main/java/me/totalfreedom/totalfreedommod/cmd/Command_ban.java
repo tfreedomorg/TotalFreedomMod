@@ -63,9 +63,6 @@ public class Command_ban extends TFCommand
 
         name = BanCommandUtil.getCanonicalName(name, player, data);
 
-        if (isProtectedAdminByName(sender, name))
-            return;
-
         if (plugin().bans().getByUsername(name) != null)
         {
             msg(sender, "<gray><player> is already banned.",

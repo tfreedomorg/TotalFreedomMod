@@ -22,9 +22,6 @@ public class Command_orbit extends TFCommand
         final PlayerData target = plugin().players().getData(player);
         if (!target.isOrbiting())
         {
-            if (isProtectedAdmin(sender, player))
-                return;
-
             player.setGameMode(GameMode.SURVIVAL);
             final double strength = 10.0;
             target.startOrbiting(strength);

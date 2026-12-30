@@ -38,9 +38,6 @@ public class Command_smite extends TFCommand
     @Callback
     public void smite(CommandSender sender, Player player, @Greedy String reason)
     {
-        if (isProtectedAdmin(sender, player))
-            return;
-
         FUtil.bcastMsg("<red><player> has been a naughty, naughty boy.", Placeholder.unparsed("player", player.getName()));
 
         if (reason != null)

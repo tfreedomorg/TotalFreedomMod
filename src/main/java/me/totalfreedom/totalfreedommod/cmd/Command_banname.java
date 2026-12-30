@@ -36,9 +36,6 @@ public class Command_banname extends TFCommand
     @Callback
     public void banNameWithReason(CommandSender sender, String name, @Greedy String reason)
     {
-        if (isProtectedAdminByName(sender, name))
-            return;
-
         if (plugin().bans().getByUsername(name) != null)
         {
             msg(sender, "<gray><name> is already banned.", Placeholder.unparsed("name", name));
