@@ -73,6 +73,7 @@
       "tfm.admin.delhome.others",
       "tfm.admin.gamemode.others",
       "tfm.admin.back.others",
+      "tfm.admin.book.author",
       "tfm.admin.tppos",
       "tfm.admin.tphere",
       "tfm.admin.tpoffline",
