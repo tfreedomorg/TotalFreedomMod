@@ -1,16 +1,21 @@
 package me.totalfreedom.totalfreedommod;
 
 import java.io.InputStream;
+import java.util.Optional;
 import java.util.Properties;
 
 import me.totalfreedom.api.BuildInfo;
 import me.totalfreedom.api.IAutoEject;
 import me.totalfreedom.api.IGameRuleHandler;
+import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEconomy;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
+import me.totalfreedom.api.afk.IAfkService;
+import me.totalfreedom.totalfreedommod.afk.NoAfkService;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.banning.StrikeList;
@@ -41,6 +46,7 @@ import me.totalfreedom.totalfreedommod.lockup.LockupManager;
 import me.totalfreedom.totalfreedommod.fun.*;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
 import me.totalfreedom.totalfreedommod.player.PlayerList;
+import me.totalfreedom.totalfreedommod.player.PlaytimeService;
 import me.totalfreedom.totalfreedommod.rank.ConsoleSenderRegistry;
 import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
@@ -49,7 +55,7 @@ import me.totalfreedom.totalfreedommod.shop.ShopManager;
 import me.totalfreedom.totalfreedommod.tablist.TabList;
 import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
-import me.totalfreedom.totalfreedommod.vanish.VanishService;
+import me.totalfreedom.totalfreedommod.vanish.NoVanishService;
 import me.totalfreedom.totalfreedommod.world.GenerationService;
 import me.totalfreedom.totalfreedommod.world.WorldManager;
 
@@ -64,6 +70,8 @@ public class FreedomAggregate
     private final TotalFreedomMod plugin;
     private final ServiceManager services;
     private final ServiceManager bridges;
+    private final IVanishService noVanish;
+    private final IAfkService noAfk;
 
     private BuildInfo buildInfo;
     private MainConfig config;
@@ -74,6 +82,8 @@ public class FreedomAggregate
         this.plugin = plugin;
         this.services = new ServiceManager(plugin);
         this.bridges = new ServiceManager(plugin);
+        this.noVanish = new NoVanishService(plugin.getServer());
+        this.noAfk = new NoAfkService();
     }
 
     /**
@@ -106,6 +116,7 @@ public class FreedomAggregate
         services.register(RankManager.class, RankManager::new);
         services.register(TitleManager.class, TitleManager::new);
         services.register(PlayerList.class, PlayerList::new);
+        services.register(PlaytimeService.class, PlaytimeService::new);
 
         // Both run over staff records, which the player list loads when it starts.
         configConverter.convertAdminConsoleRanks();
@@ -186,9 +197,8 @@ public class FreedomAggregate
         // Discord
         services.register(DiscordBridge.class, DiscordBridge::new);
 
-        // Vanish
+        // Tab list
         services.register(TabList.class, TabList::new);
-        services.register(VanishService.class, VanishService::new); // must register after jlm; see VanishService#onPlayerQuit
 
         // Start All Services
         services.start();
@@ -288,7 +298,24 @@ public class FreedomAggregate
 
     public IVanishService vanish()
     {
-        return services.require(VanishService.class);
+        return Optional.ofNullable(plugin.getServer().getServicesManager().load(IVanishService.class))
+                       .orElse(noVanish);
+    }
+
+    public IAfkService afk()
+    {
+        return Optional.ofNullable(plugin.getServer().getServicesManager().load(IAfkService.class))
+                       .orElse(noAfk);
+    }
+
+    public IJoinLeaveMessages joinLeaveMessages()
+    {
+        return services.require(JoinLeaveMessages.class);
+    }
+
+    public IItemValidator itemValidator()
+    {
+        return services.require(ItemValidator.class);
     }
 
     public BanManager bans()

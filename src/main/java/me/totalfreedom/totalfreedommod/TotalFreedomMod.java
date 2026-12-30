@@ -13,6 +13,7 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.LoggerFactory;
 
+import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.totalfreedommod.cmd.Messenger;
 import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
@@ -20,6 +21,8 @@ import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEconomy;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
+import me.totalfreedom.api.afk.IAfkService;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.totalfreedommod.banning.BanManager;
 import me.totalfreedom.totalfreedommod.banning.PermbanList;
 import me.totalfreedom.totalfreedommod.config.MainConfig;
@@ -46,7 +49,7 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
 
     public static final String CONFIG_FILENAME = "config.yml";
 
-    private final Messenger messenger = new Messenger();
+    private final Messenger messenger = new Messenger(this);
 
     private FreedomAggregate aggregate;
 
@@ -204,6 +207,24 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     public IVanishService vanish()
     {
         return aggregate.vanish();
+    }
+
+    @Override
+    public IAfkService afk()
+    {
+        return aggregate.afk();
+    }
+
+    @Override
+    public IJoinLeaveMessages joinLeaveMessages()
+    {
+        return aggregate.joinLeaveMessages();
+    }
+
+    @Override
+    public IItemValidator itemValidator()
+    {
+        return aggregate.itemValidator();
     }
 
     @Override

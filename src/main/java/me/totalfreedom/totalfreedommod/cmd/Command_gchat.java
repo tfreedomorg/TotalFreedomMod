@@ -38,9 +38,6 @@ public class Command_gchat extends TFCommand
             return;
         }
 
-        if (isProtectedAdmin(sender, player))
-            return;
-
         msg(sender, "<gray>Sending chat as <yellow><name><gray>: <white><message>",
                 Placeholder.unparsed("name", player.getName()),
                 MessageUtils.parsed("message", message)); // support tags in gchat

@@ -21,7 +21,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
 import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.player.IPlayerData;
 
 /**
  * Base class for command declarations in the new command framework.
@@ -153,40 +152,6 @@ public abstract class FCommand
     protected boolean isProtectedAdmin(final CommandSender sender, final Player target)
     {
         if (target == null || !plugin().ranks().isAdmin(target))
-            return false;
-
-        msg(sender, ADMIN_PROTECTED_MESSAGE);
-        return true;
-    }
-
-    /**
-     * The same test for the commands whose target is a bare name and may be offline or unknown.
-     */
-    protected boolean isProtectedAdminByName(final CommandSender sender, final String targetName)
-    {
-        if (targetName == null || targetName.isEmpty())
-            return false;
-
-        final Player online = server().getPlayerExact(targetName);
-        if (online != null)
-            return isProtectedAdmin(sender, online);
-
-        if (plugin().players().getStaffByName(targetName).filter(IPlayerData::isActiveStaff).isEmpty())
-            return false;
-
-        msg(sender, ADMIN_PROTECTED_MESSAGE);
-        return true;
-    }
-
-    /**
-     * The same test for an address, so that an IP ban cannot reach an admin through one of theirs.
-     */
-    protected boolean isProtectedAdminByIp(final CommandSender sender, final String ip)
-    {
-        if (ip == null || ip.isEmpty())
-            return false;
-
-        if (plugin().players().getStaffByIpFuzzy(ip).isEmpty())
             return false;
 
         msg(sender, ADMIN_PROTECTED_MESSAGE);

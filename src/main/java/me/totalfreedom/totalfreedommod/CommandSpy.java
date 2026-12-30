@@ -12,13 +12,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.format.NamedTextColor;
 
+import me.totalfreedom.api.cmd.TaggedCommandEvent;
 import me.totalfreedom.api.display.Displayable;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
 public class CommandSpy extends FreedomService
 {
-
     public CommandSpy(FreedomPlugin plugin)
     {
         super(plugin);
@@ -38,6 +38,11 @@ public class CommandSpy extends FreedomService
     public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event)
     {
         final Player commandSender = event.getPlayer();
+
+        if (event instanceof TaggedCommandEvent tagged && !tagged.isSpied())
+            return;
+
+        final Component spyTag = event instanceof TaggedCommandEvent tagged ? tagged.tag() : Component.empty();
         final boolean senderIsAdmin = plugin.ranks().isAdmin(commandSender);
 
         for (Player player : plugin.players().getOnlineStaff())
@@ -67,7 +72,7 @@ public class CommandSpy extends FreedomService
 
             if (!senderIsAdmin)
             {
-                FUtil.playerMsg(player, message);
+                FUtil.playerMsg(player, Component.textOfChildren(spyTag, message));
                 if (alert)
                 {
                     player.playSound(player.getLocation(), data.getCommandSpyAlertSound(), SoundCategory.MASTER, 1.0F, 1.0F);
@@ -85,6 +90,7 @@ public class CommandSpy extends FreedomService
 
             FUtil.playerMsg(player, Component.empty()
                     .append(prefix.isEmpty() ? Component.empty() : Component.text(prefix + " ", display.getColor()))
+                    .append(spyTag)
                     .append(message));
             if (alert)
             {

@@ -6,6 +6,7 @@ import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.api.rank.IRankManager;
 import me.totalfreedom.api.rank.RankRole;
+import me.totalfreedom.api.rank.TeamStyle;
 
 import java.io.File;
 import java.io.FileReader;
@@ -592,17 +593,6 @@ public class RankManager extends FreedomService implements IRankManager
         // World access is cached for 30 seconds, so drop it or a rank change looks like it did nothing
         plugin.worlds().invalidateAccessCaches();
 
-        ScoreboardManager manager = server.getScoreboardManager();
-
-        final Scoreboard scoreboard = manager.getMainScoreboard();
-        final Team currentTeam = scoreboard.getEntryTeam(player.getName());
-        final CustomRank rank = getAssignedAdminRank(player);
-        final ITitle title = plugin.titles() == null || plugin.players().isImpostor(player)
-                ? null
-                : plugin.titles().getDisplayTitle(player);
-
-        final boolean admin = rank != null && registry.hasMarker(rank, RankRegistry.ADMIN_TAG);
-
         if (isAdmin(player))
         {
             final PlayerData data = plugin.players().getData(player);
@@ -611,36 +601,64 @@ public class RankManager extends FreedomService implements IRankManager
                 data.setShushed(false);
         }
 
-        // names take the colour of the rank; a displayed title goes in the team prefix
-        final String rankTeamName;
-        final NamedTextColor color;
+        final Scoreboard scoreboard = server.getScoreboardManager().getMainScoreboard();
+        final Team currentTeam = scoreboard.getEntryTeam(player.getName());
 
-        if (admin)
+        // Team changes reach every client, and being in one shows a player is online, so a
+        // vanished player is kept out of them all. Sundries draws their nametag for admins only.
+        if (plugin.vanish().isVanished(player))
         {
-            rankTeamName = createTeamName(rank.getLevel(), rank.getId());
-            color = rank.getColor();
-        }
-        else
-        {
-            rankTeamName = DEFAULT_TEAM_NAME;
-            color = NamedTextColor.WHITE;
+            if (currentTeam != null)
+                currentTeam.removeEntry(player.getName());
+
+            return;
         }
 
-        final int rankLevel = admin ? rank.getLevel() : 0;
-        final String teamName = title == null ? rankTeamName : createTitleTeamName(rankTeamName, rankLevel, title);
+        final TeamPlacement placement = teamPlacement(player);
 
-        if (currentTeam != null && !currentTeam.getName().equals(teamName))
+        if (currentTeam != null && !currentTeam.getName().equals(placement.teamName()))
             currentTeam.removeEntry(player.getName());
 
-        Team team = scoreboard.getTeam(teamName);
+        final Team team = Optional.ofNullable(scoreboard.getTeam(placement.teamName()))
+                                  .orElseGet(() -> scoreboard.registerNewTeam(placement.teamName()));
 
-        if (team == null)
-            team = scoreboard.registerNewTeam(teamName);
-
-        team.color(color);
-        team.prefix(title == null ? Component.empty() : title.getColoredTag().append(Component.space()));
+        team.color(placement.style().color());
+        team.prefix(placement.style().prefix());
         team.addEntry(player.getName());
     }
+
+    @Override
+    public TeamStyle getTeamStyle(Player player)
+    {
+        return teamPlacement(player).style();
+    }
+
+    /**
+     * The team {@code player} belongs in and how it shows them: names take the color of the rank,
+     * and a displayed title goes in the prefix.
+     */
+    private TeamPlacement teamPlacement(Player player)
+    {
+        final CustomRank rank = getAssignedAdminRank(player);
+        final ITitle title = plugin.titles() == null || plugin.players().isImpostor(player)
+                ? null
+                : plugin.titles().getDisplayTitle(player);
+        final boolean admin = rank != null && registry.hasMarker(rank, RankRegistry.ADMIN_TAG);
+
+        final String rankTeamName = admin ? createTeamName(rank.getLevel(), rank.getId()) : DEFAULT_TEAM_NAME;
+        final NamedTextColor color = admin ? rank.getColor() : NamedTextColor.WHITE;
+        final int rankLevel = admin ? rank.getLevel() : 0;
+
+        final String teamName = title == null ? rankTeamName : createTitleTeamName(rankTeamName, rankLevel, title);
+        final Component prefix = title == null ? Component.empty() : title.getColoredTag().append(Component.space());
+
+        return new TeamPlacement(teamName, new TeamStyle(color, prefix));
+    }
+
+    /**
+     * Which main-scoreboard team a player goes in, and how that team shows them.
+     */
+    private record TeamPlacement(String teamName, TeamStyle style) {}
 
     private static final String DEFAULT_TEAM_NAME = "zz_default";
 
@@ -1341,9 +1359,9 @@ public class RankManager extends FreedomService implements IRankManager
         if (isAdmin || hasTitle || savedLoginMessage.isPresent())
         {
             final Component loginMsg = formatLoginMessage(player);
-            FUtil.bcastMsg(loginMsg);
-            if (plugin.services().require(DiscordBridge.class) != null)
+            if (!plugin.vanish().isVanished(player))
             {
+                FUtil.bcastMsg(loginMsg);
                 plugin.services().require(DiscordBridge.class).relayLoginMessage(loginMsg);
             }
         }

@@ -27,7 +27,7 @@ public class Command_list extends TFCommand
     {
         if (!(sender instanceof Player) && !RemoteDispatchContext.isActive())
         {
-            msg(sender, PlayerListUtil.buildPlainList());
+            msg(sender, PlayerListUtil.buildPlainList(true));
             return;
         }
 

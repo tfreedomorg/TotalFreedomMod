@@ -76,21 +76,22 @@ public class DiscordCommands
     private Mono<Void> handleList(final ChatInputInteractionEvent event)
     {
         final String filter = stringOption(event, "filter").orElse("");
+        final boolean includeVanished = isAdminchatChannel(event);
 
         return event.deferReply()
-                    .then(Mono.fromCallable(() -> "```\n" + buildList(filter) + "\n```")
+                    .then(Mono.fromCallable(() -> "```\n" + buildList(filter, includeVanished) + "\n```")
                               .subscribeOn(bridge.mainThread()))
                     .flatMap(body -> event.createFollowup(body).then());
     }
 
-    private String buildList(final String filter)
+    private String buildList(final String filter, final boolean includeVanished)
     {
         return switch (filter)
         {
-            case "admins" -> PlayerListUtil.buildFilteredList("Admin", plugin.ranks()::isAdmin);
-            case "impostors" -> PlayerListUtil.buildFilteredList("Impostor", plugin.players()::isImpostor);
-            case "famous" -> PlayerListUtil.buildFilteredList("Famous Player", PlayerListUtil::isFamous);
-            default -> PlayerListUtil.buildRankList();
+            case "admins" -> PlayerListUtil.buildFilteredList("Admin", plugin.ranks()::isAdmin, includeVanished);
+            case "impostors" -> PlayerListUtil.buildFilteredList("Impostor", plugin.players()::isImpostor, includeVanished);
+            case "famous" -> PlayerListUtil.buildFilteredList("Famous Player", PlayerListUtil::isFamous, includeVanished);
+            default -> PlayerListUtil.buildRankList(includeVanished);
         };
     }
 
@@ -164,6 +165,17 @@ public class DiscordCommands
         return event.getOption(name)
                     .flatMap(ApplicationCommandInteractionOption::getValue)
                     .map(ApplicationCommandInteractionOptionValue::asString);
+    }
+
+    /**
+     * Whether {@code event} came from the adminchat channel, the one place a Discord list may
+     * show vanished admins, since only admins read it.
+     */
+    private boolean isAdminchatChannel(final ChatInputInteractionEvent event)
+    {
+        return bridge.currentAdminchatChannel()
+                     .filter(event.getInteraction().getChannelId()::equals)
+                     .isPresent();
     }
 
     private Mono<Void> handleLink(final ChatInputInteractionEvent event)

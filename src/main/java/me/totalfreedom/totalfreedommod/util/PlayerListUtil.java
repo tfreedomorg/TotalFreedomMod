@@ -19,33 +19,36 @@ import me.totalfreedom.totalfreedommod.title.Title;
  */
 public final class PlayerListUtil
 {
-    private static final String CANNOT_RETRIEVE_PLAYERS_MESSAGE = "Unable to retrieve list of players at this time.";
-
     private PlayerListUtil()
     {
     }
 
-    public static String buildPlainList()
+    /**
+     * Every online player's name. Vanished admins are left out of the names and the count unless
+     * {@code includeVanished}.
+     */
+    public static String buildPlainList(final boolean includeVanished)
     {
-        List<String> names = new ArrayList<>();
-        for (Player player : Bukkit.getOnlinePlayers())
-        {
-            names.add(player.getName());
-        }
-        int max = Bukkit.getMaxPlayers();
-        return "There are " + names.size() + "/" + max + " players online:\n" + String.join(", ", names);
+        final FreedomPlugin plugin = PluginProvider.get();
+        final List<String> names = listedPlayers(includeVanished)
+                                       .stream()
+                                       .map(player -> listedName(plugin, player))
+                                       .toList();
+
+        return String.format("There are %s/%s players online:\n%s",
+            names.size(),
+            Bukkit.getMaxPlayers(),
+            String.join(", ", names));
     }
 
-    public static String buildRankList()
+    public static String buildRankList(final boolean includeVanished)
     {
         final FreedomPlugin plugin = PluginProvider.get();
         // If this somehow fails, just send back a list with no additional rank context
         if (plugin == null)
-            return buildPlainList();
+            return buildPlainList(includeVanished);
 
-        final var players = Bukkit.getOnlinePlayers();
-        if (players == null)
-            return CANNOT_RETRIEVE_PLAYERS_MESSAGE;
+        final List<Player> players = listedPlayers(includeVanished);
 
         // Build a map from ranks to players that have that rank, with OP as a default
         final Map<CustomRank, List<Player>> playerRanks = new HashMap<>();
@@ -53,7 +56,7 @@ public final class PlayerListUtil
         // Without an op rank in the registry there is no bucket to default anyone into, so fall
         // back to the plain listing rather than dropping unranked players from the output.
         if (defaultRank == null)
-            return buildPlainList();
+            return buildPlainList(includeVanished);
 
         final Map<Title, List<Player>> playerTitles = new HashMap<>();
 
@@ -119,19 +122,20 @@ public final class PlayerListUtil
 
     /**
      * The players matching {@code membership} as a single group, for the filtered Discord list.
+     * Vanished admins are left out of both the group and the count unless {@code includeVanished}.
      */
-    public static String buildFilteredList(final String groupName, final Predicate<Player> membership)
+    public static String buildFilteredList(final String groupName, final Predicate<Player> membership,
+                                           final boolean includeVanished)
     {
         final FreedomPlugin plugin = PluginProvider.get();
+        final List<Player> listed = listedPlayers(includeVanished);
 
-        final List<Player> members = Bukkit.getOnlinePlayers()
-                                           .stream()
-                                           .map(Player.class::cast)
+        final List<Player> members = listed.stream()
                                            .filter(membership)
                                            .toList();
 
         return String.format("There are %s/%s players online.\n\n%s",
-            Bukkit.getOnlinePlayers().size(),
+            listed.size(),
             Bukkit.getMaxPlayers(),
             formatListing(groupName, members, plugin.ranks().byDisplayOrder()));
     }
@@ -141,11 +145,37 @@ public final class PlayerListUtil
         return ConfigEntry.FAMOUS_PLAYERS.getList().contains(player.getName().toLowerCase());
     }
 
+    /**
+     * Everyone online, leaving out vanished admins unless {@code includeVanished}.
+     */
+    private static List<Player> listedPlayers(final boolean includeVanished)
+    {
+        final FreedomPlugin plugin = PluginProvider.get();
+
+        return Bukkit.getOnlinePlayers()
+                     .stream()
+                     .filter(player -> includeVanished || plugin == null || !plugin.vanish().isVanished(player))
+                     .map(Player.class::cast)
+                     .toList();
+    }
+
+    /**
+     * {@code player}'s name, marked if they're vanished. Only lists that include vanished admins
+     * reach here with one, and only admins read those.
+     */
+    private static String listedName(final FreedomPlugin plugin, final Player player)
+    {
+        return plugin != null && plugin.vanish().isVanished(player)
+                ? String.format("%s (vanished)", player.getName())
+                : player.getName();
+    }
+
     private static String formatListing(final String groupName, final List<Player> members, final Comparator<Player> order)
     {
+        final FreedomPlugin plugin = PluginProvider.get();
         final List<String> names = members.stream()
                                           .sorted(order)
-                                          .map(Player::getName)
+                                          .map(player -> listedName(plugin, player))
                                           .toList();
 
         return String.format("%ss (%s): %s", groupName, names.size(), names.isEmpty() ? "None" : String.join(", ", names));

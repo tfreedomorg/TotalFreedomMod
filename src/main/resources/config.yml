@@ -122,7 +122,27 @@ blocked_commands:
   - 'n:b:/pardon-ip:_'
   - 'n:b:/toggledownfall:_'
   - 'n:b:/effect:Please use /potion to set effects.'
-  - 'n:b:/enderchest:_'
+  - 's:b:/openinv:_'
+  - 's:b:/openender:_'
+  - 's:b:/oi:_'
+  - 's:b:/inv:_'
+  - 's:b:/open:_'
+  - 's:b:/oe:_'
+  - 's:b:/clearinv:_'
+  - 's:b:/clearender:_'
+  - 's:b:/searchinv:_'
+  - 's:b:/searchender:_'
+  - 's:b:/se:_'
+  - 's:b:/searchenchant:_'
+  - 's:b:/searchenchants:_'
+  - 's:b:/searchcontainer:_'
+  - 's:b:/searchchest:_'
+  - 's:b:/silentcontainer:_'
+  - 's:b:/silentchest:_'
+  - 's:b:/silent:_'
+  - 's:b:/sc:_'
+  - 's:b:/anycontainer:_'
+  - 's:b:/anychest:_'
   - 'n:b:/spreadplayers:_'
   - 'n:b:/execute:_'
   - 'n:b:/blockdata:_'
@@ -1039,8 +1059,8 @@ tablist:
   #   ${afk_tag}      - Replaced with the afk_tag value below when the player is AFK; empty otherwise
   player_component: "${afk_tag}${prefix}${display_name}"
 
-  # Text value for ${afk_tag} when the player is AFK (requires EssentialsX).
-  afk_tag: " &7[AFK]"
+  # Text value for ${afk_tag} when the player is AFK (requires an AFK plugin, such as Sundries).
+  afk_tag: "&7[AFK] "
 
   # How often (in ticks) the header, footer, and player names are refreshed.
   # 20 ticks = 1 second.  Default is every 3 seconds.

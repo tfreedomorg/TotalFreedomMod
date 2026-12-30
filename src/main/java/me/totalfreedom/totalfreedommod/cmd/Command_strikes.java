@@ -31,12 +31,6 @@ public class Command_strikes extends TFCommand
 
     private void modify(CommandSender sender, Player player, int mod)
     {
-        if (isAdmin(player))
-        {
-            msg(sender, "<gray>Strikes may not be modified for admins.");
-            return;
-        }
-
         final PlayerData data = getData(player);
         final int newValue = data.getStrikes() + mod;
 
@@ -59,12 +53,6 @@ public class Command_strikes extends TFCommand
     @Subcommand("clear")
     public void clear(CommandSender sender, Player player)
     {
-        if (isAdmin(player))
-        {
-            msg(sender, "<gray>Strikes may not be modified for admins.");
-            return;
-        }
-
         final PlayerData data = getData(player);
         data.setStrikes(0);
         msg(sender, "<gray><player> now has no strikes.", Placeholder.unparsed("player", player.getName()));

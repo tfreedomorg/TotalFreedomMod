@@ -41,6 +41,7 @@ import org.bukkit.inventory.*;
 import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.totalfreedommod.FreedomService;
+import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.EntityVisitor;
 import me.totalfreedom.api.blocking.sweep.SweepContext;
 import me.totalfreedom.api.blocking.sweep.TileEntityVisitor;
@@ -51,7 +52,7 @@ import me.totalfreedom.totalfreedommod.util.FLog;
 import me.totalfreedom.totalfreedommod.util.FTask;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
-public class ItemValidator extends FreedomService
+public class ItemValidator extends FreedomService implements IItemValidator
 {
 
     private static final long LOG_INTERVAL_TICKS = 100L;
@@ -459,6 +460,7 @@ public class ItemValidator extends FreedomService
         }
     }
 
+    @Override
     public boolean isCursed(ItemStack item)
     {
         return scan(item).isCursed();
@@ -592,6 +594,11 @@ public class ItemValidator extends FreedomService
             return clearPlayerCraftingGrid(top, context, verdict);
         }
 
+        // These items belong to the player, not to the block, so clearing everything would wipe
+        // their ender chest over one bad item. Only the bad slots come out.
+        if (top.getType() == InventoryType.ENDER_CHEST)
+            return cleanInventory(top, 0L, context + " [ender chest filtered]");
+
         final Optional<InventoryHolder> holder = resolveEntityHolder(top);
         if (holder.isPresent())
         {
@@ -602,13 +609,8 @@ public class ItemValidator extends FreedomService
         {
             return escalateBlockContainer(block.get(), top, action, verdict, context);
         }
-        if (action == ContainerSweepPolicy.Action.CLEAR_CONTAINER)
-        {
-            top.clear();
-            recordDetection(verdict, context + " [container cleared]");
-            return true;
-        }
-        return false;
+
+        return cleanInventory(top, 0L, context + " [slots filtered]");
     }
 
     private boolean sanitizeInventoryHolder(InventoryHolder holder, String context)
@@ -1803,7 +1805,7 @@ public class ItemValidator extends FreedomService
 
         // A player-backed view has no container to remove; only its cursed slots were
         // stripped, so reporting a removal would be misleading.
-        FUtil.playerMsg(p, isPlayerBackedInventory(top)
+        FUtil.playerMsg(p, isPlayerBackedInventory(top) || top.getType() == InventoryType.ENDER_CHEST
                 ? "A cursed item was removed."
                 : "That container was removed because it contained invalid data.", NamedTextColor.GRAY);
     }

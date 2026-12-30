@@ -20,13 +20,13 @@ public class Command_realname extends TFCommand
     @Completer(value = "", position = 0, scope = Completer.Scope.ARGUMENT)
     public List<String> completeNickname(CommandSender sender, String partial)
     {
-        return NameCandidates.onlineNicknames(plugin(), server(), partial);
+        return NameCandidates.onlineNicknames(plugin(), sender, partial);
     }
 
     @Callback
     public void realname(CommandSender sender, @Greedy String nickname)
     {
-        final boolean foundOne = server().getOnlinePlayers()
+        final boolean foundOne = plugin().vanish().visiblePlayersFor(sender)
                 .stream()
                 .reduce(false, (found, player) ->
                     {

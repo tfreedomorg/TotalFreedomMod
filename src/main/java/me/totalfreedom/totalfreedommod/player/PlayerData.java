@@ -811,8 +811,7 @@ public class PlayerData implements IPlayerData
             this.nickname = null;
         final Player player = Bukkit.getPlayerExact(username);
         if (player != null)
-            player.displayName(hasCustomNickname() ? getDisplayedNickname() :
-                    Component.text(player.getName(), player.isOp() ? NamedTextColor.RED : NamedTextColor.WHITE));
+            player.displayName(getDisplayedNickname());
         PluginProvider.get().players().saveData(this);
     }
 

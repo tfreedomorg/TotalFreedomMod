@@ -1,7 +1,5 @@
 package me.totalfreedom.totalfreedommod.cmd;
 
-import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
-
 import java.util.List;
 
 import org.bukkit.Material;
@@ -45,7 +43,7 @@ public class Command_whohas extends TFCommand
                                                             player.displayName()
                                                                   .colorIfAbsent(NamedTextColor.WHITE)
                                                                   .hoverEvent(HoverEvent.showText(Component.text(player.getName())))
-                                                                  .clickEvent(ClickEvent.suggestCommand(plugin().bridges().require(EssentialsBridge.class).isEssentialsEnabled() ?
+                                                                  .clickEvent(ClickEvent.suggestCommand(server().getCommandMap().getCommand("invsee") != null ?
                                                                                                            "/invsee " + player.getName() :
                                                                                                            "/data get entity " + player.getUniqueId() + " Inventory"))
                                                         )

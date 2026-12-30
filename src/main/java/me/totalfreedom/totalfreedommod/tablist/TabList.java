@@ -1,7 +1,5 @@
 package me.totalfreedom.totalfreedommod.tablist;
 
-import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
-
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 
 import org.bukkit.entity.Player;
@@ -132,7 +130,6 @@ public class TabList extends FreedomService
         }
         ctx.playerComponentTemplate = ConfigEntry.TABLIST_PLAYER_COMPONENT.getString();
         ctx.afkTag = ConfigEntry.TABLIST_AFK_TAG.getString();
-        ctx.essentialsEnabled = plugin.bridges().require(EssentialsBridge.class).isEssentialsEnabled();
         return ctx;
     }
 
@@ -151,12 +148,8 @@ public class TabList extends FreedomService
         // A displayed title's tag is left out because the player's scoreboard team prefix already puts it on this entry.
         String prefix = plugin.services().require(ChatManager.class).buildPlayerPrefix(player, ChatManager.PrefixFormat.AMPERSAND, true);
 
-        // ${afk_tag} — AFK indicator (empty if not AFK or Essentials unavailable)
-        String afkTag = "";
-        if (ctx.essentialsEnabled && plugin.bridges().require(EssentialsBridge.class).isAfk(player.getName()))
-        {
-            afkTag = ctx.afkTag;
-        }
+        // ${afk_tag}: the AFK indicator, empty unless an AFK plugin says the player is AFK
+        final String afkTag = plugin.afk().isAfk(player) ? ctx.afkTag : "";
 
         String displayName = resolveDisplayName(player, ctx);
 
@@ -168,7 +161,7 @@ public class TabList extends FreedomService
                 .replace("${display_name}", displayName)
                 .replace("${name}", name);
 
-        return MessageUtils.legacyToComponent(resolved);
+        return Component.textOfChildren(plugin.vanish().tabListTag(player), MessageUtils.legacyToComponent(resolved));
     }
 
     // Returns the player's display name for the tab list:
@@ -253,6 +246,5 @@ public class TabList extends FreedomService
         Component footer;
         String playerComponentTemplate;
         String afkTag;
-        boolean essentialsEnabled;
     }
 }

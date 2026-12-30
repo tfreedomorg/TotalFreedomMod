@@ -497,11 +497,8 @@ public class PlayerList extends FreedomService implements IPlayerList
         }
 
         if (data.hasCustomNickname())
-        {
-            player.displayName(data.hasCustomNickname() ?
-                    data.getDisplayedNickname() :
-                    Component.text(player.getName(), player.isOp() ? NamedTextColor.RED : NamedTextColor.WHITE));
-        }
+            player.displayName(data.getDisplayedNickname());
+
         data.setLastJoinUnix(FUtil.getUnixTime());
 
         final String ip = sessionIp(player);

@@ -4,13 +4,16 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
+import me.totalfreedom.api.afk.IAfkService;
 import me.totalfreedom.api.banning.IBanManager;
+import me.totalfreedom.api.blocking.item.IItemValidator;
 import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.api.cmd.ICommandLoader;
 import me.totalfreedom.api.economy.IBank;
 import me.totalfreedom.api.economy.IEconomy;
 import me.totalfreedom.api.framework.IServiceManager;
 import me.totalfreedom.api.player.IPlayerData;
+import me.totalfreedom.api.player.IJoinLeaveMessages;
 import me.totalfreedom.api.player.IPlayerList;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.rank.IRankManager;
@@ -71,6 +74,12 @@ public interface FreedomAPI extends Plugin
     IGenerationService generation();
 
     IVanishService vanish();
+
+    IAfkService afk();
+
+    IJoinLeaveMessages joinLeaveMessages();
+
+    IItemValidator itemValidator();
 
     IConsoleSenderRegistry consoleSenders();
 

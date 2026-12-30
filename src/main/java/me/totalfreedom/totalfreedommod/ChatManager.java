@@ -1,5 +1,6 @@
 package me.totalfreedom.totalfreedommod;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -125,7 +126,14 @@ public class ChatManager extends FreedomService
         if (plugin.players().getData(player).isShushed() && !plugin.ranks().isAdmin(player))
             return;
 
-        ChatMentionUtil.pingMentions(plugin, event.message(), plugin.ranks().isAdmin(player));
+        // Only players who can see the message, so an ignored player can't ping whoever ignores them
+        final List<Player> viewers = event.viewers()
+                                          .stream()
+                                          .filter(Player.class::isInstance)
+                                          .map(Player.class::cast)
+                                          .toList();
+
+        ChatMentionUtil.pingMentions(plugin, event.message(), plugin.ranks().isAdmin(player), viewers);
     }
 
     private void handleChatEvent(AsyncChatEvent event)
@@ -190,7 +198,7 @@ public class ChatManager extends FreedomService
 
         // Finally, set message
         Component messageComponent = MessageUtils.formatChat(message, allowColors, allowSpecial);
-        messageComponent = ChatMentionUtil.highlight(messageComponent, plugin.ranks().isAdmin(player));
+        messageComponent = ChatMentionUtil.highlight(plugin, messageComponent, plugin.ranks().isAdmin(player));
         event.message(messageComponent);
 
         // The prefix comes from the shared builder so chat, the tab list, and
