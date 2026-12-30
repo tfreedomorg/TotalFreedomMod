@@ -73,15 +73,18 @@ public class GenericEconomyRepository implements EconomyRepository
         final String colBankApy = adapter.quoteIdentifier("apy_bps");
         final String colBankMintStart = adapter.quoteIdentifier("mint_window_start");
         final String colBankMinted = adapter.quoteIdentifier("minted_in_window");
+        final String colBankPreviousApy = adapter.quoteIdentifier("previous_apy_bps");
+        final String colBankApyChangedAt = adapter.quoteIdentifier("apy_changed_at");
         final String colBankUpdatedAt = adapter.quoteIdentifier("updated_at");
 
-        this.bankSelectColumns = String.format("%s, %s, %s, %s, %s, %s, %s",
-                colBankId, colBankName, colBankReserve, colBankSavings, colBankApy, colBankMintStart, colBankMinted);
-        this.bankUpsertSql = String.format("INSERT INTO %s (%s, %s, %s, %s, %s, %s, %s, %s) VALUES (?, ?, ?, 0, ?, ?, ?, %s) %s",
+        this.bankSelectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s, %s",
+                colBankId, colBankName, colBankReserve, colBankSavings, colBankApy, colBankMintStart, colBankMinted,
+                colBankPreviousApy, colBankApyChangedAt);
+        this.bankUpsertSql = String.format("INSERT INTO %s (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, %s) %s",
                 tblBank, colBankId, colBankName, colBankReserve, colBankSavings, colBankApy, colBankMintStart,
-                colBankMinted, colBankUpdatedAt, adapter.currentTimestamp(),
+                colBankMinted, colBankPreviousApy, colBankApyChangedAt, colBankUpdatedAt, adapter.currentTimestamp(),
                 adapter.upsertClause(colBankId, colBankName, colBankReserve, colBankSavings, colBankApy,
-                        colBankMintStart, colBankMinted, colBankUpdatedAt));
+                        colBankMintStart, colBankMinted, colBankPreviousApy, colBankApyChangedAt, colBankUpdatedAt));
 
         this.tblLoans = adapter.quoteIdentifier("economy_loans");
         final String colLoanId = adapter.quoteIdentifier("id");
@@ -270,7 +273,9 @@ public class GenericEconomyRepository implements EconomyRepository
                         rs.getLong("checking_balance") + rs.getLong("savings_balance"), // a savings balance is left over from before banks only had a reserve, so it folds into it
                         rs.getInt("apy_bps"),
                         rs.getLong("mint_window_start"),
-                        rs.getLong("minted_in_window")));
+                        rs.getLong("minted_in_window"),
+                        rs.getInt("previous_apy_bps"),
+                        rs.getLong("apy_changed_at")));
             }
         }
 
@@ -286,7 +291,9 @@ public class GenericEconomyRepository implements EconomyRepository
                 data.reserve(),
                 data.apyBasisPoints(),
                 data.mintWindowStart(),
-                data.mintedInWindow());
+                data.mintedInWindow(),
+                data.previousApyBasisPoints(),
+                data.apyChangedAt());
     }
 
     @Override

@@ -25,6 +25,8 @@ final class Bank implements IBank
 
     private volatile String name;
     private volatile int apyBasisPoints;
+    private volatile int previousApyBasisPoints;
+    private volatile long apyChangedAt;
 
     /**
      * Unix timestamp (seconds) at which the current mint window opened, or 0 if none has.
@@ -144,37 +146,57 @@ final class Bank implements IBank
             throw new IllegalArgumentException(String.format("An APY must be between 0 and %d basis points.", MAXIMUM_APY_BASIS_POINTS));
 
         ecoManager.accrueLoadedPlayers();
-        apyBasisPoints = basisPoints;
+        if (basisPoints != apyBasisPoints)
+        {
+            previousApyBasisPoints = apyBasisPoints;
+            apyChangedAt = Instant.now().getEpochSecond();
+            apyBasisPoints = basisPoints;
+        }
+
         ecoManager.saveBank(this);
     }
 
     /**
-     * The interest {@code balance} earns over {@code elapsedSeconds} at this bank's rate, rounded
-     * down to a whole coin. Compounding is continuous in time, so paying it out in one go or in
-     * many smaller passes comes to the same amount.
+     * The interest {@code balance} earns between {@code fromSeconds} and {@code toSeconds} (unix
+     * timestamps), rounded down to a whole coin. Compounding is continuous in time, so paying it
+     * out in one go or in many smaller passes comes to the same amount.
+     * <p>
+     * Online savers are paid up before a rate changes, but a saver who was away is not, so when the
+     * rate changed inside their window the stretch before the change earns the old rate and only the
+     * rest earns the new one. Only the most recent change is remembered, so someone away across
+     * two changes has the stretch before the first one paid at the middle rate.
      */
-    long interestFor(final long balance, final long elapsedSeconds)
+    long interestFor(final long balance, final long fromSeconds, final long toSeconds)
     {
-        if (apyBasisPoints <= 0 || balance <= 0 || elapsedSeconds <= 0)
+        if (balance <= 0 || toSeconds <= fromSeconds)
             return 0;
 
-        final double growth = Math.pow(1.0 + apyBasisPoints / 10_000.0, elapsedSeconds / SECONDS_PER_YEAR);
+        final long changedAt = Math.min(Math.max(apyChangedAt, fromSeconds), toSeconds);
+        final double growth = growthOver(previousApyBasisPoints, changedAt - fromSeconds)
+                * growthOver(apyBasisPoints, toSeconds - changedAt);
         final double earned = balance * (growth - 1.0);
 
         return earned >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) earned;
+    }
+
+    private double growthOver(final int basisPoints, final long elapsedSeconds)
+    {
+        return Math.pow(1.0 + basisPoints / 10_000.0, elapsedSeconds / SECONDS_PER_YEAR);
     }
 
     EcoBankData snapshot()
     {
         synchronized (ecoManager)
         {
-            return new EcoBankData(id, name, reserve.balance(), apyBasisPoints, mintWindowStart, mintedInWindow);
+            return new EcoBankData(id, name, reserve.balance(), apyBasisPoints, mintWindowStart, mintedInWindow,
+                    previousApyBasisPoints, apyChangedAt);
         }
     }
 
     /**
      * Folds freshly-loaded storage into the live bank while keeping whatever changed since the
      * last time storage was read, so a bank that was used before the database connected loses nothing.
+     * The rate comes from storage unless it was changed here more recently than storage knows of.
      */
     void reconcile(final EcoBankData data)
     {
@@ -186,7 +208,12 @@ final class Bank implements IBank
 
             if (!data.name().isBlank())
                 name = data.name();
-            apyBasisPoints = data.apyBasisPoints();
+            if (data.apyChangedAt() >= apyChangedAt)
+            {
+                apyBasisPoints = data.apyBasisPoints();
+                previousApyBasisPoints = data.previousApyBasisPoints();
+                apyChangedAt = data.apyChangedAt();
+            }
 
             if (data.mintWindowStart() > mintWindowStart)
             {
@@ -209,6 +236,7 @@ final class Bank implements IBank
     void markPersisted(final EcoBankData data)
     {
         persisted = data;
+        loaded = true;
     }
 
     boolean loaded()

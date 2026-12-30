@@ -128,7 +128,9 @@ final class EcoJsonStore
                 reserve,
                 (int) optionalLong(json, "apyBasisPoints"),
                 optionalLong(json, "mintWindowStart"),
-                optionalLong(json, "mintedInWindow")));
+                optionalLong(json, "mintedInWindow"),
+                (int) optionalLong(json, "previousApyBasisPoints"),
+                optionalLong(json, "apyChangedAt")));
     }
 
     synchronized void saveBank(EcoBankData data) throws IOException

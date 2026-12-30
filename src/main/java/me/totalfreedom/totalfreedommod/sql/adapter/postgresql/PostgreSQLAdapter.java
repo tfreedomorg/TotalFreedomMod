@@ -524,6 +524,8 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "apy_bps" INTEGER NOT NULL DEFAULT 0,
                 "mint_window_start" BIGINT NOT NULL DEFAULT 0,
                 "minted_in_window" BIGINT NOT NULL DEFAULT 0,
+                "previous_apy_bps" INTEGER NOT NULL DEFAULT 0,
+                "apy_changed_at" BIGINT NOT NULL DEFAULT 0,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
@@ -534,6 +536,8 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"apy_bps\" INTEGER NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"mint_window_start\" BIGINT NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"minted_in_window\" BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"previous_apy_bps\" INTEGER NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_bank\" ADD COLUMN IF NOT EXISTS \"apy_changed_at\" BIGINT NOT NULL DEFAULT 0");
     }
 
     private void createPunishmentHistoryTable() throws SQLException

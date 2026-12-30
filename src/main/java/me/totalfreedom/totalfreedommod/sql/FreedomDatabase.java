@@ -47,6 +47,13 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
     private boolean readyFired = false;
 
     /**
+     * Set when the pool or the schema could not be built, which is final until the next start. Domains
+     * use it to tell a database that is still connecting from one that is never coming, so they know
+     * whether holding writes back for it is still worth it.
+     */
+    private volatile boolean initializationFailed = false;
+
+    /**
      * Held while one punishment is recorded and its points checked, see
      * {@link #recordPunishmentAsync(PunishmentHistoryEntry)}.
      */
@@ -119,7 +126,11 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
             }))
             .subscribe(
                     ignored -> {},
-                    ex -> FLog.error("Failed to initialize database, every domain stays on its JSON fallback", ex),
+                    ex ->
+                    {
+                        initializationFailed = true;
+                        FLog.error("Failed to initialize database, every domain stays on its JSON fallback", ex);
+                    },
                     () -> sync("FreedomDatabase/ready", this::fireReady));
     }
 
@@ -215,6 +226,7 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
         }
 
         initialized = false;
+        initializationFailed = false;
         punishmentHistorySqlReady = false;
         fallbackPunishmentHistoryRepository = null;
 
@@ -223,6 +235,14 @@ public class FreedomDatabase extends FreedomService implements IFreedomDatabase
         readyCallbacks.clear();
 
         FLog.info("Database shutdown complete");
+    }
+
+    /**
+     * Whether starting the database failed for good, as opposed to it still being on its way.
+     */
+    public boolean hasFailed()
+    {
+        return initializationFailed;
     }
 
     /**

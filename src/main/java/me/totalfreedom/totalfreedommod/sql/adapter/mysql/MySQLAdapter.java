@@ -526,6 +526,8 @@ public class MySQLAdapter extends DatabaseAdapter
                 `apy_bps` INT NOT NULL DEFAULT 0,
                 `mint_window_start` BIGINT NOT NULL DEFAULT 0,
                 `minted_in_window` BIGINT NOT NULL DEFAULT 0,
+                `previous_apy_bps` INT NOT NULL DEFAULT 0,
+                `apy_changed_at` BIGINT NOT NULL DEFAULT 0,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
@@ -536,6 +538,8 @@ public class MySQLAdapter extends DatabaseAdapter
         addColumnIfMissing("economy_bank", "apy_bps", "INT NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_bank", "mint_window_start", "BIGINT NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_bank", "minted_in_window", "BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "previous_apy_bps", "INT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "apy_changed_at", "BIGINT NOT NULL DEFAULT 0");
     }
 
     /**

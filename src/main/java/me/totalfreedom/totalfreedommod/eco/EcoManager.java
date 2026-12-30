@@ -414,22 +414,35 @@ public class EcoManager extends FreedomService implements IEconomy
             plugin.messages().send(online, "<red>Your checking account ran short. <overdue> coins are still overdue, so keep it funded with /bank deposit.", details);
     }
 
+    /**
+     * Pays a savings account's interest up to now and restarts its clock, ahead of a change to its
+     * balance. Restarting the clock is what stops a later, bigger balance from being paid for time
+     * it was not there. The price is that interest under a whole coin which had not built up to one
+     * yet is dropped at that moment, which is less than a coin per change.
+     */
     private void settleSavings(final IAccount account)
     {
         if (account.kind() != AccountKind.SAVINGS)
             return;
 
         accountOf(account).player()
-                          .ifPresent(this::accrue);
+                          .ifPresent(player ->
+                          {
+                              accrue(player);
+
+                              if (player.storageLoaded())
+                                  player.setSavingsAccruedAt(Instant.now().getEpochSecond());
+                          });
     }
 
     /**
      * Pays {@code player} the interest their savings earned since they were last paid, out of the
      * reserve of the bank that holds them. Callers hold this manager's lock.
      * <p>
-     * Time only counts while there is something earning. With no savings, no rate, or no stamp
-     * yet, the clock just starts now. Interest worth less than a whole coin is left to build up
-     * and the clock is not moved, so small balances still earn once enough time has passed. When
+     * Time only counts while there is something earning. With no savings or no stamp
+     * yet, the clock just starts now. A rate of 0 simply earns nothing. Interest worth less than a whole coin is left to build up
+     * and the clock is not moved, so small balances still earn once enough time has passed, until the
+     * balance changes (see {@link #settleSavings}). When
      * the reserve cannot cover what is owed it pays what it has, and the rest is not owed later.
      * Nothing is paid before the player's saved data has loaded, because the real stamp is not
      * known until then.
@@ -443,13 +456,13 @@ public class EcoManager extends FreedomService implements IEconomy
         final Account savings = (Account) player.savings();
         final Bank holder = (Bank) savings.bank().orElse(serverBank);
 
-        if (player.savingsAccruedAt() == 0 || savings.balance() == 0 || holder.apyBasisPoints() == 0)
+        if (player.savingsAccruedAt() == 0 || savings.balance() == 0)
         {
             player.setSavingsAccruedAt(now);
             return;
         }
 
-        final long earned = holder.interestFor(savings.balance(), now - player.savingsAccruedAt());
+        final long earned = holder.interestFor(savings.balance(), player.savingsAccruedAt(), now);
         if (earned < 1)
             return;
 
@@ -540,7 +553,7 @@ public class EcoManager extends FreedomService implements IEconomy
 
     private Mono<Void> savePlayerSnapshot(final EcoPlayer player, final EcoPlayerData snapshot)
     {
-        if (!player.storageLoaded())
+        if (!player.storageLoaded() && !sqlUnavailable())
             return Mono.empty();
 
         final boolean balanceChanged = player.hasBalanceChanges(snapshot);
@@ -647,7 +660,7 @@ public class EcoManager extends FreedomService implements IEconomy
 
     private Mono<Void> saveBankSnapshot(final Bank bank, final EcoBankData snapshot)
     {
-        if (!bank.loaded())
+        if (!bank.loaded() && !sqlUnavailable())
             return Mono.empty();
 
         final boolean changed = !snapshot.equals(bank.persisted());
@@ -730,7 +743,7 @@ public class EcoManager extends FreedomService implements IEconomy
             banks.values()
                  .stream()
                  .filter(bank -> !bank.loaded())
-                 .forEach(bank -> bank.reconcile(new EcoBankData(bank.id(), bank.name(), 0L, 0, 0L, 0L)));
+                 .forEach(bank -> bank.reconcile(new EcoBankData(bank.id(), bank.name(), 0L, 0, 0L, 0L, 0, 0L)));
             banks.values()
                  .forEach(this::saveBank);
         }
@@ -835,6 +848,17 @@ public class EcoManager extends FreedomService implements IEconomy
         {
             FLog.warn("Failed to load loan data from SQL", ex);
         }
+    }
+
+    /**
+     * Whether SQL is never going to be there, because it is not set up or failed to start. Writes
+     * are held back until storage has been read so a fresh, empty balance cannot overwrite real
+     * data once SQL connects; with no SQL coming that wait would last forever, so saving to the
+     * JSON fallback goes ahead instead.
+     */
+    private boolean sqlUnavailable()
+    {
+        return plugin.database() == null || plugin.database().hasFailed();
     }
 
     private boolean usingSql()

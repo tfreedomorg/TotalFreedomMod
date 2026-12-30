@@ -550,6 +550,8 @@ public class SQLiteAdapter extends DatabaseAdapter
                 apy_bps INTEGER NOT NULL DEFAULT 0,
                 mint_window_start INTEGER NOT NULL DEFAULT 0,
                 minted_in_window INTEGER NOT NULL DEFAULT 0,
+                previous_apy_bps INTEGER NOT NULL DEFAULT 0,
+                apy_changed_at INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
@@ -559,6 +561,8 @@ public class SQLiteAdapter extends DatabaseAdapter
         addColumnIfMissing("economy_bank", "apy_bps", "INTEGER NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_bank", "mint_window_start", "INTEGER NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_bank", "minted_in_window", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "previous_apy_bps", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_bank", "apy_changed_at", "INTEGER NOT NULL DEFAULT 0");
     }
 
     /**

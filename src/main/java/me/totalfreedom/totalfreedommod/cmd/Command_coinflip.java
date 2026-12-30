@@ -53,6 +53,12 @@ public class Command_coinflip extends TFCommand
         }
 
         final var house = plugin().economy().serverBank().reserve();
+        if (house.balance() < amount)
+        {
+            msg(player, "<red>The bank cannot cover a win of that size right now, so the flip was not played. Try a smaller wager.");
+            return;
+        }
+
         final var wager = plugin().economy().transfer(ecoPlayer.wallet(), house, amount, 0);
         if (wager.status() != TStatus.SUCCESS)
         {
