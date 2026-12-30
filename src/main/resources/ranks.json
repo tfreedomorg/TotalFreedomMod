@@ -151,6 +151,7 @@
       "tfm.admin.signspy",
       "tfm.admin.sqlstatus",
       "tfm.admin.strike",
+      "tfm.admin.tps",
       "tfm.admin.undisguiseall",
       "tfm.admin.warn",
       "tfm.admin.whohas",
