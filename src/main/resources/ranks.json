@@ -110,6 +110,8 @@
       "tfm.admin.aeclear",
       "tfm.admin.announce",
       "tfm.admin.exp.others",
+      "tfm.admin.enderchest.others",
+      "tfm.admin.invsee",
       "tfm.admin.autoclear",
       "tfm.admin.autotp",
       "tfm.admin.ban",
