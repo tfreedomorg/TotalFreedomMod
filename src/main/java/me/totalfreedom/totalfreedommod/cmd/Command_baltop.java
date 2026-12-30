@@ -91,15 +91,15 @@ public class Command_baltop extends TFCommand
     private void sendOnlinePage(CommandSender sender, int page, long offset)
     {
         final Map<String, WalletBalance> loadedBalances = new HashMap<>();
-        plugin().economy().getLoadedPlayers()
+        plugin().economy().players()
                 .stream()
-                .map(player -> new WalletBalance(player.name(), player.getWallet().balance()))
+                .map(player -> new WalletBalance(player.name(), player.wallet().balance()))
                 .filter(balance -> balance.balance() > 0)
                 .forEach(balance -> loadedBalances.put(key(balance.username()), balance));
 
         final List<WalletBalance> sortedBalances = loadedBalances.values()
                 .stream()
-                .sorted(Comparator.comparingInt(WalletBalance::balance)
+                .sorted(Comparator.comparingLong(WalletBalance::balance)
                         .reversed()
                         .thenComparing(WalletBalance::username, String.CASE_INSENSITIVE_ORDER))
                 .toList();
@@ -141,5 +141,5 @@ public class Command_baltop extends TFCommand
         return username.toLowerCase(Locale.ROOT);
     }
 
-    private record WalletBalance(String username, int balance) {}
+    private record WalletBalance(String username, long balance) {}
 }

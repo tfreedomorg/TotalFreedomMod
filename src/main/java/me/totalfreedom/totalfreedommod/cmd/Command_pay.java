@@ -14,7 +14,7 @@ import me.totalfreedom.api.economy.TStatus;
 public class Command_pay extends TFCommand
 {
     @Callback
-    public void pay(Player sender, Player recipient, int amount)
+    public void pay(Player sender, Player recipient, long amount)
     {
         if (sender.getUniqueId().equals(recipient.getUniqueId()))
         {
@@ -28,19 +28,18 @@ public class Command_pay extends TFCommand
             return;
         }
 
-        final IEcoPlayer senderEconomy = plugin().economy().getEcoPlayer(sender);
-        final IEcoPlayer recipientEconomy = plugin().economy().getEcoPlayer(recipient);
-        if (recipientEconomy.getWallet().balance() > Integer.MAX_VALUE - amount)
-        {
-            msg(sender, "<red><player>'s wallet cannot hold that many coins.",
-                    Placeholder.unparsed("player", recipient.getName()));
-            return;
-        }
-
-        final var transaction = senderEconomy.getWallet().pay(recipientEconomy, amount);
+        final IEcoPlayer senderEconomy = plugin().economy().player(sender);
+        final IEcoPlayer recipientEconomy = plugin().economy().player(recipient);
+        final var transaction = plugin().economy().transfer(senderEconomy.wallet(), recipientEconomy.wallet(), amount, 0);
         if (transaction.status() == TStatus.INSUFFICIENT_FUNDS)
         {
             msg(sender, "<red>You do not have enough coins in your wallet.");
+            return;
+        }
+        if (transaction.status() == TStatus.BALANCE_LIMIT)
+        {
+            msg(sender, "<red><player>'s wallet cannot hold that many coins.",
+                    Placeholder.unparsed("player", recipient.getName()));
             return;
         }
         if (transaction.status() != TStatus.SUCCESS)
@@ -49,14 +48,13 @@ public class Command_pay extends TFCommand
             return;
         }
 
-        plugin().economy().save();
         msg(sender, "<green>Paid <amount> coins to <player>. Your wallet now has <balance> coins.",
                 Formatter.number("amount", amount),
                 Placeholder.unparsed("player", recipient.getName()),
-                Formatter.number("balance", senderEconomy.getWallet().balance()));
+                Formatter.number("balance", senderEconomy.wallet().balance()));
         msg(recipient, "<green><player> paid you <amount> coins. Your wallet now has <balance> coins.",
                 Placeholder.unparsed("player", sender.getName()),
                 Formatter.number("amount", amount),
-                Formatter.number("balance", recipientEconomy.getWallet().balance()));
+                Formatter.number("balance", recipientEconomy.wallet().balance()));
     }
 }

@@ -45,28 +45,15 @@ public class Command_coinflip extends TFCommand
             return;
         }
 
-        final IEcoPlayer ecoPlayer = plugin().economy().getEcoPlayer(player);
-        if (ecoPlayer.getWallet().balance() < amount)
+        final IEcoPlayer ecoPlayer = plugin().economy().player(player);
+        if (ecoPlayer.wallet().balance() < amount)
         {
             msg(player, "<red>You do not have enough coins in your wallet.");
             return;
         }
 
-        final var bank = plugin().economy().bank();
-        final int bankBalance = bank.bankNative().checkingBalance();
-        if (bankBalance > Integer.MAX_VALUE - amount)
-        {
-            msg(player, "<red>The house cannot accept this wager right now.");
-            return;
-        }
-
-        if (ecoPlayer.getWallet().balance() > Integer.MAX_VALUE - amount)
-        {
-            msg(player, "<red>Your wallet cannot hold the maximum payout for this wager.");
-            return;
-        }
-
-        final var wager = ecoPlayer.getWallet().withdraw(bank, amount, 0);
+        final var house = plugin().economy().serverBank().reserve();
+        final var wager = plugin().economy().transfer(ecoPlayer.wallet(), house, amount, 0);
         if (wager.status() != TStatus.SUCCESS)
         {
             msg(player, "<red>Your wager could not be placed.");
@@ -76,38 +63,34 @@ public class Command_coinflip extends TFCommand
         final String result = ThreadLocalRandom.current().nextBoolean() ? "heads" : "tails";
         if (normalizedGuess.equals(result))
         {
-            final var payout = ecoPlayer.getWallet().deposit(ecoPlayer, amount * 2, 0);
+            final var payout = plugin().economy().transfer(house, ecoPlayer.wallet(), amount * 2L, 0);
             if (payout.status() != TStatus.SUCCESS)
             {
-                final var refund = bank.withdraw(ecoPlayer.getWallet(), amount, 0);
+                final var refund = plugin().economy().transfer(house, ecoPlayer.wallet(), amount, 0);
                 if (refund.status() != TStatus.SUCCESS)
                 {
                     FLog.error("Could not refund {} coins to {} after a failed coinflip payout",
                             amount, player.getName());
-                    plugin().economy().save(ecoPlayer);
                     msg(player, "<red>The payout failed and your wager could not be refunded. Please contact staff.");
                     return;
                 }
 
                 msg(player, "<red>The house could not complete your payout. Your wager was refunded.");
-                plugin().economy().save(ecoPlayer);
                 return;
             }
 
-            plugin().economy().save(ecoPlayer);
             msg(player, "<green>You guessed <guess> and the coin landed on <result>! You won <winnings> coins, including your wager. Your wallet now has <balance> coins.",
                     Placeholder.unparsed("guess", normalizedGuess),
                     Placeholder.unparsed("result", result),
                     Formatter.number("winnings", amount * 2),
-                    Formatter.number("balance", ecoPlayer.getWallet().balance()));
+                    Formatter.number("balance", ecoPlayer.wallet().balance()));
             return;
         }
 
-        plugin().economy().save(ecoPlayer);
         msg(player, "<red>You guessed <guess>, but the coin landed on <result>. You lost <amount> coins. Your wallet now has <balance> coins.",
                 Placeholder.unparsed("guess", normalizedGuess),
                 Placeholder.unparsed("result", result),
                 Formatter.number("amount", amount),
-                Formatter.number("balance", ecoPlayer.getWallet().balance()));
+                Formatter.number("balance", ecoPlayer.wallet().balance()));
     }
 }

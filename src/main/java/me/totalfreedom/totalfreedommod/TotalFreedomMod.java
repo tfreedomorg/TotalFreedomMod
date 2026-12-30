@@ -18,7 +18,7 @@ import me.totalfreedom.api.blocking.sweep.ISweepScheduler;
 import me.totalfreedom.totalfreedommod.cmd.Messenger;
 import me.totalfreedom.totalfreedommod.cmd.CommandLoader;
 import me.totalfreedom.api.economy.IBank;
-import me.totalfreedom.api.economy.IEcoManager;
+import me.totalfreedom.api.economy.IEconomy;
 import me.totalfreedom.api.rank.IConsoleSenderRegistry;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.api.afk.IAfkService;
@@ -174,7 +174,7 @@ public class TotalFreedomMod extends JavaPlugin implements FreedomPlugin
     }
 
     @Override
-    public IEcoManager economy()
+    public IEconomy economy()
     {
         return aggregate.economy();
     }

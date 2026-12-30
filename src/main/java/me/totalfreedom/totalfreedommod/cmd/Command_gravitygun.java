@@ -2,14 +2,18 @@ package me.totalfreedom.totalfreedommod.cmd;
 
 import java.io.IOException;
 
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
+import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.annotation.Subcommand;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
-@Command(name = "gravitygun", description = "Get or configure the Gravity Gun.", usage = "/gravitygun [optin|optout]")
+@Command(name = "gravitygun", description = "Get or configure the Gravity Gun.", usage = "/gravitygun [optin|optout|release <player>]")
 public class Command_gravitygun extends ShopAbilityCommand
 {
     @Callback
@@ -30,6 +34,17 @@ public class Command_gravitygun extends ShopAbilityCommand
     public void optOut(Player player)
     {
         setPlayerConsent(player, false);
+    }
+
+    @Callback
+    @Subcommand("release")
+    @Permission(permission = "tfm.admin.gravitygun.release")
+    public void release(CommandSender sender, Player target)
+    {
+        plugin().shop().forceReleaseGravityGunTarget(target);
+        msg(sender, "<green>Reset Gravity Gun effects on <player>.",
+                Placeholder.unparsed("player", target.getName()));
+        msg(target, "<yellow>Your Gravity Gun effects were manually reset by an admin.");
     }
 
     private void setPlayerConsent(Player player, boolean optedIn)
