@@ -164,7 +164,7 @@ public class Command_tempban extends TFCommand
 					.sendTBanMessage(sender.getName(), canonicalName, reason, expiry, player == null);
         }
 
-        if (rollback)
+        if (rollback && !(sender instanceof Player && isAdmin(sender) && player != null && isAdmin(player)))
             plugin().bridges().require(CoreProtectBridge.class).rollbackAfterDisconnect(canonicalName);
 
         if (data != null && !data.isActiveStaff())
