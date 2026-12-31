@@ -42,7 +42,7 @@ public final class DiscoArmour
     public static final ShopItem ITEM = new ShopItem(
             "discoarmour",
             "Disco Armour",
-            1200,
+            1000,
             Material.LEATHER_CHESTPLATE,
             "/discoarmour",
             "A colour-cycling leather armour set",

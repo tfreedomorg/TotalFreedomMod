@@ -479,6 +479,7 @@ public class MySQLAdapter extends DatabaseAdapter
                 `savings_accrued_at` BIGINT NOT NULL DEFAULT 0,
                 `interest_earned` BIGINT NOT NULL DEFAULT 0,
                 `shop_spent` BIGINT NOT NULL DEFAULT 0,
+                `donation_credit` BIGINT NOT NULL DEFAULT 0,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW()
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
@@ -490,6 +491,7 @@ public class MySQLAdapter extends DatabaseAdapter
         addColumnIfMissing("economy_players", "savings_accrued_at", "BIGINT NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_players", "interest_earned", "BIGINT NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_players", "shop_spent", "BIGINT NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "donation_credit", "BIGINT NOT NULL DEFAULT 0");
     }
 
     private void createEconomyLoansTable() throws SQLException

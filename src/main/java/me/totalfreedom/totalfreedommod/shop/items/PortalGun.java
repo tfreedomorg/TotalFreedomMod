@@ -35,7 +35,7 @@ public final class PortalGun
     public static final ShopItem ITEM = new ShopItem(
             "portalstick",
             "Portal Gun",
-            5000,
+            4250,
             Material.DIAMOND_HORSE_ARMOR,
             "/portalgun",
             "Left-click: first portal\nRight-click: second portal\nQ: remove portals",

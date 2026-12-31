@@ -12,6 +12,7 @@ import me.totalfreedom.api.economy.ILoan;
 import me.totalfreedom.api.economy.ILoan.Interval;
 import me.totalfreedom.api.economy.LoanResult;
 import me.totalfreedom.api.economy.TStatus;
+import me.totalfreedom.api.economy.TransferResult;
 import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
@@ -20,7 +21,8 @@ import org.bukkit.entity.Player;
 
 @Command(name = "economy",
          description = "Command for managing the Server economy",
-         usage = "/economy [info <player> | pay <player> <amount> | loan <player> <amount> <interest%> <frequency> <installments> | tax <player> <percent> | mint <amount> | apy <percent>]")
+         usage = "/economy [info <player> | pay <player> <amount> | loan <player> <amount> <interest%> <frequency> <installments> | tax <player> <percent> | mint <amount> | apy <percent>]",
+         aliases = {"eco"})
 @Permission(permission = "tfm.manage.economy")
 public class Command_economy extends TFCommand
 {
@@ -154,10 +156,12 @@ public class Command_economy extends TFCommand
         }
 
         final IEcoPlayer taxed = manager.player(target);
-        final long fromWallet = collectTax(taxed.wallet(), percent);
-        final long fromChecking = collectTax(taxed.checking(), percent);
+        final Tax fromWallet = collectTax(taxed.wallet(), percent);
+        final Tax fromChecking = collectTax(taxed.checking(), percent);
+        final long covered = fromWallet.covered() + fromChecking.covered();
+        final long total = fromWallet.taken() + fromChecking.taken() + covered;
 
-        if (fromWallet + fromChecking == 0)
+        if (total == 0)
         {
             msg(sender, "<red><player> has no coins in their wallet or checking to tax.",
                 Placeholder.unparsed("player", target.getName()));
@@ -167,10 +171,16 @@ public class Command_economy extends TFCommand
         adminAction(sender, "<red>Taxing <player> <percent>% of their wallet and checking (<amount> coins)",
             Placeholder.unparsed("player", target.getName()),
             Formatter.number("percent", percent),
-            Formatter.number("amount", fromWallet + fromChecking));
+            Formatter.number("amount", total));
         msg(target, "<red>You were taxed <wallet> coins from your wallet and <checking> coins from your checking account.",
-            Formatter.number("wallet", fromWallet),
-            Formatter.number("checking", fromChecking));
+            Formatter.number("wallet", fromWallet.taken()),
+            Formatter.number("checking", fromChecking.taken()));
+
+        if (covered == 0)
+            return;
+
+        msg(target, "<green>Your donations covered <covered> coins of that tax.", Formatter.number("covered", covered));
+        msg(sender, "<gray>Donations covered <covered> of those coins.", Formatter.number("covered", covered));
     }
 
     @Callback
@@ -213,18 +223,22 @@ public class Command_economy extends TFCommand
     }
 
     /**
-     * Sends {@code percent} of {@code account}'s balance to the server bank.
+     * Taxes {@code percent} of {@code account}'s balance.
      *
-     * @return How many coins were taken, which is 0 if the account was too small to owe a whole coin or the transfer failed.
+     * @return What was paid, which is nothing if the account was too small to owe a whole coin or the transfer failed.
      */
-    private long collectTax(final IAccount account, final int percent)
+    private Tax collectTax(final IAccount account, final int percent)
     {
         final long balance = account.balance();
         final long owed = balance / 100 * percent + balance % 100 * percent / 100;
         if (owed == 0)
-            return 0;
+            return new Tax(0, 0);
 
-        return manager.transfer(account, manager.serverBank().reserve(), owed, 0).succeeded() ? owed : 0;
+        final TransferResult result = manager.collectTax(account, owed);
+        if (!result.succeeded())
+            return new Tax(0, 0);
+
+        return new Tax(result.amount(), owed - result.amount());
     }
 
     /**
@@ -240,4 +254,10 @@ public class Command_economy extends TFCommand
         msg(sender, status == TStatus.INSUFFICIENT_FUNDS ? insufficientFundsMessage : status.message());
         return true;
     }
+
+    /**
+     * @param taken coins that left the account
+     * @param covered coins of the tax that donations paid instead
+     */
+    private record Tax(long taken, long covered) {}
 }

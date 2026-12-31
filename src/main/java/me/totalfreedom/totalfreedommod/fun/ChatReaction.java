@@ -49,8 +49,8 @@ public class ChatReaction extends FreedomService
     private static final String SYMBOL_POOL = "!@#$%^*";
     private static final String CHARACTER_POOL = LETTER_POOL + NUMBER_POOL + SYMBOL_POOL;
     private static final long MINIMUM_REACTION_NANOS = TimeUnit.SECONDS.toNanos(1);
-    private static final int DEFAULT_MINIMUM_REWARD = 90;
-    private static final int DEFAULT_MAXIMUM_REWARD = 150;
+    private static final int DEFAULT_MINIMUM_REWARD = 30;
+    private static final int DEFAULT_MAXIMUM_REWARD = 65;
     private static final int MINIMUM_PHRASE_LENGTH = 3;
     private static final Sound APPEAR_SOUND = Sound.ENTITY_EXPERIENCE_ORB_PICKUP;
     private static final Sound WIN_SOUND = Sound.UI_TOAST_CHALLENGE_COMPLETE;
@@ -417,22 +417,22 @@ public class ChatReaction extends FreedomService
     private void loadMathRewardRanges()
     {
         final RewardRange easy = new RewardRange(
-                ConfigEntry.CHATREACTION_MATH_EASY_MIN_REWARD.getInteger(90),
-                ConfigEntry.CHATREACTION_MATH_EASY_MAX_REWARD.getInteger(119));
+                ConfigEntry.CHATREACTION_MATH_EASY_MIN_REWARD.getInteger(30),
+                ConfigEntry.CHATREACTION_MATH_EASY_MAX_REWARD.getInteger(41));
         final RewardRange medium = new RewardRange(
-                ConfigEntry.CHATREACTION_MATH_MEDIUM_MIN_REWARD.getInteger(120),
-                ConfigEntry.CHATREACTION_MATH_MEDIUM_MAX_REWARD.getInteger(149));
+                ConfigEntry.CHATREACTION_MATH_MEDIUM_MIN_REWARD.getInteger(42),
+                ConfigEntry.CHATREACTION_MATH_MEDIUM_MAX_REWARD.getInteger(53));
         final RewardRange hard = new RewardRange(
-                ConfigEntry.CHATREACTION_MATH_HARD_MIN_REWARD.getInteger(150),
-                ConfigEntry.CHATREACTION_MATH_HARD_MAX_REWARD.getInteger(180));
+                ConfigEntry.CHATREACTION_MATH_HARD_MIN_REWARD.getInteger(54),
+                ConfigEntry.CHATREACTION_MATH_HARD_MAX_REWARD.getInteger(65));
 
         if (!easy.isValid() || !medium.isValid() || !hard.isValid()
                 || easy.maximum() >= medium.minimum() || medium.maximum() >= hard.minimum())
         {
             FLog.warn("Invalid chat reaction math rewards. Using default difficulty reward ranges.");
-            mathRewardRanges.put(MathDifficulty.EASY, new RewardRange(90, 119));
-            mathRewardRanges.put(MathDifficulty.MEDIUM, new RewardRange(120, 149));
-            mathRewardRanges.put(MathDifficulty.HARD, new RewardRange(150, 180));
+            mathRewardRanges.put(MathDifficulty.EASY, new RewardRange(30, 41));
+            mathRewardRanges.put(MathDifficulty.MEDIUM, new RewardRange(42, 53));
+            mathRewardRanges.put(MathDifficulty.HARD, new RewardRange(54, 65));
             return;
         }
 

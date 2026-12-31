@@ -15,7 +15,7 @@ public final class RideablePearl
     public static final ShopItem ITEM = new ShopItem(
             "rideablepearl",
             "Rideable Ender Pearl",
-            700,
+            600,
             Material.ENDER_PEARL,
             "/rideablepearl",
             "An ender pearl you can ride",

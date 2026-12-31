@@ -36,6 +36,7 @@ public class GenericEconomyRepository implements EconomyRepository
     private final String colSavingsAccruedAt;
     private final String colInterestEarned;
     private final String colShopSpent;
+    private final String colDonationCredit;
     private final String colUpdatedAt;
     private final String selectColumns;
 
@@ -60,10 +61,11 @@ public class GenericEconomyRepository implements EconomyRepository
         this.colSavingsAccruedAt = adapter.quoteIdentifier("savings_accrued_at");
         this.colInterestEarned = adapter.quoteIdentifier("interest_earned");
         this.colShopSpent = adapter.quoteIdentifier("shop_spent");
+        this.colDonationCredit = adapter.quoteIdentifier("donation_credit");
         this.colUpdatedAt = adapter.quoteIdentifier("updated_at");
-        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s",
+        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s, %s",
                 colUsername, colUuid, colWalletBalance, colCheckingBalance, colSavingsBalance, colSavingsAccruedAt,
-                colInterestEarned, colShopSpent);
+                colInterestEarned, colShopSpent, colDonationCredit);
 
         this.tblBank = adapter.quoteIdentifier("economy_bank");
         final String colBankId = adapter.quoteIdentifier("id");
@@ -113,7 +115,7 @@ public class GenericEconomyRepository implements EconomyRepository
     @Override
     public void insert(final EcoPlayerData data) throws SQLException
     {
-        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, %s)",
+        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, %s)",
                 tblEconomy, selectColumns, colUpdatedAt, adapter.currentTimestamp());
 
         statementHandler.executeUpdate(sql,
@@ -124,7 +126,8 @@ public class GenericEconomyRepository implements EconomyRepository
                 data.savingsBalance(),
                 data.savingsAccruedAt(),
                 data.interestEarned(),
-                data.shopSpent());
+                data.shopSpent(),
+                data.donationCredit());
     }
 
     @Override
@@ -173,9 +176,9 @@ public class GenericEconomyRepository implements EconomyRepository
     @Override
     public boolean update(final EcoPlayerData data) throws SQLException
     {
-        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = %s WHERE %s",
+        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = %s WHERE %s",
                 tblEconomy, colWalletBalance, colCheckingBalance, colSavingsBalance, colSavingsAccruedAt,
-                colInterestEarned, colShopSpent,
+                colInterestEarned, colShopSpent, colDonationCredit,
                 colUpdatedAt, adapter.currentTimestamp(), adapter.caseInsensitiveEquals(colUsername, "?"));
 
         return statementHandler.executeUpdate(sql,
@@ -185,6 +188,7 @@ public class GenericEconomyRepository implements EconomyRepository
                 data.savingsAccruedAt(),
                 data.interestEarned(),
                 data.shopSpent(),
+                data.donationCredit(),
                 data.username()) > 0;
     }
 
@@ -367,6 +371,7 @@ public class GenericEconomyRepository implements EconomyRepository
                 rs.getLong("savings_balance"),
                 rs.getLong("savings_accrued_at"),
                 rs.getLong("interest_earned"),
-                rs.getLong("shop_spent"));
+                rs.getLong("shop_spent"),
+                rs.getLong("donation_credit"));
     }
 }

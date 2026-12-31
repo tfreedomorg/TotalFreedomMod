@@ -12,7 +12,7 @@ import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.api.world.WorldTime;
 import me.totalfreedom.api.world.WorldWeather;
 import me.totalfreedom.totalfreedommod.SavedFlags;
-import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
+import me.totalfreedom.api.util.FuzzyMatch;
 import me.totalfreedom.totalfreedommod.world.CustomWorld;
 
 @Command(name = "manageworld",

@@ -477,6 +477,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "savings_accrued_at" BIGINT NOT NULL DEFAULT 0,
                 "interest_earned" BIGINT NOT NULL DEFAULT 0,
                 "shop_spent" BIGINT NOT NULL DEFAULT 0,
+                "donation_credit" BIGINT NOT NULL DEFAULT 0,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
@@ -488,6 +489,7 @@ public class PostgreSQLAdapter extends DatabaseAdapter
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"savings_accrued_at\" BIGINT NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"interest_earned\" BIGINT NOT NULL DEFAULT 0");
         statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"shop_spent\" BIGINT NOT NULL DEFAULT 0");
+        statementHandler.executeUpdate("ALTER TABLE \"economy_players\" ADD COLUMN IF NOT EXISTS \"donation_credit\" BIGINT NOT NULL DEFAULT 0");
     }
 
     private void createEconomyLoansTable() throws SQLException

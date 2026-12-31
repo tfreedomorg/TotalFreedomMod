@@ -507,6 +507,7 @@ public class SQLiteAdapter extends DatabaseAdapter
                 savings_accrued_at INTEGER NOT NULL DEFAULT 0,
                 interest_earned INTEGER NOT NULL DEFAULT 0,
                 shop_spent INTEGER NOT NULL DEFAULT 0,
+                donation_credit INTEGER NOT NULL DEFAULT 0,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
@@ -514,6 +515,7 @@ public class SQLiteAdapter extends DatabaseAdapter
         addColumnIfMissing("economy_players", "savings_accrued_at", "INTEGER NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_players", "interest_earned", "INTEGER NOT NULL DEFAULT 0");
         addColumnIfMissing("economy_players", "shop_spent", "INTEGER NOT NULL DEFAULT 0");
+        addColumnIfMissing("economy_players", "donation_credit", "INTEGER NOT NULL DEFAULT 0");
     }
 
     private void createEconomyLoansTable() throws SQLException

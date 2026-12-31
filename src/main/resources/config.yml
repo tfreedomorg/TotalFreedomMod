@@ -803,17 +803,17 @@ chatreaction:
   mode: random
   duration: 10
   length: 8
-  min_reward: 90
-  max_reward: 150
+  min_reward: 30
+  max_reward: 65
   math:
     # random, easy, medium, or hard
     difficulty: random
-    easy_min_reward: 90
-    easy_max_reward: 119
-    medium_min_reward: 120
-    medium_max_reward: 149
-    hard_min_reward: 150
-    hard_max_reward: 180
+    easy_min_reward: 30
+    easy_max_reward: 41
+    medium_min_reward: 42
+    medium_max_reward: 53
+    hard_min_reward: 54
+    hard_max_reward: 65
   message: "<gold>Chat Reaction!\nType <phrase> to win!"
   bar_message: "<gold>Type <phrase> to win!" # important to note that you shouldnt use /n here !!!
   math_message: "<gold>Math Reaction!\nSolve <question> = ? (<difficulty>)"

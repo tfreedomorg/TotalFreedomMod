@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
-import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
+import me.totalfreedom.api.util.FuzzyMatch;
 
 @Command(name = "worldtp", description = "Teleport to a world.", usage = "/worldtp <world>", aliases = {"wtp", "tpw", "tpworld", "world"})
 @Permission(permission = "tfm.world.tp", source = SourceType.ONLY_IN_GAME)

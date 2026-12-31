@@ -23,7 +23,7 @@ public final class TorrentWhistle
     public static final ShopItem ITEM = new ShopItem(
             "torrentwhistle",
             "Torrent Whistle",
-            2000,
+            1700,
             Material.GOAT_HORN,
             "/torrentwhistle",
             "Summon a temporary horse with a mid-air double jump",

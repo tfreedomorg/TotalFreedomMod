@@ -12,7 +12,7 @@ public final class GrapplingHook
     public static final ShopItem ITEM = new ShopItem(
             "grapplinghook",
             "Grappling Hook",
-            100,
+            85,
             Material.FISHING_ROD,
             "/grapplinghook",
             "Be spider-man but ghetto",

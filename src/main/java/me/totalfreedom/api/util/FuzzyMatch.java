@@ -1,4 +1,4 @@
-package me.totalfreedom.totalfreedommod.cmd.internal;
+package me.totalfreedom.api.util;
 
 import java.util.ArrayList;
 import java.util.Comparator;

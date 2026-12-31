@@ -21,7 +21,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.ChatManager;
-import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
+import me.totalfreedom.api.util.FuzzyMatch;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.discord.DiscordReportRelay;
 
@@ -99,7 +99,7 @@ public class Command_report extends TFCommand
     }
 
     @Callback
-    public void report(Player sender, String playerName, @Greedy String reason)
+    public void report(Player sender, @Resolve("PlayerName") String playerName, @Greedy String reason)
     {
         final Player online = server().getPlayerExact(playerName);
         if (online != null)

@@ -64,7 +64,7 @@ public final class PaintBomb
     public static final ShopItem ITEM = new ShopItem(
             "paintbomb",
             "Paint Bomb",
-            350,
+            300,
             Material.EGG,
             "/paintbomb",
             "An egg that temporarily paints nearby blocks",

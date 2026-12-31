@@ -108,6 +108,7 @@ public class CommandLoader extends FreedomService implements ICommandLoader
         ResolverRegistry.register(new InetAddressResolver(), InetAddress.class);
         ResolverRegistry.register(new MaterialQueryArgumentProvider());
         ResolverRegistry.register(new PlayerArgumentResolver());
+        ResolverRegistry.register(new PlayerNameArgumentResolver(plugin));
         ResolverRegistry.register(new PlayerListArgumentResolver());
         ResolverRegistry.register(new PlayerDataArgumentResolver(), PlayerData.class);
         ResolverRegistry.register(new InetAddressListResolver());

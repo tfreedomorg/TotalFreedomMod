@@ -13,7 +13,7 @@ public final class FireBall
     public static final ShopItem ITEM = new ShopItem(
             "fireball",
             "Fire Ball",
-            500,
+            425,
             Material.FIRE_CHARGE,
             "/fireball",
             "A fire charge to yeet at people",

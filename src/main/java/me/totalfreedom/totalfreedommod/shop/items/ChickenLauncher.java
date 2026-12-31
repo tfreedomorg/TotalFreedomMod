@@ -20,7 +20,7 @@ public final class ChickenLauncher
     public static final ShopItem ITEM = new ShopItem(
             "chickenlauncher",
             "Chicken Launcher",
-            400,
+            340,
             Material.FEATHER,
             "/chickenlauncher",
             "Launch a chicken that bursts into feathers",

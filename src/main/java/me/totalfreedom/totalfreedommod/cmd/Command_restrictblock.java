@@ -11,7 +11,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
 import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.totalfreedommod.blocking.BlockBlocker;
-import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
+import me.totalfreedom.api.util.FuzzyMatch;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
 @Command(name = "restrictblock", description = "Control which blocks players can place.",

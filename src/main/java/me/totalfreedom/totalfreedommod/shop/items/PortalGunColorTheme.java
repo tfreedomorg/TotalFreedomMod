@@ -15,7 +15,7 @@ public enum PortalGunColorTheme
     TEAL_AMBER("teal_amber", "Teal", "Amber", 0x009688, 0xFF9F1C, true),
     LIME_PINK("lime_pink", "Lime", "Pink", 0xA3E635, 0xF472B6, true);
 
-    public static final int PRICE = 1000;
+    public static final int PRICE = 850;
     private static final List<PortalGunColorTheme> AVAILABLE =
             List.of(DEFAULT, CRIMSON_VIOLET, EMERALD_CYAN, GOLD_ROSE, ICE_MAGENTA, TEAL_AMBER, LIME_PINK);
 

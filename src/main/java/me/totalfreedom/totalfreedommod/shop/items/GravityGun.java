@@ -30,7 +30,7 @@ public final class GravityGun
     public static final ShopItem ITEM = new ShopItem(
             "gravitygun",
             "Gravity Gun",
-            5000,
+            4250,
             Material.IRON_HORSE_ARMOR,
             "/gravitygun",
             "Left-click: pick up\nRight-click: launch\nPlayers must opt in.",

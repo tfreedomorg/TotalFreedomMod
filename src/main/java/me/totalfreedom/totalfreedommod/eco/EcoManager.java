@@ -171,7 +171,7 @@ public class EcoManager extends FreedomService implements IEconomy
 
         final EcoLoadResult loaded = loadData(player.getName());
         final EcoPlayerData data = loaded.data().orElseGet(() ->
-                new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0, 0, 0, 0));
+                new EcoPlayerData(player.getName(), player.getUniqueId(), 0, 0, 0, 0, 0, 0, 0));
         final EcoPlayer ecoPlayer = new EcoPlayer(player.getName(),
                 player.getUniqueId(),
                 serverBank,
@@ -181,6 +181,7 @@ public class EcoManager extends FreedomService implements IEconomy
                 data.savingsAccruedAt(),
                 data.interestEarned(),
                 data.shopSpent(),
+                data.donationCredit(),
                 loaded.storageLoaded());
 
         ecoPlayers.put(key, ecoPlayer);
@@ -217,6 +218,29 @@ public class EcoManager extends FreedomService implements IEconomy
                     .toList();
     }
 
+    @Override
+    public synchronized TransferResult repay(final ILoan loan, final long amount)
+    {
+        if (!(loan instanceof BankLoan bankLoan) || loans.get(bankLoan.id()) != bankLoan)
+            throw new IllegalArgumentException("That loan is not an unfinished loan this economy holds.");
+
+        final EcoPlayer borrower = (EcoPlayer) player(bankLoan.borrowerUuid())
+                .orElseThrow(() -> new IllegalArgumentException("The borrower of that loan is not loaded."));
+
+        final long payment = Math.min(amount, bankLoan.remaining());
+        final TransferResult result = move(borrower.checking(), bankLoan.lender().reserve(), payment, 0);
+        if (!result.succeeded())
+            return result;
+
+        bankLoan.addPaid(payment);
+        saveLoan(bankLoan);
+
+        if (bankLoan.isSettled())
+            loans.remove(bankLoan.id());
+
+        return result;
+    }
+
     /**
      * Synchronized so the balance reads, checks and writes of a transfer can't interleave with
      * another one (balances are plain volatile longs, so {@code +=} is not atomic on its own).
@@ -237,7 +261,46 @@ public class EcoManager extends FreedomService implements IEconomy
         settleSavings(from);
         settleSavings(to);
 
-        return move(from, to, amount, tax);
+        final long covered = tax <= amount ? donationToward(from, tax) : 0;
+        final TransferResult result = move(from, to, amount, tax - covered);
+        if (result.succeeded())
+            spendDonationCredit(from, covered);
+
+        return result;
+    }
+
+    @Override
+    public synchronized TransferResult donate(final IEcoPlayer donor, final long amount)
+    {
+        if (!(donor instanceof EcoPlayer ecoPlayer))
+            throw new IllegalArgumentException(String.format("%s is not a player this economy manages.", donor.getClass().getName()));
+
+        final TransferResult result = transfer(ecoPlayer.checking(), serverBank.reserve(), amount, 0);
+        if (result.succeeded())
+        {
+            ecoPlayer.addDonationCredit(amount);
+            saveOne(ecoPlayer);
+        }
+
+        return result;
+    }
+
+    @Override
+    public synchronized TransferResult collectTax(final IAccount from, final long amount)
+    {
+        final IAccount treasury = serverBank.reserve();
+        final long covered = isPermitted(from, treasury) ? donationToward(from, amount) : 0;
+        if (covered > 0 && covered == amount)
+        {
+            spendDonationCredit(from, covered);
+            return new TransferResult(from, treasury, 0, 0, TStatus.SUCCESS);
+        }
+
+        final TransferResult result = transfer(from, treasury, amount - covered, 0);
+        if (result.succeeded())
+            spendDonationCredit(from, covered);
+
+        return result;
     }
 
     @Override
@@ -337,6 +400,32 @@ public class EcoManager extends FreedomService implements IEconomy
         final IAccount counterpart = savings == from ? to : from;
 
         return counterpart.kind() == AccountKind.CHECKING && counterpart.owner().equals(savings.owner());
+    }
+
+    /**
+     * @return How many coins of {@code tax} the donations of {@code account}'s owner can pay, at most all of it.
+     */
+    private long donationToward(final IAccount account, final long tax)
+    {
+        if (tax <= 0)
+            return 0;
+
+        return accountOf(account).player()
+                                 .map(player -> Math.min(player.donationCredit(), tax))
+                                 .orElse(0L);
+    }
+
+    private void spendDonationCredit(final IAccount account, final long amount)
+    {
+        if (amount <= 0)
+            return;
+
+        accountOf(account).player()
+                          .ifPresent(player ->
+                          {
+                              player.addDonationCredit(-amount);
+                              saveOne(player);
+                          });
     }
 
     private void settleLoans(final IAccount account)
@@ -645,7 +734,7 @@ public class EcoManager extends FreedomService implements IEconomy
                     return;
 
                 final EcoPlayerData snapshot = loaded.data().orElseGet(() ->
-                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), 0, 0, 0, 0, 0, 0));
+                        new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), 0, 0, 0, 0, 0, 0, 0));
                 ecoPlayer.reconcileSnapshot(snapshot);
                 accrue(ecoPlayer);
                 collectDue(ecoPlayer);
@@ -653,7 +742,7 @@ public class EcoManager extends FreedomService implements IEconomy
                 if (jsonStore.hasPlayer(ecoPlayer.name()) || ecoPlayer.hasBalanceChanges(
                         new EcoPlayerData(ecoPlayer.name(), ecoPlayer.uuid(), snapshot.walletBalance(),
                                 snapshot.checkingBalance(), snapshot.savingsBalance(), snapshot.savingsAccruedAt(),
-                                snapshot.interestEarned(), snapshot.shopSpent())))
+                                snapshot.interestEarned(), snapshot.shopSpent(), snapshot.donationCredit())))
                     saveOne(ecoPlayer);
             });
     }

@@ -17,6 +17,8 @@ import java.util.stream.IntStream;
 
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.Optional;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -49,6 +51,8 @@ import me.totalfreedom.api.cmd.annotation.Subcommand;
 import me.totalfreedom.api.cmd.annotation.Switch;
 import me.totalfreedom.api.cmd.resolver.AbstractArgumentResolver;
 import me.totalfreedom.api.cmd.resolver.ArgumentResolutionException;
+import me.totalfreedom.api.util.FuzzyMatch;
+import me.totalfreedom.api.util.PlayerMatch;
 import me.totalfreedom.totalfreedommod.util.FLog;
 
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -895,18 +899,17 @@ public final class CommandProcessor
                         Resolve ann = params[i].getAnnotation(Resolve.class);
                         String strategy = ann != null ? ann.strategy() : "";
                         String raw = ctx.getArgument(paramName, String.class);
-                        invokeArgs[i] = resolver.resolve(raw, strategy);
+                        invokeArgs[i] = resolver.resolve(raw, strategy, sender);
                     }
                     else if (ArgumentResolver.isPlayerArgType(type))
                     {
-                        var resolver = ctx.getArgument(paramName, PlayerSelectorArgumentResolver.class);
-                        List<Player> players = resolver.resolve(source);
-                        if (players.isEmpty())
+                        final Optional<Player> player = resolvePlayer(ctx, paramName, sender);
+                        if (player.isEmpty())
                         {
                             sender.sendMessage(Component.text("Player not found.", NamedTextColor.GRAY));
                             return 0;
                         }
-                        invokeArgs[i] = players.get(0);
+                        invokeArgs[i] = player.get();
                     }
                     else if (type.isEnum())
                     {
@@ -956,6 +959,39 @@ public final class CommandProcessor
         };
     }
 
+
+    /**
+     * Resolves a {@code Player} argument. The native selector handles exact names and selectors; when
+     * it finds nobody, what was typed is matched against part of a username instead.
+     *
+     * @throws CommandSyntaxException the selector's own error, if the partial match finds nobody either
+     */
+    private Optional<Player> resolvePlayer(final CommandContext<CommandSourceStack> ctx, final String paramName,
+                                           final CommandSender viewer) throws CommandSyntaxException
+    {
+        final String typed = ctx.getNodes()
+                                .stream()
+                                .filter(node -> node.getNode().getName().equals(paramName))
+                                .map(node -> node.getRange().get(ctx.getInput()))
+                                .findFirst()
+                                .orElse("");
+        try
+        {
+            return ctx.getArgument(paramName, PlayerSelectorArgumentResolver.class)
+                      .resolve(ctx.getSource())
+                      .stream()
+                      .findFirst()
+                      .or(() -> PlayerMatch.find(plugin.vanish(), viewer, typed));
+        }
+        catch (CommandSyntaxException notFound)
+        {
+            final Optional<Player> match = PlayerMatch.find(plugin.vanish(), viewer, typed);
+            if (match.isEmpty())
+                throw notFound;
+
+            return match;
+        }
+    }
 
     /**
      * Resolves a non-{@link Resolve @Resolve} enum parameter through the

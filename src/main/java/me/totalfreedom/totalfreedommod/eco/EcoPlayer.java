@@ -21,6 +21,7 @@ public final class EcoPlayer implements IEcoPlayer
     private volatile long savingsAccruedAt;
     private volatile long interestEarned;
     private volatile long shopSpent;
+    private volatile long donationCredit;
     private volatile EcoPlayerData persistedSnapshot;
     private volatile boolean storageLoaded;
 
@@ -29,7 +30,7 @@ public final class EcoPlayer implements IEcoPlayer
      */
     EcoPlayer(final String name, final UUID uuid, final IBank bank, final long walletBalance, final long checkingBalance,
               final long savingsBalance, final long savingsAccruedAt, final long interestEarned, final long shopSpent,
-              final boolean storageLoaded)
+              final long donationCredit, final boolean storageLoaded)
     {
         this.name = name;
         this.uuid = uuid;
@@ -39,8 +40,9 @@ public final class EcoPlayer implements IEcoPlayer
         this.savingsAccruedAt = savingsAccruedAt;
         this.interestEarned = interestEarned;
         this.shopSpent = shopSpent;
+        this.donationCredit = donationCredit;
         this.persistedSnapshot = new EcoPlayerData(name, uuid, walletBalance, checkingBalance, savingsBalance, savingsAccruedAt,
-                interestEarned, shopSpent);
+                interestEarned, shopSpent, donationCredit);
         this.storageLoaded = storageLoaded;
     }
 
@@ -61,6 +63,7 @@ public final class EcoPlayer implements IEcoPlayer
         savingsAccruedAt = Math.max(savingsAccruedAt, data.savingsAccruedAt());
         interestEarned = data.interestEarned() + (interestEarned - previous.interestEarned());
         shopSpent = data.shopSpent() + (shopSpent - previous.shopSpent());
+        donationCredit = data.donationCredit() + (donationCredit - previous.donationCredit());
         persistedSnapshot = data;
         storageLoaded = true;
     }
@@ -82,7 +85,8 @@ public final class EcoPlayer implements IEcoPlayer
                 || snapshot.checkingBalance() != persisted.checkingBalance()
                 || snapshot.savingsBalance() != persisted.savingsBalance()
                 || snapshot.interestEarned() != persisted.interestEarned()
-                || snapshot.shopSpent() != persisted.shopSpent();
+                || snapshot.shopSpent() != persisted.shopSpent()
+                || snapshot.donationCredit() != persisted.donationCredit();
     }
 
     void markPersisted(final EcoPlayerData snapshot)
@@ -106,6 +110,16 @@ public final class EcoPlayer implements IEcoPlayer
         shopSpent = Math.max(0, shopSpent + amount);
     }
 
+    long donationCredit()
+    {
+        return donationCredit;
+    }
+
+    void addDonationCredit(final long amount)
+    {
+        donationCredit += amount;
+    }
+
     void setSavingsAccruedAt(final long savingsAccruedAt)
     {
         this.savingsAccruedAt = savingsAccruedAt;
@@ -116,7 +130,7 @@ public final class EcoPlayer implements IEcoPlayer
     EcoPlayerData snapshot()
     {
         return new EcoPlayerData(name, uuid, wallet.balance(), checking.balance(), savings.balance(), savingsAccruedAt,
-                interestEarned, shopSpent);
+                interestEarned, shopSpent, donationCredit);
     }
 
     @Override

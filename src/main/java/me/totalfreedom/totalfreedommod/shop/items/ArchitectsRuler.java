@@ -22,7 +22,7 @@ public final class ArchitectsRuler
     public static final ShopItem ITEM = new ShopItem(
             "architectsruler",
             "Architect's Ruler",
-            250,
+            210,
             Material.COMPASS,
             "/architectsruler",
             "Right-click two blocks to measure the distance between them",
