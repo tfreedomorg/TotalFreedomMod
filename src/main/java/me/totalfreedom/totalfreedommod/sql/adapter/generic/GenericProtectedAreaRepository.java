@@ -3,11 +3,16 @@ package me.totalfreedom.totalfreedommod.sql.adapter.generic;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
+import java.util.Set;
 
 import reactor.core.publisher.Mono;
+
+import com.google.gson.reflect.TypeToken;
 
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion;
 import me.totalfreedom.totalfreedommod.ProtectArea.ProtectedRegion.CantFindWorldException;
@@ -15,12 +20,17 @@ import me.totalfreedom.totalfreedommod.sql.StatementHandler;
 import me.totalfreedom.totalfreedommod.sql.adapter.DatabaseAdapter;
 import me.totalfreedom.totalfreedommod.sql.adapter.ProtectedAreaRepository;
 import me.totalfreedom.totalfreedommod.util.FLog;
+import me.totalfreedom.totalfreedommod.util.JsonUtil;
 
 /**
  * All dialect differences are resolved through the {@link DatabaseAdapter} passed in.
  */
 public class GenericProtectedAreaRepository implements ProtectedAreaRepository
 {
+    private static final Type SUBJECT_SET_TYPE = new TypeToken<Set<ProtectedRegion.Subject>>() {}.getType();
+    private static final Type STRING_MAP_TYPE = new TypeToken<Map<String, String>>() {}.getType();
+    private static final Type STRING_LIST_TYPE = new TypeToken<List<String>>() {}.getType();
+
     private final StatementHandler statementHandler;
     private final DatabaseAdapter adapter;
 
@@ -35,6 +45,12 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
     private final String colMaxZ;
     private final String colWorldUuid;
     private final String colUpdatedAt;
+    private final String colOwnersJson;
+    private final String colMembersJson;
+    private final String colFlagsJson;
+    private final String colEntryCommandsJson;
+    private final String colExitCommandsJson;
+    private final String colBlockedCommandsJson;
     private final String selectColumns;
 
     public GenericProtectedAreaRepository(StatementHandler statementHandler, DatabaseAdapter adapter)
@@ -53,14 +69,22 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
         this.colMaxZ = adapter.quoteIdentifier("max_z");
         this.colWorldUuid = adapter.quoteIdentifier("world_uuid");
         this.colUpdatedAt = adapter.quoteIdentifier("updated_at");
-        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s, %s",
-                colUuid, colName, colMinX, colMinY, colMinZ, colMaxX, colMaxY, colMaxZ, colWorldUuid);
+        this.colOwnersJson = adapter.quoteIdentifier("owners_json");
+        this.colMembersJson = adapter.quoteIdentifier("members_json");
+        this.colFlagsJson = adapter.quoteIdentifier("flags_json");
+        this.colEntryCommandsJson = adapter.quoteIdentifier("entry_commands_json");
+        this.colExitCommandsJson = adapter.quoteIdentifier("exit_commands_json");
+        this.colBlockedCommandsJson = adapter.quoteIdentifier("blocked_commands_json");
+        this.selectColumns = String.format("%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s",
+                colUuid, colName, colMinX, colMinY, colMinZ, colMaxX, colMaxY, colMaxZ, colWorldUuid,
+                colOwnersJson, colMembersJson, colFlagsJson, colEntryCommandsJson, colExitCommandsJson,
+                colBlockedCommandsJson);
     }
 
     @Override
     public void insert(ProtectedRegion region) throws SQLException
     {
-        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, %s)",
+        String sql = String.format("INSERT INTO %s (%s, %s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, %s)",
                 tblProtectedAreas, selectColumns, colUpdatedAt, adapter.currentTimestamp());
         statementHandler.executeUpdate(sql,
                 region.getUuid().toString(),
@@ -71,7 +95,13 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
                 region.getMaxVector().getBlockX(),
                 region.getMaxVector().getBlockY(),
                 region.getMaxVector().getBlockZ(),
-                region.getWorldUUID().toString());
+                region.getWorldUUID().toString(),
+                JsonUtil.GSON.toJson(region.getOwners()),
+                JsonUtil.GSON.toJson(region.getMembers()),
+                JsonUtil.GSON.toJson(region.getFlags()),
+                JsonUtil.GSON.toJson(region.getEntryCommands()),
+                JsonUtil.GSON.toJson(region.getExitCommands()),
+                JsonUtil.GSON.toJson(region.getBlockedCommands()));
     }
 
     @Override
@@ -137,9 +167,10 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
     @Override
     public boolean update(ProtectedRegion region) throws SQLException
     {
-        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = %s WHERE %s = ?",
+        String sql = String.format("UPDATE %s SET %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = ?, %s = %s WHERE %s = ?",
                 tblProtectedAreas, colName, colMinX, colMinY, colMinZ, colMaxX, colMaxY, colMaxZ, colWorldUuid,
-                colUpdatedAt, adapter.currentTimestamp(), colUuid);
+                colOwnersJson, colMembersJson, colFlagsJson, colEntryCommandsJson, colExitCommandsJson,
+                colBlockedCommandsJson, colUpdatedAt, adapter.currentTimestamp(), colUuid);
 
         int rows = statementHandler.executeUpdate(sql,
                 region.getName(),
@@ -150,6 +181,12 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
                 region.getMaxVector().getBlockY(),
                 region.getMaxVector().getBlockZ(),
                 region.getWorldUUID().toString(),
+                JsonUtil.GSON.toJson(region.getOwners()),
+                JsonUtil.GSON.toJson(region.getMembers()),
+                JsonUtil.GSON.toJson(region.getFlags()),
+                JsonUtil.GSON.toJson(region.getEntryCommands()),
+                JsonUtil.GSON.toJson(region.getExitCommands()),
+                JsonUtil.GSON.toJson(region.getBlockedCommands()),
                 region.getUuid().toString());
 
         return rows > 0;
@@ -233,12 +270,41 @@ public class GenericProtectedAreaRepository implements ProtectedAreaRepository
 
         try
         {
-            return new ProtectedRegion(uuid, name, minX, minY, minZ, maxX, maxY, maxZ, worldUuid);
+            final ProtectedRegion region = new ProtectedRegion(uuid, name, minX, minY, minZ,
+                maxX, maxY, maxZ, worldUuid);
+            region.setOwners(parseSubjects(rs.getString("owners_json")));
+            region.setMembers(parseSubjects(rs.getString("members_json")));
+            region.setFlags(parseMap(rs.getString("flags_json")));
+            region.setEntryCommands(parseList(rs.getString("entry_commands_json")));
+            region.setExitCommands(parseList(rs.getString("exit_commands_json")));
+            region.setBlockedCommands(parseList(rs.getString("blocked_commands_json")));
+            return region;
         }
         catch (CantFindWorldException ex)
         {
             FLog.warn(ex.getMessage());
             return null;
         }
+    }
+
+    private Set<ProtectedRegion.Subject> parseSubjects(final String json)
+    {
+        if (json == null || json.isBlank())
+            return Set.of();
+        return JsonUtil.GSON.fromJson(json, SUBJECT_SET_TYPE);
+    }
+
+    private Map<String, String> parseMap(final String json)
+    {
+        if (json == null || json.isBlank())
+            return Map.of();
+        return JsonUtil.GSON.fromJson(json, STRING_MAP_TYPE);
+    }
+
+    private List<String> parseList(final String json)
+    {
+        if (json == null || json.isBlank())
+            return List.of();
+        return JsonUtil.GSON.fromJson(json, STRING_LIST_TYPE);
     }
 }

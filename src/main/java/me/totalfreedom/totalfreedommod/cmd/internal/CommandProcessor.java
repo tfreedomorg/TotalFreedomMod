@@ -359,6 +359,18 @@ public final class CommandProcessor
     private LiteralArgumentBuilder<CommandSourceStack> buildBranch(SubcommandNode node)
     {
         LiteralArgumentBuilder<CommandSourceStack> branch = LiteralArgumentBuilder.literal(node.literal);
+        if (!node.handlerMethods.isEmpty())
+        {
+            branch.requires(source -> node.handlerMethods
+                .stream()
+                .anyMatch(method ->
+                {
+                    Permission permission = method.isAnnotationPresent(Permission.class)
+                        ? method.getAnnotation(Permission.class)
+                        : classPermission;
+                    return PermissionGate.test(plugin, source.getSender(), permission, false);
+                }));
+        }
         node.children.values().forEach(child -> branch.then(buildBranch(child)));
         node.handlerMethods.forEach(handler -> attachHandler(branch, handler));
         return branch;
