@@ -102,7 +102,7 @@ public class Command_ban extends TFCommand
 
         }
 
-        if (!noRollback)
+        if (!noRollback && !(sender instanceof Player && isAdmin(sender) && player != null && isAdmin(player)))
         {
             plugin().bridges().require(CoreProtectBridge.class).rollbackAfterDisconnect(name);
         }
