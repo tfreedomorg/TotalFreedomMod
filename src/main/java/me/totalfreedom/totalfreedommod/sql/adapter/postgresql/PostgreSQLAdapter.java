@@ -353,11 +353,23 @@ public class PostgreSQLAdapter extends DatabaseAdapter
                 "max_y" INTEGER NOT NULL,
                 "max_z" INTEGER NOT NULL,
                 "world_uuid" VARCHAR(36) NOT NULL,
+                "owners_json" TEXT,
+                "members_json" TEXT,
+                "flags_json" TEXT,
+                "entry_commands_json" TEXT,
+                "exit_commands_json" TEXT,
+                "blocked_commands_json" TEXT,
                 "updated_at" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
         statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"updated_at\" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"owners_json\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"members_json\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"flags_json\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"entry_commands_json\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"exit_commands_json\" TEXT");
+        statementHandler.executeUpdate("ALTER TABLE \"protected_areas\" ADD COLUMN IF NOT EXISTS \"blocked_commands_json\" TEXT");
         statementHandler.executeUpdate("CREATE INDEX IF NOT EXISTS idx_protected_areas_name ON \"protected_areas\"(\"name\")");
     }
 

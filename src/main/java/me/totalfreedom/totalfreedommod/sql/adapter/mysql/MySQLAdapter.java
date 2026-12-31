@@ -355,12 +355,24 @@ public class MySQLAdapter extends DatabaseAdapter
                 `max_y` INT NOT NULL,
                 `max_z` INT NOT NULL,
                 `world_uuid` VARCHAR(36) NOT NULL,
+                `owners_json` TEXT,
+                `members_json` TEXT,
+                `flags_json` TEXT,
+                `entry_commands_json` TEXT,
+                `exit_commands_json` TEXT,
+                `blocked_commands_json` TEXT,
                 `updated_at` DATETIME NOT NULL DEFAULT NOW(),
                 INDEX `idx_protected_areas_name` (`name`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """;
         statementHandler.executeUpdate(sql);
         addColumnIfMissing("protected_areas", "updated_at", "DATETIME NOT NULL DEFAULT NOW()");
+        addColumnIfMissing("protected_areas", "owners_json", "TEXT");
+        addColumnIfMissing("protected_areas", "members_json", "TEXT");
+        addColumnIfMissing("protected_areas", "flags_json", "TEXT");
+        addColumnIfMissing("protected_areas", "entry_commands_json", "TEXT");
+        addColumnIfMissing("protected_areas", "exit_commands_json", "TEXT");
+        addColumnIfMissing("protected_areas", "blocked_commands_json", "TEXT");
     }
 
     private void createSavedFlagsTable() throws SQLException

@@ -384,11 +384,23 @@ public class SQLiteAdapter extends DatabaseAdapter
                 max_y INTEGER NOT NULL,
                 max_z INTEGER NOT NULL,
                 world_uuid TEXT NOT NULL,
+                owners_json TEXT,
+                members_json TEXT,
+                flags_json TEXT,
+                entry_commands_json TEXT,
+                exit_commands_json TEXT,
+                blocked_commands_json TEXT,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """;
         statementHandler.executeUpdate(sql);
         addTimestampColumnIfMissing("protected_areas", "updated_at");
+        addColumnIfMissing("protected_areas", "owners_json", "TEXT");
+        addColumnIfMissing("protected_areas", "members_json", "TEXT");
+        addColumnIfMissing("protected_areas", "flags_json", "TEXT");
+        addColumnIfMissing("protected_areas", "entry_commands_json", "TEXT");
+        addColumnIfMissing("protected_areas", "exit_commands_json", "TEXT");
+        addColumnIfMissing("protected_areas", "blocked_commands_json", "TEXT");
         statementHandler.executeUpdate("CREATE INDEX IF NOT EXISTS idx_protected_areas_name ON protected_areas(name)");
     }
 

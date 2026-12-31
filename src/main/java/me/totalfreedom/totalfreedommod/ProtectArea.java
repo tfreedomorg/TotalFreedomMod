@@ -41,9 +41,20 @@ import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.event.world.StructureGrowEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Vector;
 
+import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.PacketListenerAbstract;
+import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.GameMode;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientChangeGameMode;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientChatCommand;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientChatCommandUnsigned;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -55,6 +66,7 @@ import me.totalfreedom.totalfreedommod.sql.adapter.ProtectedAreaRepository;
 import me.totalfreedom.totalfreedommod.util.*;
 
 import com.google.common.collect.Maps;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 
 public class ProtectArea extends FreedomService
@@ -78,6 +90,9 @@ public class ProtectArea extends FreedomService
     private boolean usingSql = false;
 
     private BukkitTask itemSweepTask;
+    private BukkitTask packetEventsRetryTask;
+    private Object registeredPacketListener;
+    private boolean stopped;
 
     public ProtectArea(FreedomPlugin plugin)
     {
@@ -97,6 +112,8 @@ public class ProtectArea extends FreedomService
 
         itemSweepTask = Bukkit.getScheduler().runTaskTimer(
             plugin, FTask.guard("ProtectArea/sweepItems", this::sweepItems), ITEM_SWEEP_RATE, ITEM_SWEEP_RATE);
+        stopped = false;
+        attemptPacketEventsRegistration(0);
     }
 
     /**
@@ -170,7 +187,7 @@ public class ProtectArea extends FreedomService
         {
             readJsonAreas().forEach(region -> areas.put(region.getUuid(), region));
         }
-        catch (IOException ex)
+        catch (IOException | JsonParseException ex)
         {
             FLog.error("Failed to read {}", DATA_FILENAME, ex);
         }
@@ -204,15 +221,9 @@ public class ProtectArea extends FreedomService
         {
             jsonAreas = readJsonAreas();
         }
-        catch (IOException ex)
+        catch (IOException | JsonParseException ex)
         {
             FLog.warn("Failed to read {}", DATA_FILENAME, ex);
-            return;
-        }
-
-        if (jsonAreas.isEmpty())
-        {
-            writes.enqueue(writeJsonAsync());
             return;
         }
 
@@ -227,6 +238,15 @@ public class ProtectArea extends FreedomService
               .filter(Boolean::booleanValue)
               .flatMap(ignored ->
               {
+                if (jsonAreas.isEmpty())
+                {
+                    FLog.info("{} is newer than the database; clearing SQL protected areas.",
+                        DATA_FILENAME);
+                    return repo.deleteAll()
+                        .then(plugin.database().syncMono("ProtectArea/clearReconciled",
+                            () -> areas.clear()));
+                }
+
                 FLog.info("{} is newer than the database; rebuilding it from the file's {} protected area(s).",
                         DATA_FILENAME, jsonAreas.size());
                 final Set<UUID> keep = jsonAreas.stream()
@@ -349,6 +369,25 @@ public class ProtectArea extends FreedomService
             itemSweepTask.cancel();
             itemSweepTask = null;
         }
+        stopped = true;
+        if (packetEventsRetryTask != null)
+        {
+            packetEventsRetryTask.cancel();
+            packetEventsRetryTask = null;
+        }
+        if (registeredPacketListener != null)
+        {
+            try
+            {
+                PacketEvents.getAPI().getEventManager()
+                    .unregisterListener((PacketListenerCommon) registeredPacketListener);
+            }
+            catch (Throwable ex)
+            {
+                FLog.warn("[ProtectArea] Could not unregister the PacketEvents listener", ex);
+            }
+            registeredPacketListener = null;
+        }
 
         // Let the queue drain first, then flush: a queued write landing after the flush would
         // restore a stale snapshot.
@@ -372,13 +411,14 @@ public class ProtectArea extends FreedomService
         final ProtectedAreaRepository repo = plugin.database().getProtectedAreaRepository();
         final List<ProtectedRegion> snapshot = new ArrayList<>(areas.values());
 
-        writes.enqueue(Flux.fromIterable(snapshot)
-                .concatMap(region -> repo.save(region)
+        writes.enqueue(repo.deleteAll()
+                .thenMany(Flux.fromIterable(snapshot)
+                    .concatMap(region -> repo.save(region)
                         .onErrorResume(ex ->
                         {
                             FLog.error("Could not save protected area {} to SQL", region.getName(), ex);
                             return Mono.empty();
-                        }))
+                        })))
                 .then(writeJsonAsync()));
     }
 
@@ -419,12 +459,9 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
-            return;
-
         final Location location = event.getBlock().getLocation();
 
-        if (isInProtectedArea(location))
+        if (!canEdit(player, location, "block-break"))
             event.setCancelled(true);
     }
 
@@ -435,12 +472,9 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
-            return;
-
         final Location location = event.getBlock().getLocation();
 
-        if (isInProtectedArea(location))
+        if (!canEdit(player, location, "block-place"))
             event.setCancelled(true);
     }
 
@@ -449,7 +483,8 @@ public class ProtectArea extends FreedomService
     public void onEntityExplode(EntityExplodeEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
-            event.blockList().removeIf(block -> isInProtectedArea(block.getLocation()));
+            event.blockList().removeIf(block ->
+                isProtectedByFlag(block.getLocation(), "block-break", true));
     }
 
     // Block explosions (beds in nether, respawn anchors)
@@ -457,7 +492,8 @@ public class ProtectArea extends FreedomService
     public void onBlockExplode(BlockExplodeEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
-            event.blockList().removeIf(block -> isInProtectedArea(block.getLocation()));
+            event.blockList().removeIf(block ->
+                isProtectedByFlag(block.getLocation(), "block-break", true));
     }
 
     // Enderman picking up blocks, falling blocks, etc.
@@ -465,7 +501,7 @@ public class ProtectArea extends FreedomService
     public void onEntityChangeBlock(EntityChangeBlockEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
             event.setCancelled(true);
     }
 
@@ -477,10 +513,7 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
-            return;
-
-        if (isInProtectedArea(event.getBlock().getLocation()))
+        if (!canEdit(player, event.getBlock().getLocation(), "interact"))
             event.setCancelled(true);
     }
 
@@ -492,10 +525,7 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
-            return;
-
-        if (isInProtectedArea(event.getBlock().getLocation()))
+        if (!canEdit(player, event.getBlock().getLocation(), "interact"))
             event.setCancelled(true);
     }
 
@@ -507,10 +537,7 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (player != null && plugin.ranks().isAdmin(player))
-            return;
-
-        if (isInProtectedArea(event.getBlock().getLocation()))
+        if (player != null && !canEdit(player, event.getBlock().getLocation(), "interact"))
             event.setCancelled(true);
     }
 
@@ -519,7 +546,7 @@ public class ProtectArea extends FreedomService
     public void onBlockSpread(BlockSpreadEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
         {
             event.setCancelled(true);
         }
@@ -535,12 +562,9 @@ public class ProtectArea extends FreedomService
         }
 
         final Player player = event.getPlayer();
-        if (player != null && plugin.ranks().isAdmin(player))
-        {
-            return;
-        }
-
-        event.getBlocks().removeIf(state -> isInProtectedArea(state.getLocation()));
+        event.getBlocks().removeIf(state -> player == null
+            ? isProtectedByFlag(state.getLocation(), "block-place", true)
+            : !canEdit(player, state.getLocation(), "block-place"));
     }
 
     // Single-block growth: crops, sugar cane, cactus, bamboo
@@ -548,7 +572,7 @@ public class ProtectArea extends FreedomService
     public void onBlockGrow(BlockGrowEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
         {
             event.setCancelled(true);
         }
@@ -559,7 +583,7 @@ public class ProtectArea extends FreedomService
     public void onBlockForm(BlockFormEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
         {
             event.setCancelled(true);
         }
@@ -570,7 +594,7 @@ public class ProtectArea extends FreedomService
     public void onBlockBurn(BlockBurnEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
                     event.setCancelled(true);
     }
 
@@ -579,8 +603,8 @@ public class ProtectArea extends FreedomService
     public void onBlockFromTo(BlockFromToEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean() 
-                && !isInProtectedArea(event.getBlock().getLocation()) 
-                && isInProtectedArea(event.getToBlock().getLocation()))
+                && !isProtectedByFlag(event.getBlock().getLocation(), "block-place", false)
+                && isProtectedByFlag(event.getToBlock().getLocation(), "block-place", true))
                     event.setCancelled(true);
     }
 
@@ -593,7 +617,7 @@ public class ProtectArea extends FreedomService
 
         for (Block block : event.getBlocks())
         {
-            if (isInProtectedArea(block.getLocation()))
+            if (isProtectedByFlag(block.getLocation(), "block-place", true))
             {
                 event.setCancelled(true);
                 return;
@@ -609,7 +633,7 @@ public class ProtectArea extends FreedomService
             return;
 
         for (Block block : event.getBlocks())
-            if (isInProtectedArea(block.getLocation()))
+            if (isProtectedByFlag(block.getLocation(), "block-break", true))
             {
                 event.setCancelled(true);
                 return;
@@ -624,10 +648,10 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (player != null && plugin.ranks().isAdmin(player))
+        if (player != null && canEdit(player, event.getEntity().getLocation(), "interact"))
             return;
 
-        if (isInProtectedArea(event.getEntity().getLocation()))
+        if (isProtectedByFlag(event.getEntity().getLocation(), "interact", true))
             event.setCancelled(true);
     }
 
@@ -639,14 +663,11 @@ public class ProtectArea extends FreedomService
             return;
 
         Entity remover = event.getRemover();
-        if (remover instanceof Player)
-        {
-            Player player = (Player) remover;
-            if (plugin.ranks().isAdmin(player))
-                return;
-        }
+        if (remover instanceof Player player
+                && canEdit(player, event.getEntity().getLocation(), "interact"))
+            return;
 
-        if (isInProtectedArea(event.getEntity().getLocation()))
+        if (isProtectedByFlag(event.getEntity().getLocation(), "interact", true))
             event.setCancelled(true);
     }
 
@@ -658,14 +679,11 @@ public class ProtectArea extends FreedomService
             return;
 
         Entity attacker = event.getAttacker();
-        if (attacker instanceof Player)
-        {
-            Player player = (Player) attacker;
-            if (plugin.ranks().isAdmin(player))
-                return;
-        }
+        if (attacker instanceof Player player
+                && canEdit(player, event.getVehicle().getLocation(), "interact"))
+            return;
 
-        if (isInProtectedArea(event.getVehicle().getLocation()))
+        if (isProtectedByFlag(event.getVehicle().getLocation(), "interact", true))
             event.setCancelled(true);
     }
 
@@ -674,7 +692,7 @@ public class ProtectArea extends FreedomService
     public void onBlockFade(BlockFadeEvent event)
     {
         if (ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                && isInProtectedArea(event.getBlock().getLocation()))
+                && isProtectedByFlag(event.getBlock().getLocation(), "block-place", true))
                     event.setCancelled(true);
     }
 
@@ -686,10 +704,7 @@ public class ProtectArea extends FreedomService
             return;
 
         final Player player = event.getPlayer();
-        if (plugin.ranks().isAdmin(player))
-            return;
-
-        if (isInProtectedArea(event.getBlock().getLocation()))
+        if (!canEdit(player, event.getBlock().getLocation(), "interact"))
             event.setCancelled(true);
     }
 
@@ -752,72 +767,266 @@ public class ProtectArea extends FreedomService
     public void onPlayerDamage(EntityDamageEvent event)
     {
         if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                || !ConfigEntry.PROTECTAREA_PROTECT_PLAYERS.getBoolean()
                 || !(event.getEntity() instanceof Player))
             return;
 
-        if (isInProtectedArea(event.getEntity().getLocation()))
+        if (isProtectedByFlag(event.getEntity().getLocation(), "player-damage",
+                ConfigEntry.PROTECTAREA_PROTECT_PLAYERS.getBoolean()))
             event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPotionSplash(PotionSplashEvent event)
     {
-        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean()
-                || !ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean())
+        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
                     return;
 
         for (LivingEntity affected : event.getAffectedEntities())
-            if (affected instanceof Player && isInProtectedArea(affected.getLocation()))
+            if (affected instanceof Player
+                    && isProtectedByFlag(affected.getLocation(), "block-potions",
+                        ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean()))
                 event.setIntensity(affected, 0.0D);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLingeringPotionSplash(LingeringPotionSplashEvent event)
     {
-        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean() 
-                || !ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean())
+        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
                     return;
 
-        if (isInProtectedArea(event.getEntity().getLocation()))
+        if (isProtectedByFlag(event.getEntity().getLocation(), "block-potions",
+                ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean()))
             event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAreaEffectCloudApply(AreaEffectCloudApplyEvent event)
     {
-        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean() 
-                || !ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean())
+        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
                     return;
 
         event.getAffectedEntities()
              .removeIf(entity -> 
-                       entity instanceof Player && isInProtectedArea(entity.getLocation())
+                       entity instanceof Player
+                            && isProtectedByFlag(entity.getLocation(), "block-potions",
+                                ConfigEntry.PROTECTAREA_BLOCK_POTIONS.getBoolean())
                     );
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onItemPickup(EntityPickupItemEvent event)
     {
-        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean() 
-                || !ConfigEntry.PROTECTAREA_BLOCK_ITEMS.getBoolean()
-                || (event.getEntity() instanceof Player player 
-                        && plugin.ranks().isAdmin(player)))
+        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
                     return;
 
-        if (isInProtectedArea(event.getItem().getLocation()))
+        if (event.getEntity() instanceof Player player
+                && canEdit(player, event.getItem().getLocation(), "block-items"))
+            return;
+
+        if (isProtectedByFlag(event.getItem().getLocation(), "block-items",
+                ConfigEntry.PROTECTAREA_BLOCK_ITEMS.getBoolean()))
             event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onInventoryPickupItem(InventoryPickupItemEvent event)
     {
-        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean() 
-                || !ConfigEntry.PROTECTAREA_BLOCK_ITEMS.getBoolean())
+        if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
                     return;
 
-        if (isInProtectedArea(event.getItem().getLocation()))
+        if (isProtectedByFlag(event.getItem().getLocation(), "block-items",
+                ConfigEntry.PROTECTAREA_BLOCK_ITEMS.getBoolean()))
             event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onPlayerMove(PlayerMoveEvent event)
+    {
+        if (event instanceof PlayerTeleportEvent || !event.hasChangedPosition())
+            return;
+        handleTransition(event.getPlayer(), event.getFrom(), event.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
+    public void onPlayerTeleport(PlayerTeleportEvent event)
+    {
+        if (!event.hasChangedPosition())
+            return;
+        handleTransition(event.getPlayer(), event.getFrom(), event.getTo());
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onPlayerJoin(PlayerJoinEvent event)
+    {
+        final Player player = event.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () ->
+            handleTransition(player, null, player.getLocation()), 1L);
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onPlayerRespawn(PlayerRespawnEvent event)
+    {
+        final Player player = event.getPlayer();
+        final Location from = player.getLocation();
+        final Location respawn = event.getRespawnLocation();
+        Bukkit.getScheduler().runTaskLater(plugin, () ->
+            handleTransition(player, from, respawn), 1L);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPlayerCommandPreprocess(PlayerCommandPreprocessEvent event)
+    {
+        final Player player = event.getPlayer();
+        if (plugin.ranks().isAdmin(player))
+            return;
+        if (isCommandBlocked(player.getLocation(), event.getMessage()))
+        {
+            event.setCancelled(true);
+            plugin.messages().send(player, "<red>That command is blocked in this protected region.");
+        }
+    }
+
+    private void attemptPacketEventsRegistration(final int attempt)
+        {
+            if (stopped || registeredPacketListener != null)
+                return;
+
+            final Plugin packetEvents = server.getPluginManager().getPlugin("packetevents");
+            final Plugin packetEventsNamed = packetEvents != null
+                ? packetEvents
+                : server.getPluginManager().getPlugin("PacketEvents");
+            if (packetEventsNamed != null && packetEventsNamed.isEnabled())
+            {
+                try
+                {
+                    registeredPacketListener = PacketEvents.getAPI().getEventManager()
+                        .registerListener(new ProtectedAreaPacketListener());
+                    FLog.info("[ProtectArea] Packet-level command and gamemode guard enabled.");
+                }
+                catch (RuntimeException | LinkageError ex)
+                {
+                    FLog.error("[ProtectArea] Could not register the PacketEvents listener", ex);
+                    registeredPacketListener = null;
+                    retryPacketEventsRegistration(attempt);
+                }
+                return;
+            }
+
+            if (attempt >= 15)
+            {
+                FLog.warn("[ProtectArea] PacketEvents is unavailable; command packets and F3+F4 gamemode changes cannot be region-blocked.");
+                return;
+            }
+            retryPacketEventsRegistration(attempt);
+        }
+
+        private void retryPacketEventsRegistration(final int attempt)
+        {
+            if (attempt >= 15)
+                return;
+            packetEventsRetryTask = server.getScheduler().runTaskLater(plugin,
+                () -> attemptPacketEventsRegistration(attempt + 1), 40L);
+        }
+
+        private final class ProtectedAreaPacketListener extends PacketListenerAbstract
+        {
+            private ProtectedAreaPacketListener()
+            {
+                super(PacketListenerPriority.HIGHEST);
+            }
+
+            @Override
+            public void onPacketReceive(PacketReceiveEvent event)
+            {
+                final UUID uuid = event.getUser().getUUID();
+                if (uuid == null)
+                    return;
+                final Player player = Bukkit.getPlayer(uuid);
+                if (player == null || plugin.ranks().isAdmin(player))
+                    return;
+
+                if (event.getPacketType() == PacketType.Play.Client.CHANGE_GAME_MODE)
+                {
+                    final GameMode gameMode = new WrapperPlayClientChangeGameMode(event).getGameMode();
+                    if (gameMode != null
+                            && isCommandBlocked(player.getLocation(), "gamemode " + gameMode.name().toLowerCase(Locale.ROOT)))
+                        event.setCancelled(true);
+                    return;
+                }
+
+                final String command;
+                if (event.getPacketType() == PacketType.Play.Client.CHAT_COMMAND)
+                    command = new WrapperPlayClientChatCommand(event).getCommand();
+                else if (event.getPacketType() == PacketType.Play.Client.CHAT_COMMAND_UNSIGNED)
+                    command = new WrapperPlayClientChatCommandUnsigned(event).getCommand();
+                else
+                    return;
+
+                if (command != null && isCommandBlocked(player.getLocation(), command))
+                    event.setCancelled(true);
+            }
+        }
+
+    private void handleTransition(final Player player, final Location from, final Location to)
+    {
+        if (player == null || !player.isOnline() || plugin.ranks().isAdmin(player))
+            return;
+
+        final List<ProtectedRegion> oldRegions = from == null
+            ? List.of()
+            : matchingRegions(from);
+        final List<ProtectedRegion> newRegions = to == null
+            ? List.of()
+            : matchingRegions(to);
+
+        newRegions.stream()
+            .filter(region -> !oldRegions.contains(region))
+            .forEach(region -> runCommands(player, region.getEntryCommands(), region, from, to));
+
+        oldRegions.stream()
+            .filter(region -> !newRegions.contains(region))
+            .forEach(region -> runCommands(player, region.getExitCommands(), region, from, to));
+    }
+
+    private void runCommands(final Player player, final List<String> commands,
+        final ProtectedRegion region, final Location from, final Location to)
+    {
+        commands.forEach(command ->
+        {
+            if (region.isCommandBlocked(command))
+                return;
+            final String substituted = substitute(command, player, region, from, to);
+            String normalized = substituted.trim();
+            if (normalized.startsWith("/"))
+                normalized = normalized.substring(1);
+            if (normalized.isEmpty())
+                return;
+            if (!Bukkit.dispatchCommand(player, normalized))
+                FLog.warn("Protected region command failed for {}: {}", player.getName(), normalized);
+        });
+    }
+
+    private String substitute(final String command, final Player player, final ProtectedRegion region,
+        final Location from, final Location to)
+    {
+        final Location location = to != null ? to : from;
+        final String world = location == null ? "" : location.getWorld().getName();
+        final String fromWorld = from == null || from.getWorld() == null ? "" : from.getWorld().getName();
+        final String toWorld = to == null || to.getWorld() == null ? "" : to.getWorld().getName();
+        final double x = location == null ? 0.0 : location.getX();
+        final double y = location == null ? 0.0 : location.getY();
+        final double z = location == null ? 0.0 : location.getZ();
+
+        return command
+            .replace("<player>", player.getName())
+            .replace("<player_uuid>", player.getUniqueId().toString())
+            .replace("<region>", region.getName())
+            .replace("<world>", world)
+            .replace("<from_world>", fromWorld)
+            .replace("<to_world>", toWorld)
+            .replace("<x>", Double.toString(x))
+            .replace("<y>", Double.toString(y))
+            .replace("<z>", Double.toString(z));
     }
 
     private boolean shouldBlockInteraction(Player player, Location location)
@@ -825,7 +1034,7 @@ public class ProtectArea extends FreedomService
         if (!ConfigEntry.PROTECTAREA_ENABLED.getBoolean())
             return false;
 
-        if (player != null && plugin.ranks().isAdmin(player))
+        if (player != null && canEdit(player, location, "interact"))
             return false;
 
         return isInProtectedArea(location);
@@ -891,6 +1100,75 @@ public class ProtectArea extends FreedomService
         return null;
     }
 
+    public boolean canEdit(final Player player, final Location location, final String action)
+    {
+        if (plugin.ranks().isAdmin(player))
+            return true;
+
+        final List<ProtectedRegion> matching = matchingRegions(location);
+        if (matching.isEmpty())
+            return true;
+
+        final Optional<String> actionFlag = flagValue(matching, action);
+        if (actionFlag.isPresent())
+            return actionFlag.get().equals("allow");
+
+        final Optional<String> buildFlag = flagValue(matching, "build");
+        if (buildFlag.isPresent())
+            return buildFlag.get().equals("allow");
+
+        return matching.stream().allMatch(region -> region.isMember(player));
+    }
+
+    public boolean isProtectedByFlag(final Location location, final String flag, final boolean defaultProtected)
+    {
+        final List<ProtectedRegion> matching = matchingRegions(location);
+        if (matching.isEmpty())
+            return false;
+
+        final Optional<String> value = flagValue(matching, flag);
+        if (value.isPresent())
+            return value.get().equals("deny");
+
+        final Optional<String> build = flagValue(matching, "build");
+        if (build.isPresent())
+            return build.get().equals("deny");
+
+        return defaultProtected;
+    }
+
+    public boolean isCommandBlocked(final Location location, final String command)
+    {
+        return matchingRegions(location)
+            .stream()
+            .anyMatch(region -> region.isCommandBlocked(command));
+    }
+
+    public List<ProtectedRegion> matchingRegions(final Location location)
+    {
+        return areas
+            .values()
+            .stream()
+            .filter(region -> region.within(location))
+            .toList();
+    }
+
+    private Optional<String> flagValue(final List<ProtectedRegion> matching, final String flag)
+    {
+        final String key = flag.toLowerCase(Locale.ROOT);
+        final boolean denied = matching.stream()
+            .anyMatch(region -> "deny".equals(region.getFlags().get(key)));
+        if (denied)
+            return Optional.of("deny");
+
+        final boolean allowed = matching.stream()
+            .anyMatch(region -> "allow".equals(region.getFlags().get(key)));
+        if (allowed)
+            return Optional.of("allow");
+
+        return Optional.empty();
+    }
+
     public List<String> getProtectedAreaNames()
     {
         return areas
@@ -949,6 +1227,12 @@ public class ProtectArea extends FreedomService
         private Vector max;
         private UUID worldUUID;
         private transient World world;
+        private Set<Subject> owners = new HashSet<>();
+        private Set<Subject> members = new HashSet<>();
+        private Map<String, String> flags = new HashMap<>();
+        private List<String> entryCommands = new ArrayList<>();
+        private List<String> exitCommands = new ArrayList<>();
+        private List<String> blockedCommands = new ArrayList<>();
 
         public ProtectedRegion(final UUID uuid, final String name, final Location min, final Location max, final World world)
         {
@@ -986,6 +1270,10 @@ public class ProtectArea extends FreedomService
             this.max = new Vector(maxX, maxY, maxZ);
         }
 
+        public record Subject(UUID uuid, String name)
+        {
+        }
+
         public UUID getUuid()
         {
             return uuid;
@@ -994,6 +1282,233 @@ public class ProtectArea extends FreedomService
         public String getName()
         {
             return name;
+        }
+
+        public Set<Subject> getOwners()
+        {
+            return owners == null ? Set.of() : Collections.unmodifiableSet(owners);
+        }
+
+        public Set<Subject> getMembers()
+        {
+            return members == null ? Set.of() : Collections.unmodifiableSet(members);
+        }
+
+        public void setOwners(final Set<Subject> owners)
+        {
+            this.owners = owners == null ? new HashSet<>() : new HashSet<>(owners);
+        }
+
+        public void setMembers(final Set<Subject> members)
+        {
+            this.members = members == null ? new HashSet<>() : new HashSet<>(members);
+        }
+
+        public boolean isOwner(final Player player)
+        {
+            return matchesSubject(owners, player);
+        }
+
+        public boolean isMember(final Player player)
+        {
+            return isOwner(player) || matchesSubject(members, player);
+        }
+
+        public void addOwner(final UUID uuid, final String name)
+        {
+            ensureSubjects();
+            owners.removeIf(subject -> subject.uuid().equals(uuid));
+            owners.add(new Subject(uuid, name));
+        }
+
+        public void removeOwner(final UUID uuid)
+        {
+            if (owners != null)
+                owners.removeIf(subject -> subject.uuid().equals(uuid));
+        }
+
+        public void removeOwner(final UUID uuid, final String name)
+        {
+            if (owners != null)
+                owners.removeIf(subject -> subject.uuid().equals(uuid)
+                    || subject.name().equalsIgnoreCase(name));
+        }
+
+        public void addMember(final UUID uuid, final String name)
+        {
+            ensureSubjects();
+            members.removeIf(subject -> subject.uuid().equals(uuid));
+            members.add(new Subject(uuid, name));
+        }
+
+        public void removeMember(final UUID uuid)
+        {
+            if (members != null)
+                members.removeIf(subject -> subject.uuid().equals(uuid));
+        }
+
+        public void removeMember(final UUID uuid, final String name)
+        {
+            if (members != null)
+                members.removeIf(subject -> subject.uuid().equals(uuid)
+                    || subject.name().equalsIgnoreCase(name));
+        }
+
+        public Map<String, String> getFlags()
+        {
+            return flags == null ? Map.of() : Collections.unmodifiableMap(flags);
+        }
+
+        public void setFlags(final Map<String, String> flags)
+        {
+            this.flags = flags == null ? new HashMap<>() : new HashMap<>(flags);
+        }
+
+        public void setFlag(final String key, final String value)
+        {
+            if (flags == null)
+                flags = new HashMap<>();
+            flags.put(key.toLowerCase(Locale.ROOT), value.toLowerCase(Locale.ROOT));
+        }
+
+        public void unsetFlag(final String key)
+        {
+            if (flags != null)
+                flags.remove(key.toLowerCase(Locale.ROOT));
+        }
+
+        public List<String> getEntryCommands()
+        {
+            return entryCommands == null ? List.of() : Collections.unmodifiableList(entryCommands);
+        }
+
+        public void setEntryCommands(final List<String> commands)
+        {
+            entryCommands = commands == null ? new ArrayList<>() : new ArrayList<>(commands);
+        }
+
+        public List<String> getExitCommands()
+        {
+            return exitCommands == null ? List.of() : Collections.unmodifiableList(exitCommands);
+        }
+
+        public void setExitCommands(final List<String> commands)
+        {
+            exitCommands = commands == null ? new ArrayList<>() : new ArrayList<>(commands);
+        }
+
+        public void addEntryCommand(final String command)
+        {
+            if (entryCommands == null)
+                entryCommands = new ArrayList<>();
+            entryCommands.add(command);
+        }
+
+        public void removeEntryCommand(final int index)
+        {
+            if (entryCommands != null && index >= 0 && index < entryCommands.size())
+                entryCommands.remove(index);
+        }
+
+        public void addExitCommand(final String command)
+        {
+            if (exitCommands == null)
+                exitCommands = new ArrayList<>();
+            exitCommands.add(command);
+        }
+
+        public void removeExitCommand(final int index)
+        {
+            if (exitCommands != null && index >= 0 && index < exitCommands.size())
+                exitCommands.remove(index);
+        }
+
+        public List<String> getBlockedCommands()
+        {
+            return blockedCommands == null ? List.of() : Collections.unmodifiableList(blockedCommands);
+        }
+
+        public void setBlockedCommands(final List<String> commands)
+        {
+            blockedCommands = commands == null ? new ArrayList<>() : new ArrayList<>(commands);
+        }
+
+        public void addBlockedCommand(final String command)
+        {
+            if (blockedCommands == null)
+                blockedCommands = new ArrayList<>();
+            final String normalized = normalizeCommand(command);
+            if (normalized != null
+                    && blockedCommands.stream().noneMatch(value -> normalizeCommand(value).equalsIgnoreCase(normalized)))
+                blockedCommands.add(normalized);
+        }
+
+        public void removeBlockedCommand(final String command)
+        {
+            final String normalized = normalizeCommand(command);
+            if (blockedCommands != null && normalized != null)
+                blockedCommands.removeIf(value ->
+                    normalized.equalsIgnoreCase(normalizeCommand(value)));
+        }
+
+        public boolean isCommandBlocked(final String command)
+        {
+            final String normalized = normalizeCommand(command);
+            if (normalized == null)
+                return false;
+            return blockedCommands != null
+                && blockedCommands.stream().anyMatch(value ->
+                {
+                    final String blocked = normalizeCommand(value);
+                    if (blocked == null)
+                        return false;
+                    if (blocked.equalsIgnoreCase(normalized))
+                        return true;
+                    final String blockedBase = commandBase(blocked);
+                    return !blocked.contains(" ")
+                        && blockedBase != null
+                        && blockedBase.equalsIgnoreCase(commandBase(normalized));
+                });
+        }
+
+        private void ensureSubjects()
+        {
+            if (owners == null)
+                owners = new HashSet<>();
+            if (members == null)
+                members = new HashSet<>();
+        }
+
+        private static boolean matchesSubject(final Set<Subject> subjects, final Player player)
+        {
+            if (subjects == null)
+                return false;
+            return subjects.stream()
+                .anyMatch(subject -> subject.uuid().equals(player.getUniqueId())
+                    || subject.name().equalsIgnoreCase(player.getName()));
+        }
+
+        private static String commandBase(final String command)
+        {
+            if (command == null)
+                return null;
+            String normalized = command.trim();
+            if (normalized.startsWith("/"))
+                normalized = normalized.substring(1);
+            final int separator = normalized.indexOf(' ');
+            final String base = separator < 0 ? normalized : normalized.substring(0, separator);
+            return base.isEmpty() ? null : base.toLowerCase(Locale.ROOT);
+        }
+
+        private static String normalizeCommand(final String command)
+        {
+            if (command == null)
+                return null;
+            String normalized = command.trim();
+            if (normalized.startsWith("/"))
+                normalized = normalized.substring(1).trim();
+            normalized = normalized.replaceAll("\\s+", " ");
+            return normalized.isEmpty() ? null : normalized.toLowerCase(Locale.ROOT);
         }
 
         /**
