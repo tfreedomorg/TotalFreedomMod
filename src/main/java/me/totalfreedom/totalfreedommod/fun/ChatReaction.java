@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -59,6 +60,8 @@ public class ChatReaction extends FreedomService
     private final Map<UUID, PlayerSettings> playerSettings = new HashMap<>();
     private final EnumMap<MathDifficulty, RewardRange> mathRewardRanges = new EnumMap<>(MathDifficulty.class);
     private final AtomicReference<ActiveReaction> activeReaction = new AtomicReference<>(null);
+    private final Set<UUID> pendingFakeWins = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> fakeWalletBalances = new ConcurrentHashMap<>();
     private volatile Set<String> blacklistedUsernames = Set.of();
 
     private boolean enabled;
@@ -183,6 +186,10 @@ public class ChatReaction extends FreedomService
         updated.add(normalized);
         saveBlacklist(updated);
         blacklistedUsernames = Set.copyOf(updated);
+        server.getOnlinePlayers()
+                .stream()
+                .filter(player -> player.getName().equalsIgnoreCase(username))
+                .forEach(this::captureFakeBalance);
         return true;
     }
 
@@ -196,6 +203,10 @@ public class ChatReaction extends FreedomService
         updated.remove(normalized);
         saveBlacklist(updated);
         blacklistedUsernames = Set.copyOf(updated);
+        server.getOnlinePlayers()
+                .stream()
+                .filter(player -> player.getName().equalsIgnoreCase(username))
+                .forEach(player -> fakeWalletBalances.remove(player.getUniqueId()));
         return true;
     }
 
@@ -210,6 +221,8 @@ public class ChatReaction extends FreedomService
     public void onPlayerJoin(PlayerJoinEvent event)
     {
         final Player player = event.getPlayer();
+        if (isBlacklisted(player))
+            captureFakeBalance(player);
         if (bossBar != null && activeReaction.get() != null && getPlayerSettings(player).titleBarEnabled)
             player.showBossBar(bossBar);
     }
@@ -262,6 +275,7 @@ public class ChatReaction extends FreedomService
         bossBar = BossBar.bossBar(barTitle, 1.0f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         roundStartNanos = System.nanoTime();
         activeReaction.set(reaction);
+        pendingFakeWins.clear();
         Bukkit.getServer().sendMessage(announcement);
 
         server.getOnlinePlayers().forEach(online ->
@@ -297,7 +311,7 @@ public class ChatReaction extends FreedomService
             final boolean roundExpired = activeReaction.getAndSet(null) != null;
             clearRoundVisuals();
             if (roundExpired)
-                server.sendMessage(MessageUtils.parse(ConfigEntry.CHATREACTION_NO_WIN_MESSAGE.getString()));
+                broadcastNoWinMessage();
         }
     }
 
@@ -339,8 +353,8 @@ public class ChatReaction extends FreedomService
         if (reaction == null)
             return;
 
-        if (blacklistedUsernames.contains(event.getPlayer().getName().toLowerCase(Locale.ROOT)))
-            return;
+        final boolean blacklisted = blacklistedUsernames.contains(
+                event.getPlayer().getName().toLowerCase(Locale.ROOT));
 
         final String message = PlainTextComponentSerializer.plainText()
                 .serialize(event.message())
@@ -353,6 +367,16 @@ public class ChatReaction extends FreedomService
         if (elapsedNanos < MINIMUM_REACTION_NANOS
                 || elapsedNanos > TimeUnit.MILLISECONDS.toNanos(answerDurationMillis))
             return;
+
+        if (blacklisted)
+        {
+            final Player player = event.getPlayer();
+            pendingFakeWins.add(player.getUniqueId());
+            Bukkit.getScheduler().runTask(plugin, () ->
+                    FTask.run("ChatReaction/fake-win", () ->
+                            finishFakeWin(player, reaction, elapsedNanos)));
+            return;
+        }
 
         if (activeReaction.compareAndSet(reaction, null))
         {
@@ -386,11 +410,83 @@ public class ChatReaction extends FreedomService
                 MessageUtils.component("reward", Component.text(String.valueOf(paidReward), NamedTextColor.AQUA)),
                 MessageUtils.component("type", Component.text(reaction.type().name().toLowerCase(Locale.ROOT), NamedTextColor.AQUA)),
                 MessageUtils.component("difficulty", difficulty));
-        Bukkit.getServer().sendMessage(winMessage);
+        broadcastWinMessage(winMessage);
 
         if (payout.status() == TStatus.INSUFFICIENT_FUNDS)
-            Bukkit.getServer().sendMessage(MessageUtils.parse("<yellow>The server bank does not have enough coins to pay the <reward> coin reward, so nothing was paid out. An admin can add coins with /economy mint.",
+            broadcastWinMessage(MessageUtils.parse("<yellow>The server bank does not have enough coins to pay the <reward> coin reward, so nothing was paid out. An admin can add coins with /economy mint.",
                     MessageUtils.component("reward", Component.text(String.valueOf(reward), NamedTextColor.AQUA))));
+    }
+
+    private void finishFakeWin(Player player, ActiveReaction reaction, long elapsedNanos)
+    {
+        if (!player.isOnline())
+            return;
+
+        final int reward = calculateReward(reaction, elapsedNanos);
+        fakeWalletBalances.compute(player.getUniqueId(),
+                (uuid, balance) ->
+                {
+                    final long startingBalance = balance == null
+                        ? plugin.economy().player(player).wallet().balance()
+                        : balance;
+                    return startingBalance + reward;
+                });
+        final String time = String.format(Locale.ROOT, "%.2f", elapsedNanos / 1_000_000_000.0);
+        final Component difficulty = reaction.difficulty() == null
+                ? Component.empty()
+                : Component.text(reaction.difficulty().displayName(), reaction.difficulty().color());
+        final Component fakeWinMessage = MessageUtils.parse(ConfigEntry.CHATREACTION_WIN_MESSAGE.getString(),
+                MessageUtils.component("player", Component.text(player.getName(), NamedTextColor.AQUA)),
+                MessageUtils.component("time", Component.text(time, NamedTextColor.AQUA)),
+                MessageUtils.component("reward", Component.text(String.valueOf(reward), NamedTextColor.AQUA)),
+                MessageUtils.component("type", Component.text(reaction.type().name().toLowerCase(Locale.ROOT), NamedTextColor.AQUA)),
+                MessageUtils.component("difficulty", difficulty));
+        player.sendMessage(fakeWinMessage);
+    }
+
+    public boolean isBlacklisted(Player player)
+    {
+        return blacklistedUsernames.contains(player.getName().toLowerCase(Locale.ROOT));
+    }
+
+    public boolean isCorrectReactionAnswer(String message)
+    {
+        final ActiveReaction reaction = activeReaction.get();
+        if (reaction == null || message == null)
+            return false;
+        return message.trim().toLowerCase(Locale.ROOT).equals(reaction.answer());
+    }
+
+    public long fakeWalletBalance(Player player)
+    {
+        return fakeWalletBalances.computeIfAbsent(player.getUniqueId(),
+            uuid -> plugin.economy().player(player).wallet().balance());
+    }
+
+    private void captureFakeBalance(Player player)
+    {
+        fakeWalletBalances.putIfAbsent(player.getUniqueId(),
+            plugin.economy().player(player).wallet().balance());
+    }
+
+    private void broadcastWinMessage(Component message)
+    {
+        Bukkit.getConsoleSender().sendMessage(message);
+        server.getOnlinePlayers()
+                .stream()
+                .filter(online -> !blacklistedUsernames.contains(
+                        online.getName().toLowerCase(Locale.ROOT)))
+                .forEach(online -> online.sendMessage(message));
+    }
+
+    private void broadcastNoWinMessage()
+    {
+        final Component message = MessageUtils.parse(ConfigEntry.CHATREACTION_NO_WIN_MESSAGE.getString());
+        Bukkit.getConsoleSender().sendMessage(message);
+        server.getOnlinePlayers()
+                .stream()
+                .filter(online -> !pendingFakeWins.contains(online.getUniqueId()))
+                .forEach(online -> online.sendMessage(message));
     }
 
     private int calculateReward(ActiveReaction reaction, long elapsedNanos)
