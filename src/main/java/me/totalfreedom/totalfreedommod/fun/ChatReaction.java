@@ -432,15 +432,18 @@ public class ChatReaction extends FreedomService
                     return startingBalance + reward;
                 });
         final String time = String.format(Locale.ROOT, "%.2f", elapsedNanos / 1_000_000_000.0);
-        final Component difficulty = reaction.difficulty() == null
-                ? Component.empty()
-                : Component.text(reaction.difficulty().displayName(), reaction.difficulty().color());
         final Component fakeWinMessage = MessageUtils.parse(ConfigEntry.CHATREACTION_WIN_MESSAGE.getString(),
-                MessageUtils.component("player", Component.text(player.getName(), NamedTextColor.AQUA)),
-                MessageUtils.component("time", Component.text(time, NamedTextColor.AQUA)),
-                MessageUtils.component("reward", Component.text(String.valueOf(reward), NamedTextColor.AQUA)),
-                MessageUtils.component("type", Component.text(reaction.type().name().toLowerCase(Locale.ROOT), NamedTextColor.AQUA)),
-                MessageUtils.component("difficulty", difficulty));
+                MessageUtils.component("player", MessageUtils.parse("<aqua><value>",
+                    MessageUtils.unparsed("value", player.getName()))),
+                MessageUtils.component("time", MessageUtils.parse("<aqua><value>",
+                    MessageUtils.unparsed("value", time))),
+                MessageUtils.component("reward", MessageUtils.parse("<aqua><value>",
+                    MessageUtils.unparsed("value", String.valueOf(reward)))),
+                MessageUtils.component("type", MessageUtils.parse("<aqua><value>",
+                    MessageUtils.unparsed("value", reaction.type().name().toLowerCase(Locale.ROOT)))),
+                MessageUtils.unparsed("difficulty", reaction.difficulty() == null
+                    ? ""
+                    : reaction.difficulty().displayName()));
         player.sendMessage(fakeWinMessage);
     }
 

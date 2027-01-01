@@ -238,7 +238,7 @@ public class ChatManager extends FreedomService
                     && correctReactionAnswer
                     && !source.equals(viewer);
             final Component withBlacklistedTag = showBlacklisted
-                    ? rendered.append(Component.text(" [BLACKLISTED]", NamedTextColor.RED))
+                    ? rendered.append(MessageUtils.parse("<red> [BLACKLISTED]"))
                     : rendered;
 
             if (showShushed)
