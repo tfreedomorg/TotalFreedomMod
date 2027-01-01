@@ -244,6 +244,7 @@ public class Command_settings extends TFCommand
 
         ADMIN_MODE("adminmode", "Admin-Only Mode", ADMIN_ONLY_MODE, SourceType.ONLY_CONSOLE),
         LOCKDOWN("lockdown", "Lockdown", LOCKDOWN_MODE, SourceType.ONLY_CONSOLE),
+        REQUIRE_PLAYTIME("requireplaytime", "Playtime Requirement", ConfigEntry.REQUIRE_PLAYTIME),
         ENTITY_WIPE("entitywipe", "Automatic Entity Wiping", AUTO_ENTITY_WIPE),
 
         EXPLOSIVES("explosives", "Allow Explosions", ALLOW_EXPLOSIONS),
