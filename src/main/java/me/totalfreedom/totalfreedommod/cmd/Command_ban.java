@@ -62,6 +62,7 @@ public class Command_ban extends TFCommand
         }
 
         name = BanCommandUtil.getCanonicalName(name, player, data);
+        final boolean targetAdmin = (player != null && isAdmin(player)) || (data != null && data.isStaff());
 
         if (plugin().bans().getByUsername(name) != null)
         {
@@ -102,7 +103,7 @@ public class Command_ban extends TFCommand
 
         }
 
-        if (!noRollback && !(sender instanceof Player && isAdmin(sender) && player != null && isAdmin(player)))
+        if (!noRollback && !targetAdmin)
         {
             plugin().bridges().require(CoreProtectBridge.class).rollbackAfterDisconnect(name);
         }
@@ -114,12 +115,15 @@ public class Command_ban extends TFCommand
 
         if (player != null)
         {
-            try
+            if (!targetAdmin)
             {
-                plugin().bridges().require(WorldEditBridge.class).undo(player, 15);
-            }
-            catch (NoClassDefFoundError ignored)
-            {
+                try
+                {
+                    plugin().bridges().require(WorldEditBridge.class).undo(player, 15);
+                }
+                catch (NoClassDefFoundError ignored)
+                {
+                }
             }
 
             if (!silent)
