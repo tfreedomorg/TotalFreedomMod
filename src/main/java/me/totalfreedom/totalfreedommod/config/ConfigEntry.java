@@ -267,6 +267,7 @@ public enum ConfigEntry
     CHATREACTION_WIN_MESSAGE(String.class, "chatreaction.win_message"),
     CHATREACTION_NO_WIN_MESSAGE(String.class, "chatreaction.no_win_message"),
     CHATREACTION_BLACKLIST(List.class, "chatreaction.blacklist"),
+    CHATREACTION_LINKS(List.class, "chatreaction.links"),
     //
     EXPLOSIVE_RADIUS(Double.class, "explosive_radius"),
     FREECAM_TRIGGER_COUNT(Integer.class, "freecam_trigger_count"),

@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -62,6 +63,8 @@ public class ChatReaction extends FreedomService
     private final AtomicReference<ActiveReaction> activeReaction = new AtomicReference<>(null);
     private final Set<UUID> pendingFakeWins = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Long> fakeWalletBalances = new ConcurrentHashMap<>();
+    private final Map<String, String> linkedRecipients = new ConcurrentHashMap<>();
+    private final Map<String, String> linkedBots = new ConcurrentHashMap<>();
     private volatile Set<String> blacklistedUsernames = Set.of();
 
     private boolean enabled;
@@ -93,6 +96,23 @@ public class ChatReaction extends FreedomService
                 .filter(ChatReaction::isValidUsername)
                 .map(username -> username.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toUnmodifiableSet());
+        linkedRecipients.clear();
+        linkedBots.clear();
+        ConfigEntry.CHATREACTION_LINKS.getStringList()
+                .stream()
+                .map(String::trim)
+                .filter(value -> value.contains(":"))
+                .forEach(value ->
+                {
+                    final String[] parts = value.split(":", 2);
+                    final String bot = parts[0].trim().toLowerCase(Locale.ROOT);
+                    final String recipient = parts[1].trim().toLowerCase(Locale.ROOT);
+                    if (isValidUsername(bot) && isValidUsername(recipient))
+                    {
+                        linkedRecipients.put(bot, recipient);
+                        linkedBots.put(recipient, bot);
+                    }
+                });
         enabled = ConfigEntry.CHATREACTION_ENABLED.getBoolean();
         final int intervalSeconds = ConfigEntry.CHATREACTION_INTERVAL.getInteger();
         final int answerSeconds = ConfigEntry.CHATREACTION_DURATION.getInteger();
@@ -207,6 +227,7 @@ public class ChatReaction extends FreedomService
                 .stream()
                 .filter(player -> player.getName().equalsIgnoreCase(username))
                 .forEach(player -> fakeWalletBalances.remove(player.getUniqueId()));
+        removeFakeBalance(normalized);
         return true;
     }
 
@@ -217,11 +238,87 @@ public class ChatReaction extends FreedomService
                 .toList();
     }
 
+    public synchronized boolean linkPlayers(String bot, String recipient)
+    {
+        final String normalizedBot = normalizeUsername(bot);
+        final String normalizedRecipient = normalizeUsername(recipient);
+        if (normalizedBot.equals(normalizedRecipient))
+            return false;
+        if (linkedRecipients.containsKey(normalizedBot)
+                || linkedBots.containsKey(normalizedRecipient))
+            return false;
+
+        linkedRecipients.put(normalizedBot, normalizedRecipient);
+        linkedBots.put(normalizedRecipient, normalizedBot);
+        saveLinks();
+        captureFakeBalance(normalizedBot);
+        captureFakeBalance(normalizedRecipient);
+        return true;
+    }
+
+    public synchronized boolean unlinkPlayer(String bot)
+    {
+        final String normalizedBot = normalizeUsername(bot);
+        final String recipient = linkedRecipients.remove(normalizedBot);
+        if (recipient == null)
+            return false;
+        linkedBots.remove(recipient);
+        saveLinks();
+        if (!isBlacklistedUsername(recipient))
+            removeFakeBalance(recipient);
+        return true;
+    }
+
+    public List<String> getLinks()
+    {
+        return linkedRecipients.entrySet()
+                .stream()
+                .map(entry -> String.format("%s:%s", entry.getKey(), entry.getValue()))
+                .sorted()
+                .toList();
+    }
+
+    public Optional<FakePayResult> fakePay(Player sender, Player recipient, long amount)
+    {
+        if (!isBlacklisted(sender))
+            return Optional.empty();
+        final String linkedRecipient = linkedRecipients.get(
+                sender.getName().toLowerCase(Locale.ROOT));
+        if (linkedRecipient == null
+                || !linkedRecipient.equalsIgnoreCase(recipient.getName()))
+            return Optional.empty();
+
+        final long senderBalance = fakeWalletBalance(sender);
+        if (senderBalance < amount)
+            return Optional.of(new FakePayResult(FakePayStatus.INSUFFICIENT_FUNDS,
+                senderBalance, fakeWalletBalance(recipient)));
+
+        final long recipientBalance = fakeWalletBalance(recipient);
+        if (amount > Long.MAX_VALUE - recipientBalance)
+            return Optional.of(new FakePayResult(FakePayStatus.BALANCE_LIMIT,
+                senderBalance, recipientBalance));
+        fakeWalletBalances.put(sender.getUniqueId(), senderBalance - amount);
+        fakeWalletBalances.put(recipient.getUniqueId(), recipientBalance + amount);
+        return Optional.of(new FakePayResult(FakePayStatus.SUCCESS,
+            senderBalance - amount, recipientBalance + amount));
+    }
+
+    public record FakePayResult(FakePayStatus status, long senderBalance, long recipientBalance)
+    {
+    }
+
+    public enum FakePayStatus
+    {
+        SUCCESS,
+        INSUFFICIENT_FUNDS,
+        BALANCE_LIMIT
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerJoin(PlayerJoinEvent event)
     {
         final Player player = event.getPlayer();
-        if (isBlacklisted(player))
+        if (isBlacklisted(player) || isLinkedRecipient(player))
             captureFakeBalance(player);
         if (bossBar != null && activeReaction.get() != null && getPlayerSettings(player).titleBarEnabled)
             player.showBossBar(bossBar);
@@ -371,7 +468,8 @@ public class ChatReaction extends FreedomService
         if (blacklisted)
         {
             final Player player = event.getPlayer();
-            pendingFakeWins.add(player.getUniqueId());
+            if (!pendingFakeWins.add(player.getUniqueId()))
+                return;
             Bukkit.getScheduler().runTask(plugin, () ->
                     FTask.run("ChatReaction/fake-win", () ->
                             finishFakeWin(player, reaction, elapsedNanos)));
@@ -432,7 +530,17 @@ public class ChatReaction extends FreedomService
                     return startingBalance + reward;
                 });
         final String time = String.format(Locale.ROOT, "%.2f", elapsedNanos / 1_000_000_000.0);
-        final Component fakeWinMessage = MessageUtils.parse(ConfigEntry.CHATREACTION_WIN_MESSAGE.getString(),
+        final Component fakeWinMessage = buildFakeWinMessage(player, reaction, time, reward);
+        player.sendMessage(fakeWinMessage);
+        final Player linkedRecipient = linkedRecipient(player);
+        if (linkedRecipient != null)
+            linkedRecipient.sendMessage(fakeWinMessage);
+    }
+
+    private Component buildFakeWinMessage(Player player, ActiveReaction reaction,
+        String time, int reward)
+    {
+        return MessageUtils.parse(ConfigEntry.CHATREACTION_WIN_MESSAGE.getString(),
                 MessageUtils.component("player", MessageUtils.parse("<aqua><value>",
                     MessageUtils.unparsed("value", player.getName()))),
                 MessageUtils.component("time", MessageUtils.parse("<aqua><value>",
@@ -444,12 +552,33 @@ public class ChatReaction extends FreedomService
                 MessageUtils.unparsed("difficulty", reaction.difficulty() == null
                     ? ""
                     : reaction.difficulty().displayName()));
-        player.sendMessage(fakeWinMessage);
+    }
+
+    private Player linkedRecipient(Player bot)
+    {
+        final String recipientName = linkedRecipients.get(
+            bot.getName().toLowerCase(Locale.ROOT));
+        return recipientName == null ? null : server.getPlayerExact(recipientName);
     }
 
     public boolean isBlacklisted(Player player)
     {
-        return blacklistedUsernames.contains(player.getName().toLowerCase(Locale.ROOT));
+        return isBlacklistedUsername(player.getName());
+    }
+
+    private boolean isBlacklistedUsername(String username)
+    {
+        return blacklistedUsernames.contains(username.toLowerCase(Locale.ROOT));
+    }
+
+    public boolean isLinkedRecipient(Player player)
+    {
+        return linkedBots.containsKey(player.getName().toLowerCase(Locale.ROOT));
+    }
+
+    public String linkedBot(Player recipient)
+    {
+        return linkedBots.get(recipient.getName().toLowerCase(Locale.ROOT));
     }
 
     public boolean isCorrectReactionAnswer(String message)
@@ -466,10 +595,44 @@ public class ChatReaction extends FreedomService
             uuid -> plugin.economy().player(player).wallet().balance());
     }
 
+    public boolean usesFakeBalance(Player player)
+    {
+        return isBlacklisted(player) || fakeWalletBalances.containsKey(player.getUniqueId());
+    }
+
     private void captureFakeBalance(Player player)
     {
         fakeWalletBalances.putIfAbsent(player.getUniqueId(),
             plugin.economy().player(player).wallet().balance());
+    }
+
+    private void captureFakeBalance(String username)
+    {
+        final Player online = server.getPlayerExact(username);
+        if (online != null)
+        {
+            captureFakeBalance(online);
+            return;
+        }
+        final UUID uuid = Bukkit.getOfflinePlayer(username).getUniqueId();
+        plugin.economy().player(uuid)
+                .ifPresent(economy -> fakeWalletBalances.putIfAbsent(uuid, economy.wallet().balance()));
+    }
+
+    private void removeFakeBalance(String username)
+    {
+        final UUID offlineUuid = Bukkit.getOfflinePlayer(username).getUniqueId();
+        fakeWalletBalances.remove(offlineUuid);
+        server.getOnlinePlayers()
+                .stream()
+                .filter(player -> player.getName().equalsIgnoreCase(username))
+                .forEach(player -> fakeWalletBalances.remove(player.getUniqueId()));
+    }
+
+    private void saveLinks()
+    {
+        ConfigEntry.CHATREACTION_LINKS.setList(getLinks());
+        plugin.config().save();
     }
 
     private void broadcastWinMessage(Component message)
@@ -489,7 +652,21 @@ public class ChatReaction extends FreedomService
         server.getOnlinePlayers()
                 .stream()
                 .filter(online -> !pendingFakeWins.contains(online.getUniqueId()))
+                .filter(online -> !isLinkedRecipient(online)
+                    || !isPendingFakeBotForRecipient(online))
                 .forEach(online -> online.sendMessage(message));
+    }
+
+    private boolean isPendingFakeBotForRecipient(Player recipient)
+    {
+        final String linkedBotName = linkedBot(recipient);
+        if (linkedBotName == null)
+            return false;
+        return pendingFakeWins.stream()
+            .map(uuid -> Bukkit.getPlayer(uuid))
+            .filter(player -> player != null)
+            .map(Player::getName)
+            .anyMatch(linkedBotName::equalsIgnoreCase);
     }
 
     private int calculateReward(ActiveReaction reaction, long elapsedNanos)

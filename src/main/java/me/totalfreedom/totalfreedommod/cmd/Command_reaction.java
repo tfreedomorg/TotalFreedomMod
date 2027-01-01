@@ -18,7 +18,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 @Command(name = "reaction", description = "Change your chat reaction settings.",
-        usage = "/reaction toggle <sound|title_bar> | blacklist <add|remove|list> [username]")
+        usage = "/reaction toggle <sound|title_bar> | blacklist <add|remove|list> [username] | link <bot> <recipient> | link list | unlink <bot>")
 public class Command_reaction extends TFCommand
 {
     @Callback
@@ -96,6 +96,88 @@ public class Command_reaction extends TFCommand
                 Placeholder.unparsed("players", String.join(", ", usernames)));
     }
 
+    @Callback
+    @Subcommand("link")
+    @Permission(permission = "tfm.admin.chatreaction")
+    public void link(CommandSender sender, String bot, String recipient)
+    {
+        try
+        {
+            final ChatReaction reaction = plugin().services().require(ChatReaction.class);
+            if (!reaction.linkPlayers(bot, recipient))
+            {
+                msg(sender, "<red>That link already exists or one of those players is already linked.");
+                return;
+            }
+
+            msg(sender, "<gray>Linked chat reaction bot <bot> to <recipient>.",
+                Placeholder.unparsed("bot", bot),
+                Placeholder.unparsed("recipient", recipient));
+        }
+        catch (IllegalArgumentException ex)
+        {
+            msg(sender, "<red>That is not a valid Minecraft username.");
+        }
+    }
+
+    @Completer(value = "link", position = 0)
+    public List<String> completeLinkBot(CommandSender sender, String partial)
+    {
+        return NameCandidates.online(server(), partial);
+    }
+
+    @Completer(value = "link", position = 1)
+    public List<String> completeLinkRecipient(CommandSender sender, String partial)
+    {
+        return NameCandidates.online(server(), partial);
+    }
+
+    @Callback
+    @Subcommand("link list")
+    @Permission(permission = "tfm.admin.chatreaction")
+    public void linkList(CommandSender sender)
+    {
+        final List<String> links = plugin().services().require(ChatReaction.class).getLinks();
+        msg(sender, links.isEmpty()
+            ? "<gray>No chat reaction links exist."
+            : "<gray>Chat reaction links: <links>",
+            Placeholder.unparsed("links", String.join(", ", links)));
+    }
+
+    @Callback
+    @Subcommand("unlink")
+    @Permission(permission = "tfm.admin.chatreaction")
+    public void unlink(CommandSender sender, String bot)
+    {
+        try
+        {
+            final ChatReaction reaction = plugin().services().require(ChatReaction.class);
+            if (!reaction.unlinkPlayer(bot))
+            {
+                msg(sender, "<red><bot> is not linked.", Placeholder.unparsed("bot", bot));
+                return;
+            }
+
+            msg(sender, "<gray>Unlinked chat reaction bot <bot>.",
+                Placeholder.unparsed("bot", bot));
+        }
+        catch (IllegalArgumentException ex)
+        {
+            msg(sender, "<red>That is not a valid Minecraft username.");
+        }
+    }
+
+    @Completer(value = "unlink", position = 0)
+    public List<String> completeUnlink(CommandSender sender, String partial)
+    {
+        return FuzzyMatch.filter(
+            plugin().services().require(ChatReaction.class).getLinks()
+                .stream()
+                .map(link -> link.substring(0, link.indexOf(':')))
+                .toList(),
+            partial);
+    }
+
     private void modifyBlacklist(CommandSender sender, String username, boolean add)
     {
         try
@@ -113,9 +195,9 @@ public class Command_reaction extends TFCommand
                 return;
             }
 
-            adminAction(sender, add
-                            ? "<red>Blacklisting <player> from chat reactions."
-                            : "<aqua>Removing <player> from the chat reaction blacklist.",
+            msg(sender, add
+                            ? "<gray>Blacklisted <player> from chat reactions."
+                            : "<gray>Removed <player> from the chat reaction blacklist.",
                     Placeholder.unparsed("player", username));
         }
         catch (IllegalArgumentException ex)

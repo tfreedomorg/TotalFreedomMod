@@ -17,7 +17,7 @@ public class Command_wallet extends TFCommand
     public void wallet(Player player)
     {
         final ChatReaction reaction = plugin().services().require(ChatReaction.class);
-        final long balance = reaction.isBlacklisted(player)
+        final long balance = reaction.usesFakeBalance(player)
             ? reaction.fakeWalletBalance(player)
             : plugin().economy().player(player).wallet().balance();
         msg(player, "<gold>Wallet balance: <yellow><balance> coins.",

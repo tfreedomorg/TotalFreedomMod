@@ -232,11 +232,12 @@ public class ChatManager extends FreedomService
                     MessageUtils.component("displayname", displayName),
                     MessageUtils.unparsed("strikes", showStrikes ? strikes : ""),
                     MessageUtils.component("message", msg));
-            final boolean showBlacklisted = plugin.services()
-                    .require(ChatReaction.class)
-                    .isBlacklisted(source)
+            final ChatReaction chatReaction = plugin.services().require(ChatReaction.class);
+            final boolean showBlacklisted = chatReaction.isBlacklisted(source)
                     && correctReactionAnswer
-                    && !source.equals(viewer);
+                    && !source.equals(viewer)
+                    && viewer instanceof CommandSender sender
+                    && plugin.ranks().isAdmin(sender);
             final Component withBlacklistedTag = showBlacklisted
                     ? rendered.append(MessageUtils.parse("<red> [BLACKLISTED]"))
                     : rendered;
