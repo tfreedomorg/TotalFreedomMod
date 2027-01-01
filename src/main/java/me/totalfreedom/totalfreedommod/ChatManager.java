@@ -29,6 +29,7 @@ import me.totalfreedom.totalfreedommod.bridge.EssentialsBridge;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 import me.totalfreedom.totalfreedommod.discord.DiscordBridge;
 import me.totalfreedom.totalfreedommod.player.PlayerData;
+import me.totalfreedom.totalfreedommod.fun.ChatReaction;
 import me.totalfreedom.totalfreedommod.rank.CustomRank;
 import me.totalfreedom.totalfreedommod.title.Title;
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
@@ -140,6 +141,9 @@ public class ChatManager extends FreedomService
     {
         final Player player = event.getPlayer();
         String message = PlainTextComponentSerializer.plainText().serialize(event.message()).trim();
+        final boolean correctReactionAnswer = plugin.services()
+                .require(ChatReaction.class)
+                .isCorrectReactionAnswer(message);
 
         // Handle color and formatting codes based on config
         boolean allowColors = ConfigEntry.VAULT_CHAT_ALLOW_COLOR_FORMATTING.getBoolean();
@@ -228,6 +232,15 @@ public class ChatManager extends FreedomService
                     MessageUtils.component("displayname", displayName),
                     MessageUtils.unparsed("strikes", showStrikes ? strikes : ""),
                     MessageUtils.component("message", msg));
+            final ChatReaction chatReaction = plugin.services().require(ChatReaction.class);
+            final boolean showBlacklisted = chatReaction.isBlacklisted(source)
+                    && correctReactionAnswer
+                    && !source.equals(viewer)
+                    && viewer instanceof CommandSender sender
+                    && plugin.ranks().isAdmin(sender);
+            final Component withBlacklistedTag = showBlacklisted
+                    ? rendered.append(MessageUtils.parse("<red> [BLACKLISTED]"))
+                    : rendered;
 
             if (showShushed)
                 return Component.empty()
@@ -237,9 +250,9 @@ public class ChatManager extends FreedomService
                                         NamedTextColor.GRAY)))
                                 .clickEvent(ClickEvent.runCommand(String.format("/shush %s", source.getName()))))
                         .append(Component.space())
-                        .append(rendered);
+                        .append(withBlacklistedTag);
 
-            return rendered;
+            return withBlacklistedTag;
         });
     }
 

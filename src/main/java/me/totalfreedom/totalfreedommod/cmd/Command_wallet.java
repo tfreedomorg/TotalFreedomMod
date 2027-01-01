@@ -8,6 +8,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.api.cmd.annotation.Callback;
 import me.totalfreedom.api.cmd.annotation.Command;
+import me.totalfreedom.totalfreedommod.fun.ChatReaction;
 
 @Command(name = "wallet", description = "Check a wallet balance.", usage = "/wallet [player]", aliases = {"bal", "balance"})
 public class Command_wallet extends TFCommand
@@ -15,7 +16,10 @@ public class Command_wallet extends TFCommand
     @Callback
     public void wallet(Player player)
     {
-        final long balance = plugin().economy().player(player).wallet().balance();
+        final ChatReaction reaction = plugin().services().require(ChatReaction.class);
+        final long balance = reaction.usesFakeBalance(player)
+            ? reaction.fakeWalletBalance(player)
+            : plugin().economy().player(player).wallet().balance();
         msg(player, "<gold>Wallet balance: <yellow><balance> coins.",
                 Formatter.number("balance", balance));
     }
