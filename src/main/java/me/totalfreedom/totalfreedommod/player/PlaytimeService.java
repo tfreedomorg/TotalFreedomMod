@@ -72,6 +72,14 @@ public class PlaytimeService extends FreedomService
                        .orElseGet(() -> readPlaytime(server.getOfflinePlayer(uuid)));
     }
 
+    /**
+     * @return The player's current playtime without vanish-aware visibility filtering.
+     */
+    public Playtime getPlaytime(UUID uuid)
+    {
+        return readPlaytime(server.getOfflinePlayer(uuid));
+    }
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event)
     {

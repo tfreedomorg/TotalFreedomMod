@@ -1,6 +1,7 @@
 package me.totalfreedom.totalfreedommod;
 
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,7 @@ import net.kyori.adventure.text.format.NamedTextColor;
 
 import me.totalfreedom.totalfreedommod.cmd.MessageUtils;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
+import me.totalfreedom.totalfreedommod.player.PlaytimeService;
 import me.totalfreedom.totalfreedommod.util.FSync;
 import me.totalfreedom.totalfreedommod.util.FUtil;
 
@@ -187,6 +189,17 @@ public class LoginProcess extends FreedomService
         {
             event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, MessageUtils.parse("Server is currently in lockdown mode."));
             return;
+        }
+
+        // Playtime requirement
+        if (ConfigEntry.REQUIRE_PLAYTIME.getBoolean()
+                && plugin.services().require(PlaytimeService.class)
+                                  .getPlaytime(player.getId())
+                                  .active()
+                                  .compareTo(Duration.ofMinutes(5)) < 0)
+        {
+            event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER,
+                    MessageUtils.parse("You need at least 5 minutes of active playtime to join."));
         }
     }   
 
