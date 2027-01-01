@@ -52,6 +52,7 @@ import me.totalfreedom.totalfreedommod.rank.RankManager;
 import me.totalfreedom.totalfreedommod.sql.FreedomDatabase;
 import me.totalfreedom.totalfreedommod.ssh.SshDaemon;
 import me.totalfreedom.totalfreedommod.shop.ShopManager;
+import me.totalfreedom.totalfreedommod.shop.ParticleEffectService;
 import me.totalfreedom.totalfreedommod.tablist.TabList;
 import me.totalfreedom.totalfreedommod.title.TitleManager;
 import me.totalfreedom.totalfreedommod.util.FLog;
@@ -150,6 +151,7 @@ public class FreedomAggregate
 
         services.register(EcoManager.class, EcoManager::new);
         services.register(ShopManager.class, ShopManager::new);
+        services.register(ParticleEffectService.class, ParticleEffectService::new);
         services.register(JoinLeaveMessages.class, JoinLeaveMessages::new);
         services.register(Announcer.class, Announcer::new);
         services.register(ChatReaction.class, ChatReaction::new);

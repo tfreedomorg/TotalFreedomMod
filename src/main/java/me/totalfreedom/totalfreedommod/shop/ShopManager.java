@@ -72,6 +72,7 @@ import me.totalfreedom.totalfreedommod.shop.items.ArchitectsRuler;
 import me.totalfreedom.totalfreedommod.shop.items.DiscoArmour;
 import me.totalfreedom.totalfreedommod.shop.items.GravityGun;
 import me.totalfreedom.totalfreedommod.shop.items.LoginMessages;
+import me.totalfreedom.totalfreedommod.shop.items.ParticleEffects;
 import me.totalfreedom.totalfreedommod.shop.items.PaintBomb;
 import me.totalfreedom.totalfreedommod.shop.items.PortalGun;
 import me.totalfreedom.totalfreedommod.shop.items.PortalGunColorTheme;
@@ -80,6 +81,7 @@ import me.totalfreedom.totalfreedommod.shop.items.TorrentWhistle;
 import me.totalfreedom.totalfreedommod.shop.loginmessages.LoginMessagePreset;
 import me.totalfreedom.totalfreedommod.shop.loginmessages.LoginMessagePresets;
 import me.totalfreedom.totalfreedommod.shop.menu.LoginMessageMenu;
+import me.totalfreedom.totalfreedommod.shop.menu.ParticleEffectMenu;
 import me.totalfreedom.totalfreedommod.shop.menu.PortalGunMenu;
 import me.totalfreedom.totalfreedommod.shop.menu.ShopMenu;
 import me.totalfreedom.totalfreedommod.shop.menu.ShopMenuHolder;
@@ -108,7 +110,8 @@ public class ShopManager extends FreedomService
             TorrentWhistle.ITEM,
             PortalGun.ITEM,
             GravityGun.ITEM,
-            LoginMessages.ITEM);
+            LoginMessages.ITEM,
+            ParticleEffects.ITEM);
     private final Map<String, ShopItem> itemsById = items.stream()
             .collect(Collectors.toUnmodifiableMap(item -> item.id().toLowerCase(Locale.ROOT), Function.identity()));
     private final ShopPurchaseStore purchaseStore;
@@ -259,6 +262,15 @@ public class ShopManager extends FreedomService
         player.openInventory(menu.getInventory());
     }
 
+    public void openParticleEffectMenu(Player player)
+    {
+        requireLoaded();
+        final ParticleEffectService service = plugin.services().require(ParticleEffectService.class);
+        final ParticleEffectMenu menu = new ParticleEffectMenu(service);
+        menu.refresh(player);
+        player.openInventory(menu.getInventory());
+    }
+
     public void openPortalGunMenu(Player player)
     {
         requireLoaded();
@@ -301,6 +313,12 @@ public class ShopManager extends FreedomService
     {
         requireLoaded();
         return purchaseStore.hasPurchased(username, itemId);
+    }
+
+    public synchronized boolean hasPurchasedParticleEffect(String username, String purchaseId)
+    {
+        requireLoaded();
+        return purchaseStore.hasPurchased(username, purchaseId);
     }
 
     public PortalGunColorTheme getSelectedPortalGunColor(String username)
@@ -376,14 +394,27 @@ public class ShopManager extends FreedomService
         return purchaseEntry(player, item.id(), item.price());
     }
 
+    public synchronized PurchaseResult purchaseParticleEffect(Player player, String purchaseId, int price)
+            throws IOException
+    {
+        return purchaseEntry(player, purchaseId, price);
+    }
+
     private synchronized PurchaseResult purchaseEntry(Player player, String purchaseId, int price) throws IOException
     {
         requireLoaded();
 
-        final IEcoPlayer ecoPlayer = plugin.economy().player(player);
         if (purchaseStore.hasPurchased(player.getName(), purchaseId))
             return PurchaseResult.ALREADY_OWNED;
 
+        if (price == 0)
+        {
+            if (!purchaseStore.addPurchase(player.getName(), purchaseId))
+                return PurchaseResult.ALREADY_OWNED;
+            return PurchaseResult.PURCHASED;
+        }
+
+        final IEcoPlayer ecoPlayer = plugin.economy().player(player);
         if (ecoPlayer.wallet().balance() < price)
             return PurchaseResult.INSUFFICIENT_FUNDS;
 
@@ -980,6 +1011,15 @@ public class ShopManager extends FreedomService
             return;
         }
 
+        if (event.getView().getTopInventory().getHolder() instanceof ParticleEffectMenu menu)
+        {
+            event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player
+                    && event.getClickedInventory() == event.getView().getTopInventory())
+                handleParticleEffectClick(player, menu, event.getSlot());
+            return;
+        }
+
         if (!(event.getView().getTopInventory().getHolder() instanceof ShopMenu menu))
             return;
 
@@ -995,6 +1035,12 @@ public class ShopManager extends FreedomService
         if (item.id().equals(PortalGun.ITEM.id()))
         {
             openPortalGunMenu(player);
+            return;
+        }
+
+        if (item.id().equals(ParticleEffects.ITEM.id()))
+        {
+            openParticleEffectMenu(player);
             return;
         }
 
@@ -1134,6 +1180,7 @@ public class ShopManager extends FreedomService
                 player.closeInventory();
                 plugin.messages().send(player, "<green>Your custom login message has been cleared.");
             }
+
             return;
         }
 
@@ -1169,6 +1216,57 @@ public class ShopManager extends FreedomService
             FLog.error("Could not complete login message purchase for {}", player.getName(), ex);
             plugin.messages().send(player,
                     "<red>The shop could not complete your purchase. If your balance was charged, please contact staff.");
+        }
+    }
+
+    private void handleParticleEffectClick(Player player, ParticleEffectMenu menu, int slot)
+    {
+        final ParticleEffectService service = plugin.services().require(ParticleEffectService.class);
+        if (menu.isClearSlot(slot))
+        {
+            try
+            {
+                service.clear(player);
+                menu.refresh(player);
+                plugin.messages().send(player, "<green>Your particle effect has been cleared.");
+            }
+            catch (IOException ex)
+            {
+                FLog.error("Could not clear particle effect for {}", player.getName(), ex);
+                plugin.messages().send(player, "<red>Could not save your particle effect.");
+            }
+            return;
+        }
+
+        final ParticleEffectService.ParticleEffect effect = menu.effectAt(slot).orElse(null);
+        if (effect == null)
+            return;
+
+        try
+        {
+            if (!service.hasPurchased(player, effect))
+            {
+                final PurchaseResult result = service.buy(player, effect);
+                if (result == PurchaseResult.INSUFFICIENT_FUNDS)
+                {
+                    plugin.messages().send(player,
+                            "<red>You need <price> coins to buy <effect>.",
+                            Formatter.number("price", effect.price()),
+                            Placeholder.unparsed("effect", effect.displayName()));
+                    return;
+                }
+            }
+
+            service.select(player, effect);
+            menu.refresh(player);
+            plugin.messages().send(player, "<green><effect> is now your particle effect.",
+                    Placeholder.unparsed("effect", effect.displayName()));
+        }
+        catch (IOException | IllegalStateException ex)
+        {
+            FLog.error("Could not complete particle effect purchase for {}", player.getName(), ex);
+            plugin.messages().send(player,
+                    "<red>The particle effect could not be purchased or selected.");
         }
     }
 
