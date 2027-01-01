@@ -118,6 +118,7 @@ public class Command_tempban extends TFCommand
         final PlayerData data = BanCommandUtil.getData(plugin(), name, player);
         final String canonicalName = BanCommandUtil.getCanonicalName(name, player, data);
         final long pendingDurationMillis = expiry.getTime() - System.currentTimeMillis();
+        final boolean targetAdmin = (player != null && isAdmin(player)) || (data != null && data.isStaff());
 
         if (player == null && pendingDurationMillis <= 0)
         {
@@ -164,7 +165,7 @@ public class Command_tempban extends TFCommand
 					.sendTBanMessage(sender.getName(), canonicalName, reason, expiry, player == null);
         }
 
-        if (rollback && !(sender instanceof Player && isAdmin(sender) && player != null && isAdmin(player)))
+        if (rollback && !targetAdmin)
             plugin().bridges().require(CoreProtectBridge.class).rollbackAfterDisconnect(canonicalName);
 
         if (data != null && !data.isActiveStaff())
@@ -222,7 +223,7 @@ public class Command_tempban extends TFCommand
                 plugin().players().saveData(data);
             }
 
-            if (rollback)
+            if (rollback && !(isAdmin(player) || (data != null && data.isStaff())))
             {
                 plugin().bridges().require(CoreProtectBridge.class).rollback(player.getName());
             }
